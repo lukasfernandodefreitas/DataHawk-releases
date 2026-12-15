@@ -2,7 +2,7 @@
 
 Gateway IIoT para Windows e Linux: coleta de CLPs (Rockwell, Siemens, Modbus, OPC UA), MQTT, bancos de dados, APIs e interface web embarcada.
 
-Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.2** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.2)).
+Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.3** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.3)).
 
 ## Instalar
 
@@ -14,7 +14,7 @@ Abra o **PowerShell como Administrador** (menu Iniciar › digite `PowerShell` �
 irm https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/latest/download/install.ps1 | iex
 ```
 
-### Linux x64 (Ubuntu, Debian, Rocky, RHEL... com systemd)
+### Linux x64 (Ubuntu, Debian, RHEL, Rocky, SUSE SLES 15 e openSUSE Leap 15, com systemd)
 
 ```bash
 curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/latest/download/install.sh | sudo bash
@@ -22,7 +22,7 @@ curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/
 
 O instalador baixa a última versão, confere o SHA256, instala em `C:\DataHawk` ou `/opt/datahawk`, registra o serviço (inicia junto com a máquina e reinicia sozinho em caso de falha), libera a porta 5080 no firewall e aguarda o serviço responder.
 
-Depois, abra `http://<ip-da-máquina>:5080` no navegador e entre com **admin / admin123**. A troca da senha é obrigatória no primeiro acesso.
+Depois, abra `http://<ip-da-máquina>:5080` no navegador e crie o usuário owner na configuração inicial.
 
 ### Opções
 
@@ -46,7 +46,7 @@ curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/
 
 ## Atualizar
 
-Na interface web, em **Sistema & Atualizações**: "Verificar atualizações" e "Aplicar atualização" (ou o modo agendado). Não precisa de token. O atualizador faz backup e volta à versão anterior sozinho se a nova não subir.
+Na interface web, em **Sistema & Atualizações**: "Verificar atualizações" e "Aplicar atualização", ou ligue a verificação automática (só avisar ou aplicar sozinho, num horário escolhido). Não precisa de token. O atualizador faz backup e volta à versão anterior sozinho se a nova não subir.
 
 ## Instalação manual
 
