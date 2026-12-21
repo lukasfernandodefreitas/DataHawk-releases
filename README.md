@@ -2,7 +2,7 @@
 
 Gateway IIoT para Windows e Linux: coleta de CLPs (Rockwell, Siemens, Modbus, OPC UA), MQTT, bancos de dados, APIs e interface web embarcada.
 
-Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.5** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.5)).
+Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.6** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.6)).
 
 ## Instalar
 
