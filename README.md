@@ -2,7 +2,7 @@
 
 Gateway IIoT para Windows e Linux: coleta de CLPs (Rockwell, Siemens, Modbus, OPC UA), MQTT, bancos de dados, APIs e interface web embarcada.
 
-Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.11** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.11)).
+Este repositório contém só as **releases** (pacotes de instalação). Versão atual: **v1.0.12** ([notas e arquivos](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/tag/v1.0.12)).
 
 ## Instalar
 
@@ -52,7 +52,11 @@ Na interface web, em **Sistema & Atualizações**: "Verificar atualizações" e 
 
 Baixe `DataHawk-<versão>-win-x64.zip` ou `DataHawk-<versão>-linux-x64.zip` em [Releases](https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/latest), confira com o `.sha256` e extraia na pasta de instalação.
 
-## Verificar e remover o serviço
+## Remover
+
+Na interface web, em **Configurações › Geral › Backup e restauração › Remover instalação** (só um owner): apaga o serviço, as regras de firewall, o programa e todos os dados. Exporte um backup antes se quiser guardar a configuração.
+
+## Verificar e remover só o serviço
 
 | | Windows | Linux |
 |-|---------|-------|
