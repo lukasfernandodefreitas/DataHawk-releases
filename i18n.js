@@ -76,7 +76,7 @@ const TEXTS = {
     "aiP": "This file teaches ChatGPT, Claude, Gemini or another assistant how DataHawk works: menus, forms, automation blocks and ready recipes. With it, the AI can answer step by step, with the names on the screens.",
     "aiGet": "Download the AI context",
     "aiVer": "DataHawk version described:",
-    "aiLang": "The file is in Portuguese and uses the Portuguese screen names. The AI can still answer in your language. To follow the steps, switch DataHawk to Portuguese in My account, or ask the AI to translate the names.",
+    "aiLang": "The file uses the screen names in English. If your DataHawk is in another language, download the file from that language’s page.",
     "ai1": "Download the file above. There is no need to open or edit it.",
     "ai2": "Start a new conversation in your AI assistant and attach the file. If it does not accept <code>.md</code>, rename the file to <code>.txt</code>.",
     "ai3": "Say what you want to do, which equipment you have and which DataHawk version you use. If something looks different on the screen, send a screenshot.",
@@ -87,7 +87,7 @@ const TEXTS = {
     "q3": "Use the attached file to answer. I want a screen with the shift production, the machine status and a button that resets the counter. How do I build it?",
     "aiSafeH": "Check before you use the answer",
     "aiSafe": "The AI can make mistakes. Test with the machine stopped before writing to a PLC, and never use an AI answer for emergency stops or interlocks. Do not send passwords, and cover addresses and customer data in screenshots.",
-    "aiFile": "contexto/DataHawk-contexto-IA.md"
+    "aiFile": "contexto/DataHawk-AI-context.en.md"
   },
   "pt-BR": {
     "metaDesc": "Gateway industrial para Windows e Linux: lê CLPs e equipamentos, automatiza sem programar, mostra telas de operação e entrega os dados a bancos, APIs e MQTT.",
@@ -165,7 +165,7 @@ const TEXTS = {
     "aiP": "Este arquivo ensina ao ChatGPT, Claude, Gemini ou outro assistente como o DataHawk funciona: menus, formulários, blocos de automação e receitas prontas. Com ele, a IA consegue responder passo a passo, com os nomes que aparecem nas telas.",
     "aiGet": "Baixar o contexto para IA",
     "aiVer": "Versão do DataHawk descrita:",
-    "aiLang": "O arquivo está em português e usa os nomes das telas em português.",
+    "aiLang": "O arquivo usa os nomes das telas em português. Se o seu DataHawk está em outro idioma, baixe o arquivo na página desse idioma.",
     "ai1": "Baixe o arquivo acima. Não precisa abrir nem editar.",
     "ai2": "Comece uma conversa nova no seu assistente de IA e anexe o arquivo. Se ele não aceitar <code>.md</code>, mude o nome do arquivo para <code>.txt</code>.",
     "ai3": "Diga o que você quer fazer, qual equipamento tem e qual versão do DataHawk usa. Se algo estiver diferente na tela, envie um print.",
@@ -254,7 +254,7 @@ const TEXTS = {
     "aiP": "Este archivo enseña a ChatGPT, Claude, Gemini u otro asistente cómo funciona DataHawk: menús, formularios, bloques de automatización y recetas listas. Con él, la IA puede responder paso a paso, con los nombres que aparecen en las pantallas.",
     "aiGet": "Descargar el contexto para IA",
     "aiVer": "Versión de DataHawk descrita:",
-    "aiLang": "El archivo está en portugués y usa los nombres de las pantallas en portugués. Aun así, la IA puede responder en su idioma. Para seguir los pasos, cambie DataHawk a portugués en Mi cuenta o pida a la IA que traduzca los nombres.",
+    "aiLang": "El archivo usa los nombres de las pantallas en español. Si su DataHawk está en otro idioma, descargue el archivo en la página de ese idioma.",
     "ai1": "Descargue el archivo de arriba. No hace falta abrirlo ni editarlo.",
     "ai2": "Inicie una conversación nueva en su asistente de IA y adjunte el archivo. Si no acepta <code>.md</code>, cambie el nombre del archivo a <code>.txt</code>.",
     "ai3": "Diga qué quiere hacer, qué equipo tiene y qué versión de DataHawk usa. Si algo se ve diferente en la pantalla, envíe una captura.",
@@ -265,7 +265,7 @@ const TEXTS = {
     "q3": "Use el archivo adjunto para responder. Quiero una pantalla con la producción del turno, el estado de la máquina y un botón que ponga a cero el contador. ¿Cómo la creo?",
     "aiSafeH": "Verifique antes de usar la respuesta",
     "aiSafe": "La IA puede equivocarse. Pruebe con la máquina detenida antes de escribir en un PLC y nunca use una respuesta de IA para paradas de emergencia o enclavamientos. No envíe contraseñas y cubra direcciones y datos de clientes en las capturas.",
-    "aiFile": "contexto/DataHawk-contexto-IA.md"
+    "aiFile": "contexto/DataHawk-contexto-IA.es.md"
   },
   "it": {
     "metaDesc": "Gateway industriale per Windows e Linux: legge PLC e apparecchiature, automatizza senza programmare, mostra schermate operatore e consegna i dati a database, API e MQTT.",
@@ -343,7 +343,7 @@ const TEXTS = {
     "aiP": "Questo file insegna a ChatGPT, Claude, Gemini o a un altro assistente come funziona DataHawk: menu, moduli, blocchi di automazione e ricette pronte. Con questo file, l’IA può rispondere passo per passo, con i nomi che compaiono nelle schermate.",
     "aiGet": "Scarica il contesto per l’IA",
     "aiVer": "Versione di DataHawk descritta:",
-    "aiLang": "Il file è in portoghese e usa i nomi delle schermate in portoghese. L’IA può comunque rispondere nella tua lingua. Per seguire i passaggi, imposta DataHawk in portoghese in Il mio account o chiedi all’IA di tradurre i nomi.",
+    "aiLang": "Il file usa i nomi delle schermate in italiano. Se il tuo DataHawk è in un’altra lingua, scarica il file dalla pagina di quella lingua.",
     "ai1": "Scarica il file qui sopra. Non serve aprirlo né modificarlo.",
     "ai2": "Inizia una nuova conversazione nel tuo assistente IA e allega il file. Se non accetta <code>.md</code>, rinomina il file in <code>.txt</code>.",
     "ai3": "Spiega cosa vuoi fare, quale apparecchiatura hai e quale versione di DataHawk usi. Se qualcosa è diverso sullo schermo, invia uno screenshot.",
@@ -354,6 +354,6 @@ const TEXTS = {
     "q3": "Usa il file allegato per rispondere. Voglio una schermata con la produzione del turno, lo stato della macchina e un pulsante che azzera il contatore. Come la creo?",
     "aiSafeH": "Verifica prima di usare la risposta",
     "aiSafe": "L’IA può sbagliare. Prova con la macchina ferma prima di scrivere su un PLC e non usare mai una risposta dell’IA per arresti di emergenza o interblocchi. Non inviare password e copri indirizzi e dati dei clienti negli screenshot.",
-    "aiFile": "contexto/DataHawk-contexto-IA.md"
+    "aiFile": "contexto/DataHawk-contesto-IA.it.md"
   }
 };

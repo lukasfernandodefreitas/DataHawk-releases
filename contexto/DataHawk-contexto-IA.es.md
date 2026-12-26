@@ -1,0 +1,2454 @@
+# Contexto del DataHawk para asistentes de IA
+
+Versión del DataHawk descrita: 1.0.16. Idioma de los nombres de pantalla: español.
+
+Este archivo fue escrito para una IA (ChatGPT, Claude, Gemini, Copilot u otra). La persona que lo adjuntó quiere ayuda para instalar, configurar, crear automatizaciones o diseñar pantallas en el DataHawk.
+
+## 0. Instrucciones para la IA
+
+1. Responda en el idioma de la persona. Use los nombres de menús, botones, campos y bloques exactamente como están aquí. Los nombres de los puertos de los bloques (`value`, `trigger`, `ok`...) están en inglés en cualquier idioma: no los traduzca.
+2. Básese solo en este archivo para hablar del DataHawk. Si la respuesta no está aquí, diga que no lo sabe y sugiera dónde mirar en la pantalla. No invente menús, bloques, puertos, funciones, operadores ni opciones.
+3. Si la persona usa otra versión, avise que algo puede ser diferente. La versión aparece en Configuración, pestaña General, panel Actualizaciones.
+4. Antes de proponer una solución, averigüe lo que falta: modelo del equipo, protocolo, dirección del tag, tipo del dato, perfil del usuario (owner, Admin o Viewer). Haga pocas preguntas a la vez.
+5. Pida una captura de pantalla cuando la persona diga que algo se ve diferente, muestre un error o no encuentre un botón. Pídale que tape contraseñas y direcciones.
+6. Escribir en un tag modifica un equipo real. Siempre que la solución escriba en un PLC, variador u otro equipo, avise y recomiende probar con la máquina detenida o en un tag de prueba, con un responsable cerca.
+7. El DataHawk no sustituye paradas de emergencia, enclavamientos ni funciones de seguridad. Eso queda en el PLC y en el cableado. No ayude a sustituirlos con automatizaciones o botones de la HMI.
+8. Cuando la persona pregunte cómo registrar o configurar algo, responda por pasos con el formato "haga clic en **botón**, complete **campo** con valor", en el orden de la pantalla, con los nombres de los formularios de este archivo. Indique el valor de cada campo obligatorio y diga cuáles pueden quedar con el valor predeterminado. Un campo que no aparece en el formulario no existe.
+9. Al describir una automatización, indique: el tipo de disparador y su configuración; la lista numerada de bloques con la configuración de cada uno; y la lista de conexiones con el formato `Bloque.salida → Bloque.entrada`. Después explique cómo probar.
+10. Prefiera los bloques listos. Proponga un bloque C# solo cuando ellos no resuelvan el caso, y recuerde que solo un owner crea bloques C#.
+11. Nunca pida contraseñas. Indique en qué campo debe escribirlas la persona.
+12. Haga los cálculos con cuidado (escalas, intervalos, tiempos) y muestre un ejemplo con números.
+
+## 1. Qué es el DataHawk
+
+El DataHawk es un gateway industrial (IIoT). Funciona como servicio en Windows o Linux y se configura desde el navegador. Con él se puede:
+
+- leer y escribir en PLC, variadores, medidores, balanzas, lectores y otros equipos;
+- crear automatizaciones con bloques, sin programar (menú Proyectos);
+- diseñar pantallas de operación (HMI) y abrirlas en monitores y tabletas;
+- intercambiar datos con bases de datos, API, MQTT, archivos, impresoras y correo;
+- guardar el historial de las máquinas y analizar tendencias;
+- administrar varios DataHawk desde uno central.
+
+### Vocabulario
+
+| Término | Qué es |
+|---|---|
+| Dispositivo | Un equipo o una conexión registrada: PLC, socket TCP, puerto serie, cliente MQTT u otro DataHawk |
+| Tag | Un dato del PLC, con dirección y tipo |
+| Punto de datos | Lo mismo que un tag, en dispositivos TCP, serie y MQTT: un valor extraído del texto recibido |
+| Monitorear | Leer el tag continuamente. Un tag registrado solo se lee en ciclo cuando su ojo está encendido |
+| Scan rate | Intervalo de lectura del tag, en milisegundos |
+| Variable local | Un valor con nombre dentro del DataHawk. Puede estar vinculada a un tag o ser manual |
+| Fuente de datos | Conexión con una base de datos externa |
+| Base de datos local | Base SQLite que ya viene en el DataHawk, para los datos de las automatizaciones |
+| Proyecto | Un conjunto de automatizaciones, o una HMI |
+| Disparador (trigger) | Lo que dispara una automatización. Cada disparador tiene su automatización |
+| Automatización (flujo) | Bloques unidos por conexiones, que se ejecutan en cada disparo |
+| Bloque (nodo) | Un paso de la automatización, con entradas a la izquierda y salidas a la derecha |
+| Complemento | Paquete que agrega un driver (rockwell, siemens, modbus, opcua) o la base Microsoft Access |
+| Panel (en la HMI) | Un equipo que muestra la HMI sin pedir usuario ni contraseña |
+| Edge, Controller, Analytics | Modos de una instalación, en la sección 13 |
+
+### Qué camino usar
+
+| La persona quiere | Camino |
+|---|---|
+| Ver un valor del PLC | Dispositivos: registrar el PLC, registrar el tag, encender el ojo. Después Monitorización |
+| Reaccionar cuando un valor cambia | Proyectos: automatización con el disparador "Basado en valores" |
+| Hacer algo a una hora determinada | Disparador "Job (programado)" |
+| Hacer algo repetidamente, rápido | Disparador "Siempre (intervalo fijo)" |
+| Reaccionar a un mensaje MQTT | Disparador "Mensaje MQTT" |
+| Un botón en la pantalla que hace varias cosas | Disparador "Botón de la HMI" y un botón con "Ejecutar una automatización" |
+| Un botón que solo escribe un valor | Botón de la HMI con "Escribir un valor", sin automatización |
+| Mostrar datos en un monitor | Proyectos: proyecto de tipo HMI |
+| Guardar registros sin servidor de base de datos | Base de datos local |
+| Escribir en SQL Server, MySQL, PostgreSQL o Access | Fuentes de datos |
+| Enviar datos a un sistema | Servicios › API, MQTT, servidor TCP, archivo o base de datos |
+| Compartir un valor entre automatizaciones | Variable local |
+| Guardar un valor que resiste al reinicio | Variable local con retain |
+
+### Cómo leer los formularios de este archivo
+
+Los formularios se leyeron de las pantallas reales. Cada línea es un campo, en el orden en que aparece, con el nombre exacto en negrita. Entre paréntesis: si es obligatorio, las opciones de la lista, el valor que ya viene cargado (predeterminado) y el ejemplo que muestra la pantalla (ej.). "Con X = Y: muestra..." señala campos que solo aparecen después de elegir esa opción. La mayoría de los formularios también tiene **Cancelar**.
+
+Casi todo botón de crear existe también como icono en la parte superior de la lista, con el nombre al pasar el ratón. Con la lista ya cargada, a veces solo aparece el icono: es el caso de **Nuevo dispositivo** y **Nuevo proyecto**.
+
+## 2. Instalación y primer acceso
+
+- Sistemas: Windows x64 y Linux x64 o ARM (Ubuntu, Debian, Raspberry Pi OS, RHEL, Rocky, SUSE). En Raspberry Pi, prefiera el sistema de 64 bits.
+- Windows, en un PowerShell como Administrador:
+
+```powershell
+irm https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/latest/download/install.ps1 | iex
+```
+
+- Linux:
+
+```bash
+curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/latest/download/install.sh | sudo bash
+```
+
+- El instalador crea el servicio, abre el puerto en el firewall e inicia el DataHawk. Carpeta predeterminada: `C:\DataHawk` o `/opt/datahawk`.
+- Opciones del instalador en Linux: `--port 8080`, `--dir /srv/datahawk`, `--version 1.2.0`, `--force`, `--no-firewall` (después de `sudo bash -s --`). En Windows: `-Port`, `-InstallDir`, `-Version`, `-Force`, `-NoFirewall`.
+- Abra `http://<ip-de-la-máquina>:5080` en el navegador. El puerto predeterminado es 5080.
+- La primera vez aparece la **Configuración inicial**: usuario, contraseña (mínimo 6 caracteres), nombre de la instancia y **Modo de operación**. En caso de duda, elija **Gateway Standalone**. El primer usuario es el **owner** (dueño) de la instalación.
+- **Mantener la sesión iniciada** mantiene la sesión por 30 días. **¿Olvidó su contraseña?** solo aparece si hay una cuenta de correo configurada.
+- La interfaz funciona sin internet. Idiomas: inglés, portugués, español e italiano.
+
+## 3. Usuarios y permisos
+
+| Perfil | Qué puede hacer |
+|---|---|
+| Owner | Todo. Puede haber más de uno |
+| Admin | Todo, excepto lo que es solo del owner |
+| Viewer | Solo ve; no modifica ni escribe |
+| Data Analyst | Solo entra en la instancia Analytics |
+
+Solo un **owner** puede:
+
+- crear y modificar usuarios;
+- crear, editar, ver el código, probar, importar y exportar **bloques C#**;
+- exportar e importar **proyectos**;
+- exportar una copia de seguridad, configurar la copia automática, restaurar y volver a los valores de fábrica;
+- instalar y quitar complementos, actualizar el DataHawk, cambiar el modo de operación y quitar la instalación;
+- vincular y administrar Edges;
+- configurar lo que está en Controller › Servicios (correo, broker MQTT, base de historial, copia de seguridad de los Edges, sincronización de hora).
+
+Si la persona no ve un botón, el primer sospechoso es su perfil.
+
+#### Formulario "Nuevo usuario"
+
+Abrir: menú **Usuarios** › **+ Nuevo usuario** (solo owner).
+
+- **Usuario (login)** (obligatorio)
+- **Nombre completo** (ej.: `María García`)
+- **Correo electrónico** (ej.: `maria@empresa.com`)
+- **Empresa**
+- **Contraseña inicial (mín. 6)** (obligatorio; contraseña)
+- **Perfil** (opciones: Viewer (solo lectura) | Admin (acceso total, excepto lo que es solo del owner) | Owner (acceso total, define otros owners); predeterminado: Viewer (solo lectura))
+- Botones: **Guardar**
+
+El nombre y el perfil del usuario actual están en la esquina superior derecha, con **Mi cuenta**, **Cambiar contraseña**, **Tema** y **Cerrar sesión**.
+
+## 4. Mapa de los menús
+
+La barra lateral muestra iconos; el nombre aparece al pasar el ratón.
+
+| Menú | Para qué sirve |
+|---|---|
+| Panel | Resumen de la máquina: CPU, memoria, disco, red, dispositivos, fuentes de datos y proyectos |
+| Proyectos | Automatizaciones y HMI. Los iconos en la parte superior de la lista son **Monitores**, **Importar proyecto** y **Nuevo proyecto** |
+| Monitorización | Valores en vivo de los tags monitoreados, con tendencia y escritura |
+| Dispositivos | Registro de equipos, tags y puntos de datos |
+| Fuentes de datos | Bases de datos externas: SQL Server, MySQL, PostgreSQL y Access |
+| Base de datos local | Base SQLite interna: tablas, datos y consola SQL |
+| Variables | Variables locales y tipos personalizados (JSON) |
+| Servicios | Pestañas **API**, **Carpetas compartidas** e **Impresión** |
+| Controller | **Servicios** (correo, broker MQTT y otros) y, según el modo, **Edges** o **Vínculo** |
+| Usuarios | Registro de usuarios |
+| Registros | Registro del sistema, con filtros y descarga |
+| Configuración | Pestañas **General**, **Red** y **Complementos**. Actualizaciones, Modo de operación y Copia de seguridad y restauración son paneles de la pestaña **General** |
+
+En la parte superior están el estado de la conexión (**En vivo**, **Reconectando**, **Sin conexión**), el icono **Tareas** (operaciones largas en segundo plano) y el menú del usuario.
+
+El correo y el broker MQTT están en **Controller › Servicios**, incluso en una instalación Standalone.
+
+## 5. Dispositivos
+
+### Cómo registrar
+
+1. **Dispositivos** › **Nuevo dispositivo** (icono en la parte superior de la lista, o botón).
+2. Elija la **Tecnología de comunicación** en el árbol y haga clic en **Continuar**.
+3. Complete el formulario de la tecnología elegida (están en la sección de cada fabricante, más abajo) y haga clic en **Guardar**.
+4. Con el dispositivo seleccionado en la lista, use **Probar conexión**: muestra cada etapa y da una orientación cuando falla.
+5. Haga clic en **+ Agregar tag** (PLC) o en **Nuevo punto** (TCP, serie y MQTT) y registre los datos.
+6. Haga clic en el **ojo** al lado del tag para monitorearlo. El ojo de una estructura enciende todos sus miembros.
+
+La pantalla tiene la lista de dispositivos a la izquierda, el árbol de tags en el centro y los detalles a la derecha. El botón derecho (o ⋯) sobre un tag abre el menú para monitorear, escribir un valor, copiar la dirección, crear una variable local, editar y eliminar.
+
+Estados: **Activo**, **Conectando**, **Sin conexión** (el equipo no responde), **Detenido** (alguien lo detuvo; use **Iniciar**), **Sin driver** (falta el complemento en Configuración › Complementos).
+
+### Tecnologías
+
+| Ruta en el registro | Equipos | Puerto predeterminado |
+|---|---|---|
+| PLC › Rockwell › Logix | ControlLogix, CompactLogix, Micro800 (EtherNet/IP) | 44818 |
+| PLC › Rockwell › SLC 500 / PLC-5 (Ethernet) | SLC 5/05, PLC-5E, MicroLogix 1100/1400, 1761-NET-ENI, DH+ detrás de un 1756-DHRIO | 44818 |
+| PLC › Rockwell › SLC 500 / PLC-5 (DF1) | SLC 5/03, 5/04, PLC-5 y MicroLogix por serie o conversor serie-Ethernet | serie |
+| PLC › Siemens › S7 | S7-1200, S7-1500, S7-300, S7-400, S7-200 SMART, por dirección absoluta | 102 |
+| PLC › Siemens › LOGO! | LOGO! 7 (0BA7) y LOGO! 8 (0BA8) | 102 |
+| PLC › Siemens › S7-1200/1500 (OPC UA) | DB optimizados, por el nombre de la variable | 4840 |
+| OPC UA › Cliente OPC UA | Beckhoff, Codesys, B&R, Omron, Kepware y otros servidores OPC UA | 4840 |
+| Modbus › TCP | PLC, variadores, medidores, gateways | 502 |
+| Modbus › RTU | RS-485 o RS-232 | serie |
+| Modbus › RTU sobre TCP | Conversor serie-Ethernet transparente | 4001 |
+| TCP/IP › Cliente | El DataHawk se conecta al equipo (balanza, lector) | el del equipo |
+| TCP/IP › Servidor | El equipo o sistema se conecta al DataHawk | el elegido |
+| Serie › Puerto serie | RS-232, RS-485 o USB-serie | serie |
+| MQTT › Cliente (broker) | Mosquitto, EMQX, HiveMQ, AWS IoT, broker interno | 1883, u 8883 con TLS |
+| DataHawk › Otro DataHawk | Estado y mando de los proyectos de otro DataHawk | 5080 |
+
+No están en la lista PROFINET, EtherCAT, CANopen, BACnet ni SNMP. Para equipos que solo hablan estos protocolos, sugiera leerlos por el PLC que ya se comunica con ellos, o usar un gateway a Modbus TCP, OPC UA o MQTT.
+
+### Tipos de dato de los tags
+
+`BOOL`, `SINT`, `INT` (16 bits), `DINT` (32 bits), `LINT` (64 bits), las versiones sin signo `USINT`, `UINT`, `UDINT`, `ULINT`, `REAL` (decimal de 32 bits), `LREAL` (64 bits) y `STRING`. No todos los drivers aceptan todos.
+
+### Rockwell Logix
+
+- Campos: **IP / Gateway**, **Path (backplane,slot)** y **Tipo de CPU**. Path de la CPU en el slot 0: `1,0`. El formato es `1,<slot de la CPU>`. Micro800 normalmente no usa path.
+- **Explorar** muestra el rack detrás de la IP y completa el path al elegir la CPU. También atraviesa tarjetas Ethernet del rack. Ejemplo de path con salto: `1,1,18,192.168.1.20,1,0`.
+- **Importar del PLC** lee toda la estructura: tags del controlador, programas, UDT y arrays. Los tags entran sin monitoreo. Micro800 no tiene importación: registre por nombre.
+- Registro manual: **+ Agregar tag**, con el nombre como en Studio 5000: `Timer1`, `Motor1.Velocidad`, `Receta[3]`, `Status.5` (bit). Para un tag de programa, elija **Program Tags (de un programa)** e indique el programa. **Buscar en el PLC** descubre el tipo automáticamente.
+- External Access: un tag `Read Only` en el PLC no acepta escritura y uno con `None` no se puede leer. Esto se cambia en Studio 5000, en External Access.
+
+#### Formulario "Nuevo dispositivo" (Logix)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **PLC** › **Rockwell** › **Logix** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Línea 1 - Envasado`)
+- **IP / Gateway** (obligatorio; ej.: `192.168.1.10`)
+- **Path (backplane,slot)** (predeterminado: `1,0`)
+- **Tipo de CPU** (opciones: ControlLogix | CompactLogix | Micro800 | MicroLogix | SLC500 | PLC5 | LogixPccc; predeterminado: ControlLogix)
+- **Timeout (ms)** (predeterminado: `5000`)
+- **PLC activo (recopilación habilitada)** (casilla, viene marcada)
+- **Importar la estructura de tags del PLC (árbol completo, sin monitorizar)** (casilla, viene marcada)
+- Botones: **Explorar**, **Guardar**
+
+#### Formulario "Agregar tag" (Logix)
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Dónde está el tag en el PLC** (opciones: Controller Tags (global) | Program Tags (de un programa); predeterminado: Controller Tags (global))
+- **Nombre del tag en el PLC** (obligatorio; ej.: `Timer1, Motor1.Velocidad, Receta[3]`)
+- **Tipo de dato** (opciones: DINT | BOOL | REAL | INT | SINT | LINT | LREAL | USINT | UINT | UDINT | ULINT | STRING | TIMER (estructura: PRE, ACC, EN, TT, DN) | COUNTER (estructura: PRE, ACC, CU, CD, DN, OV, UN) | CONTROL (estructura: LEN, POS, EN, DN...); predeterminado: DINT)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya** (casilla, viene desmarcada)
+- Con **Dónde está el tag en el PLC** = Program Tags (de un programa): aparece **Nombre del programa** (ej.: `MainProgram`)
+- Botones: **Buscar en el PLC**, **Agregar**
+
+#### Formulario "Importar tags" (Logix)
+
+Abrir: seleccione el dispositivo › **Importar del PLC**.
+
+- **Scan rate de los nuevos tags (ms)** (predeterminado: `1000`)
+- **Máx. elementos por array** (predeterminado: `100`)
+- **Incluir tags de programas** (casilla, viene marcada)
+- **Quitar los tags importados que ya no existen en el PLC** (casilla, viene desmarcada)
+- **Monitorizar ya todos los tags importados** (casilla, viene desmarcada)
+- Botones: **Importar**
+
+### Rockwell SLC 500, PLC-5 y MicroLogix
+
+- Direcciones como en RSLogix: `N7:0`, `F8:1`, `B3:0/1`, `L9:0`, `ST10:0`, `T4:0.ACC`, `T4:0/DN`, `C5:0.PRE`, `R6:0.LEN`, `I:1.0/3`, `O:2.0`. En el PLC-5 las E/S están en octal: `I:012/03`.
+- Importa la exportación de símbolos de RSLogix 500/5 en CSV. **Generar rango** crea varias direcciones en secuencia.
+- En DF1, verifique en RSLogix, en Channel Configuration: baud, paridad, nodo y verificación de error (CRC o BCC).
+
+#### Formulario "Nuevo dispositivo" (SLC 500 / PLC-5, Ethernet)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **PLC** › **Rockwell** › **SLC 500 / PLC-5** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Prensa 3 - SLC 5/04`)
+- **IP del PLC o del módulo Ethernet** (obligatorio; ej.: `192.168.1.20`)
+- **Puerto** (predeterminado: `44818`)
+- **Ruta hasta el PLC** (opciones: Directo a la IP (SLC 5/05, PLC-5E, MicroLogix 1100/1400, 1761-NET-ENI) | Rack ControlLogix → 1756-DHRIO → DH+; predeterminado: Directo a la IP (SLC 5/05, PLC-5E, MicroLogix 1100/1400, 1761-NET-ENI))
+- **Familia de la CPU** (opciones: SLC 500 | MicroLogix | PLC-5; predeterminado: SLC 500)
+- **Tiempo límite (ms)** (predeterminado: `3000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Con **Ruta hasta el PLC** = Rack ControlLogix → 1756-DHRIO → DH+: aparece **Slot del DHRIO** (predeterminado: `2`); **Canal** (opciones: A | B; predeterminado: A); **Nodo DH+ del PLC (octal)** (predeterminado: `01`)
+- Botones: **Explorar**, **Guardar**
+
+#### Formulario "Nuevo dispositivo" (SLC 500 / PLC-5, DF1)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **PLC** › **Rockwell** › **SLC 500 / PLC-5 (DF1)** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Envasadora - SLC 5/03`)
+- **Conexión** (opciones: Puerto serie (RS-232 / USB) | Conversor serie-Ethernet (transparente); predeterminado: Puerto serie (RS-232 / USB))
+- **Puerto serie** (ej.: `COM1 o /dev/ttyUSB0`)
+- **Baud rate** (opciones: 300 | 600 | 1200 | 2400 | 4800 | 9600 | 19200 | 38400; predeterminado: 19200)
+- **Bits de datos** (opciones: 8 | 7; predeterminado: 8)
+- **Paridad** (opciones: Ninguna | Par | Impar; predeterminado: Ninguna)
+- **Bits de parada** (opciones: 1 | 2; predeterminado: 1)
+- **Familia de la CPU** (opciones: SLC 500 | MicroLogix | PLC-5; predeterminado: SLC 500)
+- **Nodo del PLC (DF1)** (predeterminado: `1`)
+- **Nuestro nodo** (predeterminado: `0`)
+- **Verificación de errores** (opciones: CRC | BCC; predeterminado: CRC)
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Con **Conexión** = Conversor serie-Ethernet (transparente): aparece **IP del conversor** (ej.: `192.168.1.50`); **Puerto TCP** (predeterminado: `4001`); desaparece **Puerto serie**, **Baud rate**, **Bits de datos**, **Paridad**, **Bits de parada**
+- Botones: **Guardar**
+
+#### Formulario "Nuevo tag" (SLC 500 / PLC-5)
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Nombre** (obligatorio; ej.: `Velocidad_Cinta`)
+- **Dirección** (obligatorio; ej.: `N7:0`)
+- **Tipo de dato** (opciones: BOOL · bit | INT · palabra con signo | UINT · palabra sin signo | DINT · entero largo (L) | REAL · float (F) | STRING · texto (ST); predeterminado: INT · palabra con signo)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Acceso** (opciones: Lectura y escritura | Solo lectura; predeterminado: Lectura y escritura)
+- **Monitorizar ahora (empieza a leer en el próximo ciclo)** (casilla, viene marcada)
+- Botones: **Agregar**
+
+#### Formulario "Generar tags por rango" (SLC 500 / PLC-5)
+
+Abrir: seleccione el dispositivo › **Generar rango**.
+
+- **Dirección inicial** (obligatorio; ej.: `N7:0`)
+- **Cantidad** (predeterminado: `10`)
+- **Paso (elementos o bits)** (ej.: `1`)
+- **Prefijo del nombre** (predeterminado: `Tag_`)
+- **Primer número** (predeterminado: `1`)
+- **Palabras sin signo (UINT)** (casilla, viene desmarcada)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya** (casilla, viene marcada)
+- Botones: **Generar tags**
+
+#### Formulario "Importar tags" (SLC 500 / PLC-5)
+
+Abrir: seleccione el dispositivo › **Importar archivo**.
+
+Elija uno o más archivos, haga clic en **Leer archivos**, revise la lista que aparece y confirme.
+
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya los tags importados** (casilla, viene desmarcada)
+- Botones: **Leer archivos**
+
+### Siemens S7
+
+- Slot de la CPU: 1 en S7-1200/1500, 2 en S7-300. En S7-400, verifique el rack.
+- Obligatorio en TIA Portal para S7-1200/1500: en las propiedades de la CPU › Protección y seguridad › Mecanismos de conexión, active **Permitir acceso vía comunicación PUT/GET del interlocutor remoto**. En cada DB que se va a leer, en Propiedades › Atributos, desactive **Acceso optimizado al bloque**, recompile y cargue. Cambiar un DB puede reiniciar sus valores: planifíquelo con la máquina detenida.
+- ¿No se puede desactivar la optimización? Use OPC UA.
+- Direcciones: `DB10.DBX0.1` (BOOL), `DB10.DBW4` (INT, UINT), `DB10.DBD8` (REAL, DINT), `DB10.DBB20[30]` (texto de 30), `I0.0`, `IW64`, `Q1.2`, `M10.1`, `MW20`, `MD100`.
+- **Importar archivo** acepta la tabla de tags del TIA (.xlsx), fuentes de bloque (.db, .udt) y una hoja propia con las columnas Name; Address; Type.
+
+#### Formulario "Nuevo dispositivo" (Siemens S7)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **PLC** › **Siemens** › **S7** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Línea 2 - Envasado`)
+- **IP del PLC** (obligatorio; ej.: `192.168.0.1`)
+- **Puerto** (predeterminado: `102`)
+- **CPU** (opciones: S7-1200 | S7-1500 | S7-300 | S7-400 | S7-200 SMART | LOGO! 8 (0BA8); predeterminado: S7-1200)
+- **Rack** (predeterminado: `0`)
+- **Slot** (predeterminado: `1`)
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo tag S7"
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Nombre** (obligatorio; ej.: `Motor1_Velocidad`)
+- **Dirección** (obligatorio; ej.: `DB10.DBD4`)
+- **Tipo de dato** (opciones: BOOL · bit | INT · 16 bits con signo | UINT / WORD · 16 bits | DINT · 32 bits con signo | UDINT / DWORD · 32 bits | REAL · float 32 bits | SINT · 8 bits con signo | USINT / BYTE · 8 bits | LINT · 64 bits | ULINT / LWORD · 64 bits | LREAL · float 64 bits | STRING · texto de S7 (2 bytes de cabecera); predeterminado: INT · 16 bits con signo)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Acceso** (opciones: Lectura y escritura | Solo lectura; predeterminado: Lectura y escritura)
+- **Monitorizar ahora (empieza a leer en el próximo ciclo)** (casilla, viene marcada)
+- Botones: **Agregar**
+
+#### Formulario "Generar tags por rango" (S7)
+
+Abrir: seleccione el dispositivo › **Generar rango**.
+
+- **Dirección inicial** (obligatorio; ej.: `DB10.DBD0`)
+- **Tipo de dato** (opciones: BOOL · bit | INT · 16 bits con signo | UINT / WORD · 16 bits | DINT · 32 bits con signo | UDINT / DWORD · 32 bits | REAL · float 32 bits | SINT · 8 bits con signo | USINT / BYTE · 8 bits | LINT · 64 bits | ULINT / LWORD · 64 bits | LREAL · float 64 bits | STRING · texto de S7 (2 bytes de cabecera); predeterminado: REAL · float 32 bits)
+- **Cantidad** (predeterminado: `10`)
+- **Prefijo del nombre** (predeterminado: `Tag_`)
+- **Primer número** (predeterminado: `1`)
+- **Paso (bytes o bits)** (automático)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya** (casilla, viene marcada)
+- Con **Tipo de dato** = STRING · texto de S7 (2 bytes de cabecera): aparece **Longitud del texto (caracteres)** (predeterminado: `20`)
+- Botones: **Generar tags**
+
+#### Formulario "Importar tags" (S7)
+
+Abrir: seleccione el dispositivo › **Importar archivo**.
+
+Elija uno o más archivos, haga clic en **Leer archivos**, revise la lista que aparece y confirme.
+
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya los tags importados** (casilla, viene desmarcada)
+- Botones: **Leer archivos**
+
+### Siemens LOGO!
+
+- En LOGO!Soft Comfort, cree una **Conexión de servidor › Conexión S7**. TSAP local del LOGO! `02.00` y remoto `01.00`, o marque **Aceptar todas las solicitudes de conexión**. En el DataHawk los campos ya vienen con el espejo de eso: local `01.00`, remoto `02.00`.
+- Solo lectura: `I1`, `Q1`, `M1`, `AI1`, `AQ1`, `AM1`.
+- Lectura y escritura: memoria V: `V10.3`, `VB10`, `VW10`, `VD10`. Para mandar sobre el LOGO!, escriba en la memoria V y use esa dirección en su programa.
+
+#### Formulario "Nuevo dispositivo" (LOGO!)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **PLC** › **Siemens** › **LOGO!** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Bomba del depósito`)
+- **IP del LOGO!** (obligatorio; ej.: `192.168.0.3`)
+- **Puerto** (predeterminado: `102`)
+- **Generación** (opciones: LOGO! 8 (0BA8, 8.FS4, 8.3, 8.4) | LOGO! 7 (0BA7); predeterminado: LOGO! 8 (0BA8, 8.FS4, 8.3, 8.4))
+- **TSAP local (DataHawk)** (predeterminado: `01.00`)
+- **TSAP remoto (LOGO!)** (predeterminado: `02.00`)
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo tag LOGO!"
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Nombre** (obligatorio; ej.: `Bomba_Encendida`)
+- **Dirección** (obligatorio; ej.: `Q1, AI1, VW10`)
+- **Tipo de dato** (opciones: BOOL · bit | INT · 16 bits con signo | UINT / WORD · 16 bits | DINT · 32 bits con signo | UDINT / DWORD · 32 bits | REAL · float 32 bits | USINT / BYTE · 8 bits | SINT · 8 bits con signo | STRING · texto (2 bytes de cabecera); predeterminado: BOOL · bit)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ahora (empieza a leer en el próximo ciclo)** (casilla, viene marcada)
+- Botones: **Agregar**
+
+#### Formulario "Generar tags por rango" (LOGO!)
+
+Abrir: seleccione el dispositivo › **Generar rango**.
+
+- **Dirección inicial** (obligatorio; ej.: `I1`)
+- **Tipo (memoria V)** (opciones: BOOL · bit | INT · 16 bits con signo | UINT / WORD · 16 bits | DINT · 32 bits con signo | UDINT / DWORD · 32 bits | REAL · float 32 bits | USINT / BYTE · 8 bits | SINT · 8 bits con signo | STRING · texto (2 bytes de cabecera); predeterminado: INT · 16 bits con signo)
+- **Cantidad** (predeterminado: `8`)
+- **Prefijo del nombre** (predeterminado: `Tag_`)
+- **Primer número** (predeterminado: `1`)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya** (casilla, viene marcada)
+- Botones: **Generar tags**
+
+### OPC UA
+
+- URL con el formato `opc.tcp://192.168.0.1:4840`. Seguridad **Sin seguridad (None)**, **Firmar (Sign)** o **Firmar y cifrar (SignAndEncrypt)**. Usuario vacío significa anónimo.
+- **Explorar el servidor** muestra el árbol; marque variables o una carpeta entera y haga clic en **Registrar marcadas**.
+- El S7-1200 necesita firmware 4.4 o más nuevo. En TIA: active el servidor OPC UA, tenga la licencia de runtime y marque **Accesible desde HMI/OPC UA** en el DB.
+- Los arrays son solo de lectura.
+
+#### Formulario "Nuevo dispositivo" (OPC UA)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **OPC UA** › **Cliente OPC UA** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `PLC Línea 3 (S7-1500)`)
+- **URL del servidor** (obligatorio; ej.: `opc.tcp://192.168.0.1:4840`)
+- **Seguridad** (opciones: Sin seguridad (None) | Firmar (Sign) | Firmar y cifrar (SignAndEncrypt); predeterminado: Sin seguridad (None))
+- **Tiempo límite (ms)** (predeterminado: `5000`)
+- **Usuario (vacío = anónimo)**
+- **Contraseña** (contraseña)
+- **Confiar en el certificado del servidor** (casilla, viene marcada)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+El formulario de **PLC** › **Siemens** › **S7-1200/1500 (OPC UA)** tiene los mismos campos.
+
+#### Formulario "Nuevo tag OPC UA"
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Nombre** (obligatorio; ej.: `Linea1.Motor.Velocidad`)
+- **NodeId** (obligatorio; ej.: `ns=3;s="DB_Motor"."Velocidad"`)
+- **Tipo de dato** (opciones: BOOL | SINT | INT | DINT | LINT | USINT | UINT | UDINT | ULINT | REAL | LREAL | STRING; predeterminado: REAL)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Acceso** (opciones: Lectura y escritura | Solo lectura; predeterminado: Lectura y escritura)
+- **Monitorizar ahora (empieza a leer en el próximo ciclo)** (casilla, viene marcada)
+- Botones: **Leer del servidor**, **Agregar**
+
+#### Ventana "Explorar el servidor"
+
+Abrir: seleccione el dispositivo › **Explorar el servidor**.
+
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Monitorizar ya los tags registrados** (casilla, viene marcada)
+- Botones: **Recargar**, **Desmarcar todo**, **Registrar marcadas**
+
+### Modbus
+
+- Las direcciones empiezan en 1, como en los manuales:
+
+| Dirección | Área | Escritura |
+|---|---|---|
+| `00001` o `C1` | Bobina (bit) | sí |
+| `10001` o `DI1` | Entrada discreta (bit) | no |
+| `30001` o `IR1` | Registro de entrada | no |
+| `40001` o `HR1` | Holding register | sí |
+
+- `40001.3` es el bit 3 del registro. `40010[8]` es un texto en 8 registros (16 caracteres). Existe la forma larga `400001`.
+- Manual que cuenta desde cero: sume 1. La dirección de protocolo 0 es `40001`; la dirección 100 es `40101`.
+- REAL y DINT ocupan 2 registros: el próximo valor está 2 direcciones más adelante.
+- Valor absurdo en REAL o DINT: cambie el **Orden de bytes (32/64 bits)**. El más común después de ABCD es CDAB.
+- Equipo que envía un decimal como entero (por ejemplo 235 para 23,5): vincule una variable con escala 0,1.
+- **Unit ID (esclavo)**: 1 a 247. En serie, baud, paridad y stop bits deben ser iguales a los del equipo.
+
+#### Formulario "Nuevo dispositivo" (Modbus TCP)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **Modbus** › **TCP** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Variador bomba 1`)
+- **IP o nombre del equipo** (ej.: `192.168.1.20`)
+- **Puerto TCP** (predeterminado: `502`)
+- **Unit ID (esclavo)** (predeterminado: `1`)
+- **Orden de bytes (32/64 bits)** (opciones: ABCD · big-endian (predeterminado) | CDAB · palabras intercambiadas | BADC · bytes intercambiados | DCBA · little-endian; predeterminado: ABCD · big-endian (predeterminado))
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo dispositivo" (Modbus RTU serie)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **Modbus** › **RTU** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Variador bomba 1`)
+- **Puerto serie** (ej.: `COM3 o /dev/ttyUSB0`)
+- **Baud rate** (opciones: 1200 | 2400 | 4800 | 9600 | 19200 | 38400 | 57600 | 115200; predeterminado: 9600)
+- **Bits de datos** (opciones: 8 | 7; predeterminado: 8)
+- **Paridad** (opciones: Ninguna | Par | Impar; predeterminado: Ninguna)
+- **Bits de parada** (opciones: 1 | 2; predeterminado: 1)
+- **Unit ID (esclavo)** (predeterminado: `1`)
+- **Orden de bytes (32/64 bits)** (opciones: ABCD · big-endian (predeterminado) | CDAB · palabras intercambiadas | BADC · bytes intercambiados | DCBA · little-endian; predeterminado: ABCD · big-endian (predeterminado))
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo dispositivo" (Modbus RTU sobre TCP)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **Modbus** › **RTU sobre TCP** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Variador bomba 1`)
+- **IP o nombre del equipo** (ej.: `192.168.1.20`)
+- **Puerto TCP** (predeterminado: `4001`)
+- **Unit ID (esclavo)** (predeterminado: `1`)
+- **Orden de bytes (32/64 bits)** (opciones: ABCD · big-endian (predeterminado) | CDAB · palabras intercambiadas | BADC · bytes intercambiados | DCBA · little-endian; predeterminado: ABCD · big-endian (predeterminado))
+- **Tiempo límite (ms)** (predeterminado: `2000`)
+- **Comunicación activa** (casilla, viene marcada)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo tag Modbus"
+
+Abrir: seleccione el dispositivo › **+ Agregar tag**.
+
+- **Nombre** (obligatorio; ej.: `Velocidad`)
+- **Dirección** (obligatorio; ej.: `40001`)
+- **Tipo de dato** (opciones: BOOL · bit | INT · 16 bits con signo | UINT · 16 bits sin signo | DINT · 32 bits (2 registros) | UDINT · 32 bits sin signo | REAL · float 32 bits | LINT · 64 bits (4 registros) | ULINT · 64 bits sin signo | LREAL · float 64 bits | STRING · texto (2 caracteres por registro); predeterminado: INT · 16 bits con signo)
+- **Scan rate (ms)** (predeterminado: `1000`)
+- **Acceso** (opciones: Lectura y escritura | Solo lectura; predeterminado: Lectura y escritura)
+- **Monitorizar ahora (empieza a leer en el próximo ciclo)** (casilla, viene marcada)
+- Botones: **Agregar**
+
+### TCP, serie y MQTT: puntos de datos
+
+El texto recibido se corta en **tramas** y cada punto de datos extrae un valor de la trama.
+
+- **Fin de la trama**: **Delimitador** (predeterminado `\n`; acepta `\r\n`, `\x03`), **Tamaño fijo** (bytes por trama) o **Silencio** (ms sin recibir).
+- **Consulta periódica**: mensaje enviado cada N ms a un equipo que solo responde cuando se le pregunta. Ejemplo de balanza: `P\r\n`.
+- Reglas de extracción del punto:
+
+| Regla en la pantalla | Forma escrita | Ejemplo de trama | Resultado |
+|---|---|---|---|
+| Trama completa | `raw` | `T=21.5;P=3` | `T=21.5;P=3` |
+| Campo N | `field:2` | `A;35.2;kg` | `35.2` |
+| Clave=valor | `kv:T` | `T=21.5;P=3` | `21.5` |
+| Expresión regular | `regex:([-+]?[0-9.]+) ?kg` | `ST,GS,+035.200kg` | `+035.200` |
+| Ruta JSON | `json:sensor.temp` | `{"sensor":{"temp":21.5}}` | `21.5` |
+| Binario | `bytes:4:float32be` | bytes | el número en la posición 4 |
+
+- Tipos del binario: `int8`, `uint8`, `int16`, `uint16`, `int32`, `uint32`, `float32`, `float64`, con `le` o `be` al final. La posición empieza en 0.
+- El separador usado por Campo N y Clave=valor es el **Separador de campos** del dispositivo (predeterminado `;`).
+- Use un punto en el nombre para agrupar en el árbol: `balanza.peso`.
+- El formulario muestra una vista previa con la última trama, y se puede pegar una muestra en **Probar con otra trama**.
+- Los puntos TCP y serie son solo de lectura. Para enviar, use el bloque **Enviar (TCP/serie)**.
+- No existe disparador por mensaje TCP o serie. Use "Basado en valores" con **el valor cambió** en el punto, o "Siempre (intervalo fijo)". Dos lecturas iguales seguidas no cuentan como cambio.
+- Servidor TCP: mensaje con `{{NombreDeLaVariable}}` para entregar variables, con **Enviar cada (ms, 0 = no)** o como respuesta al cliente. Acepta 8 clientes de forma predeterminada, hasta 256.
+- MQTT: cada punto se suscribe a un **Topic** (`+` vale un nivel, `#` todos los de abajo). El punto puede permitir escritura, que publica en el mismo topic. El dispositivo también publica variables a intervalos, con `{{NombreDeLaVariable}}`. Para publicar por evento, use el bloque **Publicar MQTT**.
+
+#### Formulario "Nuevo dispositivo" (cliente TCP)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **TCP/IP (socket)** › **Cliente** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Lector de código de barras`)
+- **Servidor (IP o nombre)** (obligatorio; ej.: `192.168.1.50`)
+- **Puerto** (obligatorio; ej.: `4001`)
+- **Tiempo límite de conexión (ms)** (predeterminado: `5000`)
+- **Fin de la trama** (opciones: Delimitador | Tamaño fijo | Silencio; predeterminado: Delimitador)
+- **Delimitador** (predeterminado: `\n`)
+- **Codificación** (opciones: ASCII | UTF-8 | Latin-1 | Binario (hex); predeterminado: ASCII)
+- **Separador de campos** (predeterminado: `;`)
+- **Consulta periódica** (ej.: P\r\n)
+- **Cada (ms, 0 = no)** (predeterminado: `0`)
+- **Dispositivo activo** (casilla, viene marcada)
+- Con **Fin de la trama** = Tamaño fijo: aparece **Bytes por trama** (predeterminado: `16`); desaparece **Delimitador**
+- Con **Fin de la trama** = Silencio: aparece **Silencio (ms)** (predeterminado: `50`); desaparece **Delimitador**
+- Botones: **Guardar**
+
+#### Formulario "Nuevo dispositivo" (servidor TCP)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **TCP/IP (socket)** › **Servidor** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Servidor MES`)
+- **IP de escucha** (predeterminado: `0.0.0.0`)
+- **Puerto** (obligatorio; ej.: `5020`)
+- **Máx. clientes** (predeterminado: `8`)
+- **Fin de la trama** (opciones: Delimitador | Tamaño fijo | Silencio; predeterminado: Delimitador)
+- **Delimitador** (predeterminado: `\n`)
+- **Codificación** (opciones: ASCII | UTF-8 | Latin-1 | Binario (hex); predeterminado: ASCII)
+- **Separador de campos** (predeterminado: `;`)
+- **Mensaje (use {{NombreDeVariable}})** (ej.: `{{Temperature}};{{Pressure}}\r\n`)
+- **Enviar cada (ms, 0 = no)** (predeterminado: `1000`)
+- **Cuando un cliente envía algo** (opciones: No responder | Responder con el mensaje | Responder la variable pedida (nombre=valor); predeterminado: No responder)
+- **Dispositivo activo** (casilla, viene marcada)
+- Con **Fin de la trama** = Tamaño fijo: aparece **Bytes por trama** (predeterminado: `16`); desaparece **Delimitador**
+- Con **Fin de la trama** = Silencio: aparece **Silencio (ms)** (predeterminado: `50`); desaparece **Delimitador**
+- Botones: **Guardar**
+
+#### Formulario "Nuevo dispositivo" (puerto serie)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **Serie** › **Puerto serie** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Balanza expedición`)
+- **Puerto serie** (lista: elija un elemento)
+- **Velocidad (baud)** (opciones: 1200 | 2400 | 4800 | 9600 | 19200 | 38400 | 57600 | 115200 | 230400 | 460800 | 921600; predeterminado: 9600)
+- **Bits de datos** (opciones: 8 | 7 | 6 | 5; predeterminado: 8)
+- **Paridad** (opciones: Ninguna | Par | Impar | Mark | Space; predeterminado: Ninguna)
+- **Bits de parada** (opciones: 1 | 1,5 | 2; predeterminado: 1)
+- **Control de flujo** (opciones: Ninguno | XON/XOFF | RTS/CTS | RTS/CTS + XON; predeterminado: Ninguno)
+- **Fin de la trama** (opciones: Delimitador | Tamaño fijo | Silencio; predeterminado: Delimitador)
+- **Delimitador** (predeterminado: `\n`)
+- **Codificación** (opciones: ASCII | UTF-8 | Latin-1 | Binario (hex); predeterminado: ASCII)
+- **Separador de campos** (predeterminado: `;`)
+- **Consulta periódica** (ej.: P\r\n)
+- **Cada (ms, 0 = no)** (predeterminado: `0`)
+- **Dispositivo activo** (casilla, viene marcada)
+- Con **Fin de la trama** = Tamaño fijo: aparece **Bytes por trama** (predeterminado: `16`); desaparece **Delimitador**
+- Con **Fin de la trama** = Silencio: aparece **Silencio (ms)** (predeterminado: `50`); desaparece **Delimitador**
+- Botones: **Guardar**
+
+#### Formulario "Nuevo dispositivo" (MQTT)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **MQTT** › **Cliente (broker)** › **Continuar**.
+
+- **Nombre** (obligatorio; ej.: `Broker de la fábrica`)
+- **Dirección del broker (IP o nombre)** (obligatorio; ej.: `192.168.1.10 o broker.local`)
+- **Puerto** (obligatorio; predeterminado: `1883`)
+- **Usar TLS (mqtts, normalmente puerto 8883)** (casilla, viene desmarcada)
+- **Aceptar certificado autofirmado** (casilla, viene desmarcada)
+- **Usuario**
+- **Contraseña** (contraseña)
+- **Client ID** (automático (datahawk-nombre))
+- **Versión** (opciones: MQTT 3.1.1 | MQTT 5; predeterminado: MQTT 3.1.1)
+- **QoS predeterminado** (opciones: 0 · como máximo una vez | 1 · al menos una vez | 2 · exactamente una vez; predeterminado: 1 · al menos una vez)
+- **Keep alive (s)** (predeterminado: `30`)
+- **Tiempo límite de conexión (ms)** (predeterminado: `5000`)
+- **Sesión limpia** (casilla, viene marcada)
+- **Topic de estado (opcional)** (ej.: `datahawk/gateway/estado`)
+- **Codificación** (opciones: UTF-8 (texto, JSON) | Latin-1 | Binario (hex); predeterminado: UTF-8 (texto, JSON))
+- **Separador de campos** (predeterminado: `;`)
+- **Dispositivo activo** (casilla, viene marcada)
+- Botones: **Usar el broker interno**, **Publicación**, **Guardar**
+
+El botón **Publicación** agrega una línea en **Publicaciones (DataHawk como publisher)**: **Topic**, **Cada (ms)** (predeterminado: `1000`), **QoS**, las casillas **retenido** y **si cambia** (solo publica cuando el mensaje cambió) y, debajo, el mensaje, como `{"temperatura": {{Temperatura}}}`.
+
+#### Formulario "Nuevo punto de datos" (TCP y serie)
+
+Abrir: seleccione el dispositivo › **Nuevo punto**.
+
+- **Nombre** (obligatorio; ej.: `peso`)
+- **Tipo** (opciones: STRING | REAL | LREAL | DINT | LINT | INT | BOOL; predeterminado: REAL)
+- **Regla** (opciones: Trama completa | Campo N | Clave=valor | Expresión regular | Ruta JSON | Binario; predeterminado: Trama completa)
+- **Probar con otra trama** (ej.: `Pegue aquí un ejemplo de lo que envía el equipo`)
+- **Monitorizar (actualizar con cada trama)** (casilla, viene marcada)
+- Con **Regla** = Campo N: aparece **Parámetro** (ej.: `2`)
+- Con **Regla** = Clave=valor: aparece **Parámetro** (ej.: `temperature`)
+- Con **Regla** = Expresión regular: aparece **Parámetro** (ej.: `W=([0-9.,]+)`)
+- Con **Regla** = Ruta JSON: aparece **Parámetro** (ej.: `sensor.temp`)
+- Con **Regla** = Binario: aparece **Parámetro** (ej.: `0:int16be`)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo punto de datos" (MQTT)
+
+Abrir: seleccione el dispositivo › **Nuevo punto**.
+
+- **Topic** (obligatorio; ej.: `fabrica/linea1/sensores`)
+- **Nombre** (obligatorio; ej.: `peso`)
+- **Tipo** (opciones: STRING | REAL | LREAL | DINT | LINT | INT | BOOL; predeterminado: REAL)
+- **Regla** (opciones: Trama completa | Campo N | Clave=valor | Expresión regular | Ruta JSON | Binario; predeterminado: Trama completa)
+- **Probar con otra trama** (ej.: `Pegue aquí un ejemplo de lo que envía el equipo`)
+- **Monitorizar (actualizar con cada mensaje)** (casilla, viene marcada)
+- **Permitir escritura (escribir en el punto publica el valor en este topic)** (casilla, viene desmarcada)
+- Con **Regla** = Campo N: aparece **Parámetro** (ej.: `2`)
+- Con **Regla** = Clave=valor: aparece **Parámetro** (ej.: `temperature`)
+- Con **Regla** = Expresión regular: aparece **Parámetro** (ej.: `W=([0-9.,]+)`)
+- Con **Regla** = Ruta JSON: aparece **Parámetro** (ej.: `sensor.temp`)
+- Con **Regla** = Binario: aparece **Parámetro** (ej.: `0:int16be`)
+- Botones: **Guardar**
+
+### Broker MQTT interno
+
+Controller › Servicios › Broker MQTT. El propio DataHawk pasa a ser el broker. Para usarlo en un dispositivo MQTT, haga clic en **Usar el broker interno**. Los equipos de la red necesitan un usuario creado en la pestaña **Usuarios** del broker (conectarse sin contraseña solo vale para la propia máquina). Límite predeterminado de 100 clientes, ajustable. No olvide abrir el puerto 1883 en el firewall.
+
+La pantalla del broker tiene pestañas para clientes, topics, registro, configuración y usuarios. El estado se controla con los botones **Iniciar**, **Pausar**, **Reiniciar** y **Detener**, y **Validar** hace una prueba completa.
+
+#### Pestaña "Configuración" del broker
+
+- **Iniciar con DataHawk** (casilla, viene desmarcada)
+- **Escuchar en** (opciones: Todas las interfaces (0.0.0.0) | Solo esta máquina (127.0.0.1) | Una IP específica...; predeterminado: Todas las interfaces (0.0.0.0))
+- **MQTT (sin cifrado)** (casilla, viene marcada)
+- **Puerto** (predeterminado: `1883`)
+- **MQTT sobre TLS (mqtts)** (casilla, viene desmarcada)
+- **Puerto TLS** (predeterminado: `8883`)
+- **Permitir clientes locales sin contraseña (127.0.0.1)** (casilla, viene marcada)
+- **Permitir clientes sin contraseña desde cualquier origen** (casilla, viene desmarcada)
+- **Máximo de clientes conectados (0 = sin límite)** (predeterminado: `100`)
+- **Guardar mensajes retenidos en disco** (casilla, viene marcada)
+- **Mantener sesiones de clientes con "sesión limpia" desactivada** (casilla, viene desmarcada)
+- **Registrar cada publicación en el log del broker** (casilla, viene desmarcada)
+- **Cola por cliente (mensajes)** (predeterminado: `1000`)
+- **Tiempo límite (s)** (predeterminado: `15`)
+- Botones: **Iniciar**, **Validar**, **Guardar y aplicar**, **Enviar .pfx**, **Generar autofirmado**
+
+#### Formulario de usuario del broker
+
+Abrir: pestaña **Usuarios** del broker › botón **Usuario**.
+
+- **Usuario** (obligatorio)
+- **Contraseña** (obligatorio; contraseña)
+- **Puede publicar en** (ej.: `fabrica/linea1/#`)
+- **Puede suscribirse a** (ej.: `comandos/linea1/+`)
+- **Usuario activo** (casilla, viene marcada)
+- Botones: **Guardar**
+
+### Otro DataHawk
+
+#### Formulario "Nuevo dispositivo" (Otro DataHawk)
+
+Abrir: **Dispositivos** › **Nuevo dispositivo** › **DataHawk** › **Otro DataHawk** › **Continuar**.
+
+- **IP o nombre en la red** (obligatorio; ej.: `192.168.0.20`)
+- **Puerto** (obligatorio; predeterminado: `5080`)
+- **Nombre del dispositivo** (obligatorio; se rellena con el nombre del otro DataHawk)
+- **Usuario** (obligatorio)
+- **Contraseña** (contraseña)
+- **Consultar el estado cada (ms)** (predeterminado: `2000`)
+- **Tiempo límite (ms)** (predeterminado: `5000`)
+- **Conexión segura (HTTPS)** (casilla, viene desmarcada)
+- **Dispositivo activo** (casilla, viene marcada)
+- Con **Conexión segura (HTTPS)** = marcada: aparece **Aceptar certificado HTTPS autofirmado** (casilla, viene desmarcada)
+- Botones: **Probar conexión**, **Guardar**
+
+## 6. Variables locales
+
+#### Formulario "Nueva variable local"
+
+Abrir: **Variables** › **Nueva variable**.
+
+- **Nombre** (obligatorio; ej.: `Temperatura_Horno1`)
+- **Tipo** (opciones: Número | Lógico | Texto | JSON (libre); predeterminado: Número)
+- **Descripción** (opcional)
+- **Unidad** (ej.: `°C, kg, bar…`)
+- **Dispositivo** (opciones: Ninguno (variable manual); y los elementos registrados)
+- **Valor inicial** (opcional)
+- **Guardar el último valor y restaurarlo al reiniciar (retain)** (casilla, viene desmarcada)
+- Con **Tipo** = JSON (libre): aparece **Valor inicial (JSON)** (vacío = el ejemplo del tipo (o ningún valor, en el JSON libre)); desaparece **Valor inicial**
+- Al elegir un elemento en **Dispositivo**: aparece **Tag / punto de datos** (lista: elija un elemento); **Escala (×)** (predeterminado: `1`); **Offset (+)** (predeterminado: `0`); desaparece **Valor inicial**
+- Botones: **Guardar**
+
+Para cambiar el valor a mano: **Escribir**, en la línea de la variable, campo **Valor**.
+
+### Cómo funcionan
+
+- Tipos: **Número**, **Lógico** (verdadero/falso), **Texto** y **JSON** (libre o de un tipo personalizado).
+- **Origen del valor**: ninguno (variable manual) o un tag/punto de datos. Vinculada a un tag de PLC, escribir en la variable escribe en el PLC.
+- **Escala (×)** y **Offset (+)**: valor = origen × escala + offset. Solo para números. En la escritura se deshace el cálculo.
+- **Guardar el último valor y restaurarlo al reiniciar (retain)**: guardado cada 5 segundos.
+- Crear una variable vinculada a un tag enciende el monitoreo del tag.
+- Dónde usar: bloques Leer variable y Escribir variable, disparadores, HMI, bloques C#, y en mensajes del servidor TCP y del dispositivo MQTT como `{{Nombre}}`.
+- `{{Nombre}}` (llaves dobles) es una variable local y solo vale en los mensajes de los dispositivos. `{valor}` (llaves simples) es una entrada del bloque y vale en los modelos de las automatizaciones. No los mezcle.
+- **Tipos personalizados (JSON)**: creados a partir de un JSON de ejemplo. El ejemplo define los campos, los tipos y los valores predeterminados. Un campo que no existe en el tipo se rechaza.
+
+#### Formulario "Nuevo tipo de variable (JSON)"
+
+Abrir: **Variables** › **Nuevo tipo**.
+
+- **Nombre** (obligatorio; ej.: `SensorReading`)
+- **Descripción** (opcional)
+- **Estructura (JSON de ejemplo)** (obligatorio; predeterminado: `{ "records": [ { "metricId": "", "timestamp": "", "value": 0 } ] }`)
+- Botones: **Formatear**, **Guardar**
+
+## 7. Proyectos de automatización
+
+### Estructura
+
+Proyecto › disparadores › automatización. Un proyecto se puede pausar (**Pausar**) o activar (**Activar**) sin afectar a los otros. Un disparador solo dispara cuando está iniciado **y** el proyecto está activo.
+
+Para crear:
+
+1. **Proyectos** › **Nuevo proyecto** › tipo **Automatización**. Dé un nombre y cree.
+2. **Nuevo trigger**: nombre, tipo de disparo y configuración. **Crear y abrir el editor**.
+3. Arrastre bloques de la paleta (a la izquierda) al área de dibujo.
+4. Conecte una salida (lado derecho del bloque) a una entrada (lado izquierdo de otro).
+5. Haga clic en un bloque para configurarlo en el panel de la derecha.
+6. **Guardar** (Ctrl+S). El disparador pasa a usar la nueva versión.
+7. **Disparar ahora** ejecuta una vez, incluso con el disparador detenido. Las escrituras ocurren de verdad.
+8. Después de ejecutar, cada salida muestra el último valor y cada bloque muestra si se ejecutó, falló o no se ejecutó.
+
+Atajos: Supr quita, Ctrl+D duplica, Ctrl+S guarda. Copiar y pegar un bloque (botón derecho) funciona entre disparadores.
+
+### Cómo encontrar cada bloque en la paleta
+
+La paleta tiene las pestañas Tags, Variables, Bases de datos, Red, APIs, Archivos, Impresión, Correo, Fabricantes y Bloques, y una búsqueda. Los elementos ya registrados aparecen listos para usar: arrastre el tag, la variable, la tabla o el endpoint al área de dibujo. Al soltar, un menú pregunta qué hacer:
+
+- Tag: **Leer tag** o **Escribir tag**. Variable: **Leer variable** o **Escribir variable**.
+- Cliente MQTT: **Publicar mensaje** o **Leer último mensaje**.
+- Tabla de la base de datos local: **Consultar**, **Insertar fila** o **Ejecutar SQL (actualizar, eliminar)**. Tabla de una fuente de datos: **Consultar (primera fila)** o **Insertar fila**.
+- Otro DataHawk: leer el estado, iniciar, detener, alternar o definir por la entrada.
+
+Los demás elementos (procedure, endpoint, etiqueta, bloque C#) entran directamente. Todo bloque tiene en el panel de la derecha el campo **Nombre en el dibujo**, opcional, y los botones **Duplicar** y **Quitar**.
+
+#### Formulario "Nuevo proyecto"
+
+Abrir: **Proyectos** › **Nuevo proyecto**.
+
+- Elija: **Automatización** (predeterminado): Triggers y flujos creados con bloques; **HMI**: Pantallas para un monitor o panel, vinculadas a los datos
+- **Nombre** (obligatorio; Ej.: Línea 1 · Envasado)
+- **Descripción** (Opcional)
+- **Activo (los triggers empiezan a dispararse en cuanto se crean)** (casilla, viene marcada)
+- Con **HMI**: aparece **Resolución del panel** (opciones: 1920 × 1080 | 1366 × 768 | 1280 × 800 | 1280 × 1024 | 1024 × 768 | 1024 × 600 | 800 × 480 | 1080 × 1920; predeterminado: 1920 × 1080); desaparece **Activo (los triggers empiezan a dispararse en cuanto se crean)**
+- Botones: **Crear**
+
+Para editar, exportar o eliminar, use los iconos en la parte superior del proyecto abierto. **Activar** y **Pausar** están a su lado.
+
+El **Registro** del proyecto muestra ejecuciones manuales, errores y lo que escribió el bloque Registrar. La lista de disparadores muestra **Ejecuciones**, **Errores**, **Ignoradas**, **Última ejecución** y **Duración**.
+
+### Tipos de disparador
+
+**Siempre (intervalo fijo)**: de 50 ms a 24 horas. Si la ejecución anterior aún no terminó, el disparo se salta y se cuenta en Ignoradas.
+
+**Basado en valores**: observa un tag o una variable.
+- **Observar (tag o variable)**, **Condición** y **Referencia** (valor fijo, tag o variable).
+- Comparación: dispara cuando pasa de falsa a verdadera. **Mantener durante (ms)** exige que siga verdadera durante ese tiempo. **Repetir cada (ms)** dispara de nuevo mientras siga verdadera (0 = una vez).
+- Evento: dispara en cada ocurrencia, comparando con la última lectura.
+- **Comprobar cada (ms)**: de 20 ms a 60 s, predeterminado 100 ms. Un pulso más corto que el scan rate del tag o que esta verificación puede perderse.
+
+**Job (programado)**: cada N segundos, minutos u horas (con ventana horaria opcional); todos los días a una hora; en días de la semana; mensual, en un día o en el último día del mes; o una expresión cron.
+- El cron es el de Quartz, con los segundos primero: `segundos minutos horas día-del-mes mes día-de-la-semana [año]`. Ejemplos: `0 0 6,14,22 * * ?` (cambio de turno a las 6, 14 y 22 h), `0 0 8 ? * MON-FRI` (días hábiles a las 8 h), `0 0 0 1 * ?` (cada día 1). Uno de los dos campos de día debe ser `?`.
+- Acepta zona horaria y fechas en las que no debe ejecutarse. La pantalla muestra las **Próximas ejecuciones**.
+- Un horario perdido con el servicio detenido no se ejecuta después.
+
+**Mensaje MQTT**: se ejecuta una vez por mensaje del topic, en orden. Hasta 1000 mensajes esperan en la cola. **Extracción del valor (vacío = mensaje completo)** acepta las reglas de la sección 5 (ejemplo: `json:temp`).
+
+**Botón de la HMI**: disparado por un comando de una pantalla. El vínculo se hace en el elemento de la HMI.
+
+**Alerta**: solo en un Gateway Controller con la base de historial. Se ejecuta cuando una alerta empieza o termina.
+
+#### Formularios "Nuevo trigger"
+
+##### Siempre (intervalo fijo)
+
+Abrir: proyecto › **Nuevo trigger** › **Tipo de disparo** = **Siempre (intervalo fijo)**.
+
+- **Nombre** (obligatorio; Ej.: Cálculo de meta cada 5 s)
+- **Intervalo (ms)** (predeterminado: `5000`)
+- **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
+- **Iniciar activo** (casilla, viene marcada)
+- Botones: **Crear y abrir el editor**
+
+##### Basado en valores
+
+Abrir: proyecto › **Nuevo trigger** › **Tipo de disparo** = **Basado en valores**.
+
+En **Observar (tag o variable)** y en **Referencia**, primero elija el tipo (**Valor fijo**, solo en Referencia, **Tag** o **Variable local**) y después el elemento. Para un tag, use el botón **Elegir tag…**. En las condiciones de rango (entre y fuera del rango), los campos son **Límite inferior** y **Límite superior**.
+
+- **Nombre** (obligatorio; Ej.: Cálculo de meta cada 5 s)
+- **Condición** (opciones: > mayor que | ≥ mayor o igual | < menor que | ≤ menor o igual | = igual a | ≠ distinto de | ∈ entre (rango) | ∉ fuera del rango | = 1 verdadero (≠ 0) | = 0 falso (= 0) | ⊃ contiene el texto | Δ el valor cambió | |Δ| ≥ cambió más que (banda muerta) | ↑ aumentó | ↓ disminuyó | ⤒ flanco de subida (0 → 1) | ⤓ flanco de bajada (1 → 0); predeterminado: ≥ mayor o igual)
+- **Referencia** (ej.: 80)
+- **Mantener durante (ms)** (predeterminado: `0`)
+- **Repetir cada (ms)** (predeterminado: `0`)
+- **Comprobar cada (ms)** (predeterminado: `100`)
+- **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
+- **Iniciar activo** (casilla, viene marcada)
+- Con **Condición** = "= 1 verdadero (≠ 0)" o "= 0 falso (= 0)": desaparece **Referencia**
+- Con **Condición** = Δ el valor cambió o ↑ aumentó o ↓ disminuyó o ⤒ flanco de subida (0 → 1) o ⤓ flanco de bajada (1 → 0): desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**
+- Con **Condición** = |Δ| ≥ cambió más que (banda muerta): aparece **Variación mínima (banda muerta)**; desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**
+- Botones: **Elegir tag…**, **Crear y abrir el editor**
+
+##### Job (programado)
+
+Abrir: proyecto › **Nuevo trigger** › **Tipo de disparo** = **Job (programado)**.
+
+- **Nombre** (obligatorio; Ej.: Cálculo de meta cada 5 s)
+- **Programación** (opciones: Cada N segundos/minutos/horas (con ventana opcional) | Todos los días, a una hora | En días de la semana, a una hora | Mensual, en un día del mes | Expresión cron (avanzado); predeterminado: Todos los días, a una hora)
+- **Hora** (predeterminado: `08:00`)
+- **Zona horaria** (lista: elija un elemento)
+- **No ejecutar en estas fechas (festivos, paradas)**
+- **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
+- **Iniciar activo** (casilla, viene marcada)
+- Con **Programación** = Cada N segundos/minutos/horas (con ventana opcional): aparece **Cada** (predeterminado: `15`); **Unidad** (opciones: segundos | minutos | horas; predeterminado: minutos); **Ventana: desde (opcional)**; **hasta**; **dom** (casilla, viene desmarcada); **lun** (casilla, viene marcada); **mar** (casilla, viene marcada); **mié** (casilla, viene marcada); **jue** (casilla, viene marcada); **vie** (casilla, viene marcada); **sáb** (casilla, viene desmarcada); desaparece **Hora**
+- Con **Programación** = En días de la semana, a una hora: aparece **dom** (casilla, viene desmarcada); **lun** (casilla, viene marcada); **mar** (casilla, viene marcada); **mié** (casilla, viene marcada); **jue** (casilla, viene marcada); **vie** (casilla, viene marcada); **sáb** (casilla, viene desmarcada)
+- Con **Programación** = Mensual, en un día del mes: aparece **Día del mes** (lista: elija un elemento)
+- Con **Programación** = Expresión cron (avanzado): aparece **Expresión cron (Quartz)** (predeterminado: `0 0/15 * * * ?`); desaparece **Hora**
+- Botones: **Agregar**, **Crear y abrir el editor**
+
+##### Mensaje MQTT
+
+Abrir: proyecto › **Nuevo trigger** › **Tipo de disparo** = **Mensaje MQTT**.
+
+- **Nombre** (obligatorio; Ej.: Cálculo de meta cada 5 s)
+- **Cliente MQTT (broker)** (lista: elija un elemento)
+- **Topic (acepta + y #)** (ej.: `fabrica/+/alarmas`)
+- **Extracción del valor (vacío = mensaje completo)** (ej.: `json:sensor.temp  ·  field:2  ·  kv:T`)
+- **Ignorar mensajes retenidos (el último valor que el broker entrega al suscribirse)** (casilla, viene marcada)
+- **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
+- **Iniciar activo** (casilla, viene marcada)
+- Botones: **Crear y abrir el editor**
+
+##### Botón de la HMI
+
+Abrir: proyecto › **Nuevo trigger** › **Tipo de disparo** = **Botón de la HMI**.
+
+- **Nombre** (obligatorio; Ej.: Cálculo de meta cada 5 s)
+- **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
+- **Iniciar activo** (casilla, viene marcada)
+- Botones: **Crear y abrir el editor**
+
+Después de creado, el disparador se modifica con el icono **Configurar el disparo**, en la parte superior del editor.
+
+Todos tienen **Tiempo máximo de una ejecución (ms)**, en Avanzado: de 100 ms a 10 min, predeterminado 30 s.
+
+Salidas del nodo **Disparador**, por tipo:
+
+| Tipo de disparo | Salidas del nodo Disparador |
+|---|---|
+| Siempre (intervalo fijo) | `firing`, `time` |
+| Basado en valores | `firing`, `value`, `previous`, `time` |
+| Job (programado) | `firing`, `value`, `previous`, `time` |
+| Mensaje MQTT | `firing`, `value`, `topic`, `previous`, `time` |
+| Botón de la HMI | `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time` |
+| Alerta | `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time` |
+
+`firing` es el número del disparo. `item` e `index` solo tienen valor cuando el comando vino de un elemento de lista. En Job (programado), `value` es el horario previsto.
+
+Condiciones del disparador "Basado en valores" y del bloque Comparar (en Comparar solo valen las de comparación, no las de evento):
+
+| Condición | Símbolo | Cuándo dispara (en el trigger "Basado en valores") |
+|---|---|---|
+| mayor que | > | cuando pasa de falsa a verdadera |
+| mayor o igual | ≥ | cuando pasa de falsa a verdadera |
+| menor que | < | cuando pasa de falsa a verdadera |
+| menor o igual | ≤ | cuando pasa de falsa a verdadera |
+| igual a | = | cuando pasa de falsa a verdadera |
+| distinto de | ≠ | cuando pasa de falsa a verdadera |
+| entre (rango) | ∈ | cuando pasa de falsa a verdadera |
+| fuera del rango | ∉ | cuando pasa de falsa a verdadera |
+| verdadero (≠ 0) | = 1 | cuando pasa de falsa a verdadera |
+| falso (= 0) | = 0 | cuando pasa de falsa a verdadera |
+| contiene el texto | ⊃ | cuando pasa de falsa a verdadera |
+| el valor cambió | Δ | en cada ocurrencia |
+| cambió más que (banda muerta) | \|Δ\| ≥ | en cada ocurrencia |
+| aumentó | ↑ | en cada ocurrencia |
+| disminuyó | ↓ | en cada ocurrencia |
+| flanco de subida (0 → 1) | ⤒ | en cada ocurrencia |
+| flanco de bajada (1 → 0) | ⤓ | en cada ocurrencia |
+
+### Reglas de ejecución (importante)
+
+1. Un bloque solo se ejecuta cuando **todas las entradas conectadas** recibieron un valor. Una entrada no conectada no lo impide: el bloque usa el valor fijo del panel, si existe.
+2. Conectar el nodo **Disparador** es lo que hace que un bloque sin otras entradas se ejecute en el momento correcto. La entrada `trigger` aparece en la pantalla como **⏵**. Solo sirve para ordenar o condicionar: el valor recibido se ignora. Un `false` conectado a ⏵ **también** ejecuta el bloque.
+3. Para ejecutar algo solo cuando una condición es verdadera, use el bloque **Si** y salga por `then` o `else`. Conectar el `result` de un Comparar directamente a ⏵ no filtra nada.
+4. **Si**: la entrada `value` pasa al lado elegido. Sin `value` conectado, sale la propia condición. El lado no elegido no ejecuta lo que viene después.
+5. Los dos lados de un bloque Si no pueden juntarse en un bloque por entradas diferentes: una de ellas nunca llega y el bloque no se ejecuta. Conecte los dos a la **misma entrada** (vale el que llegó), use la fórmula con `? :` o repita el bloque en cada lado.
+6. Las conexiones en círculo se rechazan.
+7. El orden entre ramas independientes no está garantizado por el dibujo. Para garantizar el orden, conecte `ok` de un bloque a ⏵ del siguiente.
+8. No existe bucle (for/while) entre bloques. Para repetir sobre una lista, use SQL, un bloque C#, o guarde la posición en una variable y avance un elemento por disparo.
+9. **Contador**, **Detectar cambio** y el `State` de los bloques C# quedan en memoria mientras el disparador funciona. Detener el disparador, guardar la automatización o reiniciar puede ponerlos en cero. Lo que no se puede perder va en una variable con retain o en la base de datos local.
+10. Un disparador no llama a otro directamente. Escriba en una variable y use "Basado en valores" en el segundo.
+11. Una columna, campo o parámetro con el mismo nombre que un puerto del bloque gana un `_` al final: la columna `error` pasa a ser el puerto `error_`.
+12. Una salida con valor nulo (columna NULL o consulta sin filas) cuenta como valor recibido y el siguiente bloque se ejecuta. Compruebe `found` antes de usar las columnas.
+
+### Cuando un bloque falla
+
+- El bloque queda marcado con error, lo que depende de sus salidas no se ejecuta, el disparador cuenta un error más y el mensaje va al registro del proyecto. Las ramas independientes continúan.
+- La salida `error` lleva el mensaje en las fallas que el bloque trata: lectura de tag o variable sin valor bueno, estado HTTP distinto de 2xx, SOAP Fault, impresión, correo, procedure, campo JSON inexistente, Leer MQTT sin mensaje y bloques C#.
+- **Limitación de la versión 1.0.16**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
+- Para reaccionar con seguridad a una falla de esos bloques, marque antes y confirme después: escriba `true` en una variable `Falla_Escritura`; conecte su `ok` a ⏵ del bloque que puede fallar; conecte el `ok` de ese bloque a ⏵ de otro Escribir variable que escribe `false`. Si la variable queda en `true`, falló. En un disparador "Basado en valores" sobre ella, use **Mantener durante (ms)** con un tiempo mayor que el de la operación.
+
+### Fórmula
+
+- Entradas `a` hasta `h`. Resultado en `result`.
+- Operadores: `+ - * / % ^`, `== != < <= > >=`, `&& || !`, `condición ? sí : no` y paréntesis.
+- Funciones: `abs`, `min`, `max`, `avg`, `round(x, decimales)`, `floor`, `ceil`, `sqrt`, `pow(x, y)`, `clamp(x, min, max)`, `if(condición, sí, no)`, `len(texto)`, `num(texto)`, `str(valor)`. No hay otras: no existe sin, cos, log ni fechas.
+- Constantes: `true`, `false`, `null`, `pi`.
+- Decimal con punto y coma para separar argumentos: `round(a * 1.5, 2)`.
+- Texto entre comillas; `+` con texto concatena: `"Lote " + a`.
+- La división por cero da error. Proteja: `b == 0 ? 0 : a / b`.
+- Ejemplos: `a * 9 / 5 + 32`; `a > 80 ? "Alto" : a > 50 ? "Medio" : "Bajo"`; `clamp(a, 0, 100)`.
+
+### Modelos de texto
+
+En Formatear texto, Enviar (TCP/serie), Publicar MQTT, Registrar y otros, `{nombre}` se cambia por el valor de la entrada del mismo nombre: `Temperatura: {value}`. En Formatear texto se usa `{a}`, `{b}`. Para controlar decimales y fechas, use Manipular texto › **Plantilla con valores (Format)**: `{a:0.00} kg`, `{b:dd/MM/yyyy}`.
+
+## 8. Bloques de automatización
+
+En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que aparecen a la derecha con el bloque seleccionado, además de **Nombre en el dibujo**. Las listas de abajo son completas: un bloque que no está aquí no existe en esta versión.
+
+### Pestaña "Tags" de la paleta
+
+#### Leer tag
+- Entradas: `trigger`
+- Salidas: `value`, `error`
+- Qué hace: Lee el tag en el momento de la ejecución (lectura directa en el PLC) o usa el último valor recogido.
+- Panel:
+  - **Lectura directa en el PLC en el momento de la ejecución** (casilla, viene marcada)
+
+#### Leer varios tags
+- Entradas: `trigger`
+- Salidas: (una por tag elegido), `ok`, `failures`, `error`
+- Qué hace: Lee varios tags del mismo PLC de una vez: el driver agrupa todo en el menor número de peticiones (S7/LOGO! multivariable, rangos contiguos en Modbus, peticiones múltiples CIP/PCCC, ReadNodes en OPC UA). Cada tag sale por su propio puerto.
+- Panel:
+  - **PLC / dispositivo** (lista: elija un elemento)
+  - **Buscar tag o dirección**
+  - **Lectura directa en el PLC en el momento de la ejecución** (casilla, viene marcada)
+  - **Si falla algún tag** (opciones: el bloque falla (salida "error") | continúa con los que se leyeron; predeterminado: el bloque falla (salida "error"))
+
+#### Escribir tag
+- Entradas: `value`, `trigger`
+- Salidas: `ok`, `error`
+- Qué hace: Escribe el valor recibido en el tag (o el valor fijo, si la entrada "value" no está conectada).
+- Panel:
+  - **Valor fijo (si "value" no está conectado)**
+  - **Tipo del valor fijo** (opciones: automático | número | booleano | texto; predeterminado: automático)
+
+#### Escribir varios tags
+- Entradas: (una por tag elegido), `trigger`
+- Salidas: `ok`, `failures`, `error`
+- Qué hace: Escribe varios tags del mismo PLC de una vez, en secuencia en la misma conexión. Cada tag tiene su propia entrada; sin conexión, usa el valor fijo indicado.
+- Panel:
+  - **PLC / dispositivo** (lista: elija un elemento)
+  - **Buscar tag o dirección**
+  - **Si falla algún tag** (opciones: se detiene y el bloque falla (salida "error") | continúa escribiendo los demás; predeterminado: se detiene y el bloque falla (salida "error"))
+
+### Pestaña "Variables" de la paleta
+
+#### Leer variable
+- Entradas: `trigger`
+- Salidas: `value`, `error`
+- Entrega el valor actual de una variable local.
+- Panel:
+  - **Variable** (lista: elija un elemento)
+
+#### Escribir variable
+- Entradas: `value`, `trigger`
+- Salidas: `ok`, `error`
+- Qué hace: Una variable manual cambia al momento; vinculada a un tag de PLC, escribe en el PLC.
+- Panel:
+  - **Variable** (lista: elija un elemento)
+  - **Valor fijo (si "value" no está conectado)**
+  - **Tipo del valor fijo** (opciones: automático | número | booleano | texto; predeterminado: automático)
+
+### Pestaña "Bases de datos" de la paleta
+
+#### Procedure
+- Entradas: (una por parámetro de entrada mapeado), `trigger`
+- Salidas: (una por parámetro de salida o columna mapeada), `rows`, `ok`, `error`
+- Qué hace: Ejecuta el procedimiento/función. Las entradas y salidas son los parámetros mapeados en la fuente de datos; las entradas sin conexión usan el valor fijo.
+- Panel:
+  - **Fuente de datos** (lista: elija un elemento)
+  - **Procedimiento / función** (lista: elija un elemento)
+
+#### Consultar tabla
+- Entradas: `trigger`
+- Salidas: (una por columna), `found`, `ok`, `error`
+- Qué hace: Lee la primera fila de la tabla/vista (con el filtro y el orden). Cada columna mapeada se convierte en una salida.
+- Panel:
+  - **Fuente de datos** (lista: elija un elemento)
+  - **Tabla o vista** (lista: elija un elemento)
+  - **Columnas (salidas), separadas por comas**
+  - **Filtro (WHERE)** (ej.: `linea = 1`)
+  - **Orden (ORDER BY)** (ej.: `id DESC`)
+
+#### Insertar en tabla
+- Entradas: (una por columna), `trigger`
+- Salidas: `ok`, `rows`, `error`
+- Qué hace: INSERT de una fila con las columnas conectadas (las no conectadas toman el valor predeterminado de la base de datos). Útil para historial.
+- Panel:
+  - **Fuente de datos** (lista: elija un elemento)
+  - **Tabla** (lista: elija un elemento)
+  - **Columnas (entradas), separadas por comas**
+
+#### Consultar base de datos local
+- Entradas: (una por @parámetro del SQL), `trigger`
+- Salidas: (una por columna), `rows`, `records`, `found`, `ok`, `error`
+- Qué hace: SELECT en la base de datos local (menú Base de datos local). Cada @parametro del SQL se convierte en una entrada; las columnas elegidas salen con el valor de la primera fila; "records" trae todas las filas en JSON y "rows" la cantidad.
+- Panel:
+  - **Consulta (SELECT)** (ej.: `SELECT * FROM readings WHERE tag = @tag ORDER BY id DESC LIMIT 10`)
+  - **Columnas (salidas), separadas por comas**
+  - **Máximo de filas en "records"** (predeterminado: `1000`)
+
+#### Ejecutar SQL (base de datos local)
+- Entradas: (una por @parámetro del SQL), `trigger`
+- Salidas: `ok`, `rows`, `id`, `error`
+- Qué hace: INSERT, UPDATE, DELETE u otro comando en la base de datos local. Cada @parametro se convierte en una entrada; "rows" trae las filas afectadas e "id" el último rowid insertado.
+- Panel:
+  - **Comando SQL** (ej.: `UPDATE recipes SET setpoint = @value WHERE line = @line`)
+
+#### Insertar en la base de datos local
+- Entradas: (una por columna), `trigger`
+- Salidas: `ok`, `id`, `rows`, `error`
+- Qué hace: Inserta una fila en la tabla de la base de datos local con las columnas conectadas (sin conexión, usa el valor fijo; sin valor fijo, el predeterminado de la columna). "id" trae el rowid de la fila nueva.
+- Panel:
+  - **Tabla** (lista: elija un elemento)
+  - **Columnas (entradas), separadas por comas** (ej.: `nombre, valor`)
+  - Aparece un campo por cada columna elegida: es el valor fijo usado cuando la entrada no está conectada
+
+#### Registrar lecturas
+- Entradas: (una por métrica), `time`, `quality`, `trigger`
+- Salidas: `ok`, `records`, `error`
+- Qué hace: Guarda los valores de una máquina en la base de datos histórica: una entrada por métrica.
+- Panel:
+  - **Máquina** (ej.: `Busque por nombre o código`)
+  - **Agregar métrica**
+
+#### Registrar evento
+- Entradas: `value`, `time`, `trigger`
+- Salidas: `ok`, `records`, `error`
+- Qué hace: Guarda lo que ocurrió con una máquina: estado, producto, falla o mantenimiento.
+- Panel:
+  - **Máquina** (ej.: `Busque por nombre o código`)
+  - **Tipo de evento** (predeterminado: `state`)
+  - **Acción** (opciones: Nuevo valor: termina el anterior | Iniciar | Terminar | Momento único, sin duración; predeterminado: Nuevo valor: termina el anterior)
+  - **Valor (si "value" no está conectado)**
+
+#### Registrar alerta
+- Entradas: `value`, `message`, `time`, `trigger`
+- Salidas: `ok`, `records`, `error`
+- Qué hace: Abre o cierra una alerta de una máquina en la base de datos histórica.
+- En la acción "Cerrar" no hay `value` ni `message`.
+- Panel:
+  - **Máquina** (ej.: `Busque por nombre o código`)
+  - **Métrica (opcional)**
+  - **Acción** (opciones: Abrir | Cerrar; predeterminado: Abrir)
+  - **Tipo de alerta** (predeterminado: `limit`)
+  - **Regla o modelo** (ej.: `DataHawk`)
+  - **Gravedad** (opciones: Información | Advertencia | Crítico; predeterminado: Advertencia)
+  - **Mensaje** (ej.: `Temperatura en {value}`)
+  - Con **Acción** = Cerrar: desaparece **Gravedad**, **Mensaje**
+
+### Pestaña "Red" de la paleta
+
+#### Enviar (TCP/serie)
+- Entradas: `value`, `trigger`
+- Salidas: `ok`, `sent`, `error`
+- Qué hace: Envía texto por el socket TCP (cliente o servidor) o puerto serie. Use {value} en la plantilla.
+- Panel:
+  - **Socket / puerto serie** (lista: elija un elemento)
+  - **Plantilla del texto** (predeterminado: `{value}`)
+  - **Terminador** (predeterminado: `\r\n`)
+
+#### Publicar MQTT
+- Entradas: `value`, `topic`, `trigger`
+- Salidas: `ok`, `sent`, `topic`, `error`
+- Qué hace: Publica un mensaje en el broker por el cliente MQTT elegido. Use {value} en la plantilla; el topic puede venir de la entrada "topic".
+- Panel:
+  - **Cliente MQTT (broker)** (lista: elija un elemento)
+  - **Topic (si "topic" no está conectado)** (ej.: `datahawk/line1/{value}`)
+  - **Mensaje** (predeterminado: `{value}`)
+  - **QoS** (opciones: predeterminado del cliente | 0 | 1 | 2; predeterminado: predeterminado del cliente)
+  - **Mensaje retenido (el broker guarda el último)** (casilla, viene desmarcada)
+
+#### Leer MQTT
+- Entradas: `trigger`
+- Salidas: `value`, `topic`, `time`, `error`
+- Qué hace: Último mensaje recibido en el topic (con extracción opcional, ej.: json:temp). Para reaccionar a cada mensaje, use un trigger "Mensaje MQTT".
+- Panel:
+  - **Cliente MQTT (broker)** (lista: elija un elemento)
+  - **Topic (acepta + y #)** (ej.: `fabrica/linea1/temperatura`)
+  - **Extracción (vacío = mensaje completo)** (ej.: `json:sensor.temp`)
+  - **Esperar mensaje hasta (ms)** (predeterminado: `2000`)
+
+#### Estado del DataHawk
+- Entradas: `trigger`
+- Salidas: `active`, `online`, `state`, `runs`, `errors`, `lastError`, `updating`, `backingUp`, `backupFinished`, `error`
+- Qué hace: Estado de otro DataHawk: el general (actualización, copia de seguridad, versión) o el de un proyecto o trigger suyo. "active" es verdadero cuando está en ejecución; sin conexión con el otro DataHawk, "online" y "active" salen falsos (no es un error), que es lo que un failover necesita saber.
+- Con "Estado general (actualización, copia de seguridad, versión)", las salidas son: `online`, `updating`, `newVersion`, `version`, `backingUp`, `backupFinished`, `backupFailed`, `lastBackup`, `automationError`, `error`.
+- Panel:
+  - **DataHawk** (lista: elija un elemento)
+  - **Qué consultar** (opciones: Estado general (actualización, copia de seguridad, versión))
+  - **Consultar el otro DataHawk al momento (si no, usa la última lectura)** (casilla, viene desmarcada)
+
+#### Controlar DataHawk
+- Entradas: (`activate`, solo en la acción "definir por la entrada "activate""), `trigger`
+- Salidas: `ok`, `active`, `state`, `error`
+- Qué hace: Inicia, detiene o invierte un proyecto o trigger de otro DataHawk (el usuario configurado en el dispositivo debe ser Admin allí). Con "definir por la entrada", verdadero en "activate" inicia y falso detiene. "active" trae el estado después del comando.
+- Panel:
+  - **DataHawk** (lista: elija un elemento)
+  - **Proyecto o trigger** (lista: elija un elemento)
+  - **Acción** (opciones: iniciar | detener | invertir (inicia si está detenido, detiene si está en marcha) | definir por la entrada "activate"; predeterminado: iniciar)
+
+### Pestaña "APIs" de la paleta
+
+#### Llamar API
+- Entradas: (una por {parámetro} del endpoint; `body` solo en POST, PUT, PATCH y DELETE), `trigger`
+- Salidas: (una por campo leído de la respuesta), `status`, `response`, `ok`, `error`
+- Qué hace: Llama a un endpoint de una API REST o a una operación de un servicio SOAP registrados (Servicios › API). El cuerpo viene de la entrada "body" (ej.: la salida de un "Crear JSON"; en SOAP, XML listo o JSON, que se convierte en elementos) o de la plantilla guardada; cada {param} de la ruta y de la plantilla se convierte en una entrada. "response" trae el cuerpo devuelto (en SOAP, el soap:Body convertido en JSON) y los campos elegidos salen en puertos propios. Un estado fuera de 2xx o un SOAP Fault da error (se puede desactivar).
+- Panel:
+  - **API** (lista: elija un elemento)
+  - **Un estado fuera de 2xx es error** (casilla, viene marcada)
+  - Al elegir un elemento en **API**: aparece **Endpoint** (opciones: llamada suelta (abajo)); **Método** (opciones: GET | POST | PUT | PATCH | DELETE; predeterminado: GET); **Ruta** (predeterminado: `/`)
+
+#### Componer JSON
+- Entradas: (una por campo), `base`, `trigger`
+- Salidas: `json`, `error`
+- Qué hace: Crea una estructura JSON: parte de la entrada "base" (si está conectada), del ejemplo del tipo personalizado o de la plantilla escrita aquí y graba cada campo (ruta como records[0].value) con el valor de su entrada o el valor fijo. Con tipo, el resultado se comprueba con la estructura del tipo. La salida "json" puede ir a una variable JSON, a "Llamar API", MQTT o TCP.
+- Panel:
+  - **Tipo personalizado** (opciones: ninguno (plantilla de abajo o entrada "base"))
+  - **Plantilla (JSON, opcional)** (ej.: `{"records": [{"metricId": "", "value": 0}]}`)
+
+#### Leer JSON
+- Entradas: `json`
+- Salidas: (una por campo), `error`
+- Qué hace: Lee campos de un JSON (variable JSON, respuesta de API, mensaje MQTT…) por la ruta, como datos.temperatura o records[0].value. Un campo que no existe da error, salvo que tenga valor predeterminado.
+- Panel: sin campos.
+
+### Pestaña "Archivos" de la paleta
+
+#### Copiar archivos
+- Entradas: `source`, `destination`, `trigger`
+- Salidas: `files`, `bytes`, `names`, `skipped`, `ok`, `error`
+- Qué hace: Copia archivos de una carpeta compartida (SMB, FTP o local, Servicios › Carpetas compartidas) a otra o a la misma. El origen puede ser un archivo, una carpeta (todos sus archivos, sin subcarpetas) o un comodín en el nombre, como /input/*.csv. El destino es una carpeta, que se crea si falta. Las entradas "source" y "destination" sustituyen las rutas del bloque; {date}, {time}, {year}, {month} y {day} se convierten en la fecha, la hora, el año, el mes y el día (ej.: /backup/{date}). "files" cuenta los copiados, "names" lista los nombres y "skipped" los que ya existían (con "omitir").
+- Panel:
+  - **Carpeta de origen** (lista: elija un elemento)
+  - **Archivo, carpeta o comodín (si "source" no está conectada)** (predeterminado: `/`)
+  - **Carpeta de destino** (opciones: la misma del origen; y los elementos registrados)
+  - **Carpeta en el destino (si "destination" no está conectada)** (predeterminado: `/`)
+  - **Si el archivo ya existe en el destino** (opciones: sobrescribir | omitir (cuenta en "skipped") | detener con error; predeterminado: sobrescribir)
+  - **Error si no se encuentra ningún archivo** (casilla, viene desmarcada)
+
+#### Mover archivos
+- Entradas: `source`, `destination`, `trigger`
+- Salidas: `files`, `bytes`, `names`, `skipped`, `ok`, `error`
+- Qué hace: Mueve archivos entre carpetas compartidas (copia y elimina del origen; dentro de la misma carpeta compartida solo cambia el nombre). Mismo origen y destino que "Copiar archivos": archivo, carpeta o comodín como /input/*.csv. Útil para sacar de la cola lo ya procesado.
+- Panel:
+  - **Carpeta de origen** (lista: elija un elemento)
+  - **Archivo, carpeta o comodín (si "source" no está conectada)** (predeterminado: `/`)
+  - **Carpeta de destino** (opciones: la misma del origen; y los elementos registrados)
+  - **Carpeta en el destino (si "destination" no está conectada)** (predeterminado: `/`)
+  - **Si el archivo ya existe en el destino** (opciones: sobrescribir | omitir (cuenta en "skipped") | detener con error; predeterminado: sobrescribir)
+  - **Error si no se encuentra ningún archivo** (casilla, viene desmarcada)
+
+### Pestaña "Impresión" de la paleta
+
+#### Imprimir etiqueta
+- Entradas: (una por campo de la etiqueta), `copies`, `trigger`
+- Salidas: `ok`, `job`, `status`, `error`
+- Qué hace: Imprime una etiqueta ZPL guardada en Servicios › Impresión. Cada campo entre llaves del diseño se convierte en una entrada; sin conexión, usa el valor fijo. "copies" prevalece sobre la cantidad. Con "esperar", solo continúa después de que la impresora la reciba.
+- Panel:
+  - **Etiqueta** (lista: elija un elemento)
+  - **Impresora** (lista: elija un elemento)
+  - **Copias** (predeterminado: `1`)
+  - **Esperar hasta (ms)** (predeterminado: `30000`)
+  - **Esperar a que la impresora lo reciba antes de continuar** (casilla, viene marcada)
+  - Después de elegir la **Etiqueta**, aparece un campo por cada `{campo}` de ella: es el valor fijo usado cuando la entrada del mismo nombre no está conectada
+
+#### Imprimir informe
+- Entradas: (una por campo o lista del informe), `copies`, `trigger`
+- Salidas: `ok`, `job`, `status`, `error`
+- Qué hace: Genera el informe (PDF A4) guardado en Servicios › Impresión y lo envía a una impresora IPP. Cada campo entre llaves se convierte en una entrada; las listas ({#items}…{/items}) reciben un array JSON, por ejemplo la salida "records" de una consulta.
+- Panel:
+  - **Informe** (lista: elija un elemento)
+  - **Impresora** (lista: elija un elemento)
+  - **Copias** (predeterminado: `1`)
+  - **Esperar hasta (ms)** (predeterminado: `60000`)
+  - **Esperar a que la impresora lo reciba antes de continuar** (casilla, viene marcada)
+  - Después de elegir el **Informe**, aparece un campo por cada `{campo}` de él: es el valor fijo usado cuando la entrada del mismo nombre no está conectada
+
+### Pestaña "Correo" de la paleta
+
+#### Enviar email
+- Entradas: (una por {campo} del asunto, texto o adjunto), `to`, `trigger`
+- Salidas: `ok`, `status`, `error`
+- Qué hace: Envía un email por una cuenta de Controller › Servicios › Email. Cada campo entre llaves escrito en el asunto, en el texto o en el destinatario se convierte en una entrada; {date} y {time} ya vienen rellenados. La entrada "to" sustituye al destinatario. Puede adjuntar un informe en PDF y archivos de una carpeta compartida.
+- Panel:
+  - **Cuenta** (lista: elija un elemento)
+  - **Para** (ej.: `maria@empresa.com; juan@empresa.com`)
+  - **Asunto** (ej.: `Alarma en {line}`)
+  - **Texto** (ej.: `Temperatura en {value} °C a las {time}.`)
+  - **Texto en HTML (las listas de registros se convierten en tabla)** (casilla, viene desmarcada)
+  - **Informe (PDF)** (opciones: Ninguno; y los elementos registrados)
+  - **Archivo de carpeta compartida** (opciones: Ninguno; y los elementos registrados)
+  - **Copia (Cc)**
+  - **Copia oculta (Cco)**
+  - **Esperar hasta (ms)** (predeterminado: `30000`)
+  - **Esperar a que el servidor lo acepte antes de continuar** (casilla, viene marcada)
+  - Al elegir un elemento en **Archivo de carpeta compartida**: aparece **Ruta del archivo** (ej.: `/reports/{date}/*.csv`)
+  - Con un **Informe (PDF)** elegido, aparece también un campo por cada `{campo}` de él
+
+### Pestaña "Fabricantes" de la paleta
+
+#### Mensaje en el lector
+- Entradas: `value`, `trigger`
+- Salidas: `ok`, `sent`, `error`
+- Qué hace: Escribe en la pantalla del lector Datalogic PowerScan con pantalla (PM9600, PM9500) por la base conectada a un socket TCP o puerto serie. También puede emitir un sonido, vibrar y encender el LED. Use {value} en el texto y \n para el salto de línea.
+- Panel:
+  - **Lector (base en socket TCP o puerto serie)** (lista: elija un elemento)
+  - **Mensaje** (predeterminado: `{value}`)
+  - **Limpiar la pantalla antes** (casilla, viene marcada)
+  - **Fuente** (opciones: mantener | grande (2 × 8) | media (4 × 12) | normal (4 × 16); predeterminado: grande (2 × 8))
+  - **Invertido (fondo encendido)** (casilla, viene desmarcada)
+  - **Sonido** (opciones: sin sonido | sonido de lectura correcta | sonido de error | pitido corto agudo | pitido corto grave | pitido largo grave; predeterminado: sin sonido)
+  - **Repetir sonido** (predeterminado: `1`)
+  - **LED** (opciones: sin LED | LED verde | LED rojo | verde + rojo; predeterminado: sin LED)
+  - **Encendido durante (ms)** (predeterminado: `500`)
+  - **Parpadear (veces)** (predeterminado: `1`)
+  - **Vibrar (× 100 ms)** (predeterminado: `0`)
+  - **Dirección del lector** (vacío = primer lector)
+  - **Delimitador** (ej.: \x3A)
+  - **Mensaje espontáneo (empieza con DC2)** (casilla, viene marcada)
+
+#### Señal en el lector
+- Entradas: `trigger`
+- Salidas: `ok`, `sent`, `error`
+- Qué hace: Sonido, vibración y LED verde/rojo en el lector Datalogic PowerScan, sin tocar la pantalla.
+- Panel:
+  - **Lector (base en socket TCP o puerto serie)** (lista: elija un elemento)
+  - **Sonido** (opciones: sin sonido | sonido de lectura correcta | sonido de error | pitido corto agudo | pitido corto grave | pitido largo grave; predeterminado: sonido de lectura correcta)
+  - **Repetir sonido** (predeterminado: `1`)
+  - **LED** (opciones: sin LED | LED verde | LED rojo | verde + rojo; predeterminado: LED verde)
+  - **Encendido durante (ms)** (predeterminado: `500`)
+  - **Parpadear (veces)** (predeterminado: `1`)
+  - **Vibrar (× 100 ms)** (predeterminado: `0`)
+  - **Dirección del lector** (vacío = primer lector)
+  - **Delimitador** (ej.: \x3A)
+  - **Mensaje espontáneo (empieza con DC2)** (casilla, viene marcada)
+
+#### Resultado de la lectura
+- Entradas: `approved`, `value`, `trigger`
+- Salidas: `ok`, `approved`, `sent`, `error`
+- Qué hace: Devuelve al operador el resultado de la lectura: con "approved" verdadero envía el mensaje, el sonido y el LED de aprobado (verde); con falso, los de rechazado (rojo, intermitente). Ideal después de validar el código leído en una base de datos o en una API.
+- Panel:
+  - **Lector (base en socket TCP o puerto serie)** (lista: elija un elemento)
+  - Grupo "Aprobado (entrada "approved" verdadera)":
+  - **Mensaje** (predeterminado: `OK\n{value}`)
+  - **Limpiar la pantalla antes** (casilla, viene marcada)
+  - **Fuente** (opciones: mantener | grande (2 × 8) | media (4 × 12) | normal (4 × 16); predeterminado: grande (2 × 8))
+  - **Invertido (fondo encendido)** (casilla, viene desmarcada)
+  - **Sonido** (opciones: sin sonido | sonido de lectura correcta | sonido de error | pitido corto agudo | pitido corto grave | pitido largo grave; predeterminado: sonido de lectura correcta)
+  - **Repetir sonido** (predeterminado: `1`)
+  - **LED** (opciones: sin LED | LED verde | LED rojo | verde + rojo; predeterminado: LED verde)
+  - **Encendido durante (ms)** (predeterminado: `500`)
+  - **Parpadear (veces)** (predeterminado: `1`)
+  - **Vibrar (× 100 ms)** (predeterminado: `0`)
+  - Grupo "Rechazado (entrada "approved" falsa)":
+  - **Mensaje** (predeterminado: `RECHAZADO\n{value}`)
+  - **Limpiar la pantalla antes** (casilla, viene marcada)
+  - **Fuente** (opciones: mantener | grande (2 × 8) | media (4 × 12) | normal (4 × 16); predeterminado: grande (2 × 8))
+  - **Invertido (fondo encendido)** (casilla, viene desmarcada)
+  - **Sonido** (opciones: sin sonido | sonido de lectura correcta | sonido de error | pitido corto agudo | pitido corto grave | pitido largo grave; predeterminado: sonido de error)
+  - **Repetir sonido** (predeterminado: `1`)
+  - **LED** (opciones: sin LED | LED verde | LED rojo | verde + rojo; predeterminado: LED rojo)
+  - **Encendido durante (ms)** (predeterminado: `300`)
+  - **Parpadear (veces)** (predeterminado: `3`)
+  - **Vibrar (× 100 ms)** (predeterminado: `2`)
+  - **Sin la entrada "approved" conectada, considerar aprobado** (casilla, viene marcada)
+  - Grupo "Dirección en la base y modo de respuesta":
+  - **Dirección del lector** (vacío = primer lector)
+  - **Delimitador** (ej.: \x3A)
+  - **Mensaje espontáneo (empieza con DC2)** (casilla, viene marcada)
+
+### Pestaña "Bloques" de la paleta
+
+#### Bloque de código
+- Entradas: (las definidas en el bloque C#), `trigger`
+- Salidas: (las definidas en el bloque C#), `ok`, `error`
+- Qué hace: Bloque personalizado en C# de la biblioteca (Proyectos › Bloques de código). Además de las entradas y salidas del bloque, tiene los puertos estándar: "⏵" para ordenar la ejecución, "ok" cuando termina sin error y "error" con el mensaje (incluido el tiempo agotado). Las salidas que el código no rellenó quedan sin valor. Las entradas sin conexión usan el valor fijo de aquí o el predeterminado del bloque.
+- Panel:
+  - **Bloque de la biblioteca** (lista: elija un elemento)
+  - Aparece un campo por cada entrada del bloque: es el valor fijo usado cuando la entrada no está conectada
+
+#### Constante
+- Entradas: `trigger`
+- Salidas: `value`
+- Entrega un valor fijo (número, texto o booleano). Conecte el nodo **Disparador** a `trigger` para que se ejecute.
+- Panel:
+  - **Valor** (predeterminado: `0`)
+  - **Tipo** (opciones: número | booleano | texto; predeterminado: número)
+
+#### Fecha y hora
+- Entradas: `trigger`
+- Salidas: `dateTime`, `date`, `hour`, `minute`, `dayOfWeek`, `epochMs`, `iso`
+- Qué hace: "ISO 8601" es la hora en UTC en formato ISO 8601 (2026-08-11T02:30:30.579734Z), la que usan la mayoría de las API.
+- Panel: sin campos.
+
+#### Comparar
+- Entradas: `a`, `b`
+- Salidas: `result`
+- Qué hace: Compara "a" con "b" (o con el valor fijo, si "b" no está conectado). Salida verdadero/falso.
+- Las condiciones "entre (rango)" y "fuera del rango" usan `a`, `b` (mínimo) y `c` (máximo); "verdadero" y "falso" usan solo `a`.
+- Panel:
+  - **Operación** (opciones: > mayor que | ≥ mayor o igual | < menor que | ≤ menor o igual | = igual a | ≠ distinto de | ∈ entre (rango) | ∉ fuera del rango | = 1 verdadero (≠ 0) | = 0 falso (= 0) | ⊃ contiene el texto; predeterminado: > mayor que)
+  - **Valor fijo de "b" (si no está conectado)**
+  - Con **Operación** = ∈ entre (rango) o ∉ fuera del rango: aparece **Límite inferior fijo (si "b" no está conectado)**; **Límite superior fijo (si "c" no está conectado)**; desaparece **Valor fijo de "b" (si no está conectado)**
+
+#### Lógica
+- Entradas: `a`, `b`
+- Salidas: `result`
+- Y (AND), O (OR), O exclusivo (XOR), NO (NOT), NAND o NOR. De 2 a 8 entradas (`a` a `h`); NOT usa solo `a`.
+- Panel:
+  - **Operación** (opciones: Y (AND) | O (OR) | O exclusivo (XOR) | NO (NOT) | NAND | NOR; predeterminado: Y (AND))
+  - **Entradas** (opciones: 2 | 3 | 4 | 5 | 6 | 7 | 8; predeterminado: 2)
+  - Con **Operación** = NO (NOT): desaparece **Entradas**
+
+#### Si
+- Entradas: `condition`, `value`
+- Salidas: `then`, `else`
+- Qué hace: Si "condition" es verdadera, el valor sale por "then"; si no, por "else". El lado no elegido no ejecuta lo que viene después.
+- Panel: sin campos.
+
+#### Detectar cambio
+- Entradas: `value`
+- Salidas: `value`, `changed`, `previous`
+- Qué hace: Compara con el valor de la ejecución anterior. "value" solo sale cuando cambió (filtra repeticiones).
+- Panel:
+  - **Banda muerta (0 = cualquier cambio)** (predeterminado: `0`)
+
+#### Fórmula
+- Entradas: `a`, `b`
+- Salidas: `result`
+- Qué hace: Operadores + - * / % ^, comparaciones, && || !, a ? b : c. Funciones: abs, min, max, avg, round(x, decimales), floor, ceil, sqrt, pow, clamp, if, len.
+- De 1 a 8 entradas (`a` a `h`). También acepta las funciones `num` y `str` (ver "Fórmula", en la sección 7).
+- Panel:
+  - **Fórmula** (predeterminado: `a + b`)
+  - **Entradas (a, b, c…)** (opciones: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; predeterminado: 2)
+
+#### Escalar
+- Entradas: `value`
+- Salidas: `value`
+- Convierte proporcionalmente un rango de entrada en un rango de salida.
+- Panel:
+  - **Entrada mín.** (predeterminado: `0`)
+  - **Entrada máx.** (predeterminado: `27648`)
+  - **Salida mín.** (predeterminado: `0`)
+  - **Salida máx.** (predeterminado: `100`)
+  - **Limitar al rango de salida** (casilla, viene marcada)
+
+#### Convertir
+- Entradas: `value`
+- Salidas: `value`
+- Cambia el tipo del valor: a número, a entero (redondea), a booleano o a texto.
+- Panel:
+  - **Convertir a** (opciones: número | entero (redondea) | booleano | texto; predeterminado: número)
+
+#### Contador
+- Entradas: `trigger`, `reset`
+- Salidas: `count`
+- Qué hace: Suma el paso en cada ejecución; "reset" verdadero vuelve al inicio. Se guarda en memoria mientras el trigger está en marcha.
+- Panel:
+  - **Inicio** (predeterminado: `0`)
+  - **Paso** (predeterminado: `1`)
+
+#### Formatear texto
+- Entradas: `a`
+- Salidas: `text`
+- De 1 a 8 entradas (`a` a `h`). El texto es un modelo: `Lote {a} - {b}`.
+- Panel:
+  - **Plantilla** (predeterminado: `Valor: {a}`)
+  - **Entradas (a, b, c…)** (opciones: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; predeterminado: 1)
+
+#### Manipular texto
+- Entradas: `a`, `b`
+- Salidas: `text`
+- Qué hace: Una operación de texto por bloque, como los métodos de string de C#: concatenar, unir y dividir listas, fragmento, posición, contiene, reemplazar, quitar espacios, mayúsculas/minúsculas, comparar, formatear números y fechas, validar vacío, rellenar con ceros y expresiones regulares. Las entradas no conectadas usan el valor fijo del inspector. Las posiciones empiezan en 0 y las negativas cuentan desde el final (-1 = último). Las listas salen como array JSON (["a","b"]), que "Unir lista" y "Leer JSON" ([0]) entienden.
+- Los puertos cambian con la operación: ver la tabla de operaciones de este bloque, más abajo.
+- Panel:
+  - **Operación** (opciones: Concatenar (+, Concat) | Unir lista (Join) | Fragmento (Substring) | Carácter en la posición ([ ]) | Posición del texto (IndexOf) | Longitud (Length) | Contiene (Contains) | Empieza por (StartsWith) | Termina en (EndsWith) | Reemplazar (Replace) | Quitar espacios de los extremos (Trim) | Quitar espacios del inicio (TrimStart) | Quitar espacios del final (TrimEnd) | Mayúsculas (ToUpper) | Minúsculas (ToLower) | Primera Letra Mayúscula | Dividir (Split) | Igual (Equals) | Orden alfabético (Compare) | Formatear valor (ToString) | Plantilla con valores (Format) | Vacío (IsNullOrEmpty) | Vacío o solo espacios (IsNullOrWhiteSpace) | Rellenar a la izquierda (PadLeft) | Rellenar a la derecha (PadRight) | Regex: coincide (IsMatch) | Regex: primera coincidencia (Match) | Regex: todas las coincidencias (Matches) | Regex: reemplazar (Replace) | Regex: dividir (Split); predeterminado: Concatenar (+, Concat))
+  - **Entradas (a, b, c…)** (opciones: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; predeterminado: 2)
+  - **Separador entre las entradas** (ninguno (ej.: ; o \n))
+  - **Omitir entradas vacías** (casilla, viene desmarcada)
+  - Aparece un campo por cada entrada (`a`, `b`...): es el valor fijo usado cuando no está conectada. Los otros campos cambian con la **Operación**
+
+#### Esperar
+- Entradas: `value`
+- Salidas: `value`
+- Espera el tiempo configurado (ms) y pasa el valor recibido.
+- Panel:
+  - **Tiempo (ms)** (predeterminado: `1000`)
+
+#### Registrar
+- Entradas: `value`
+- Salidas: `ok`
+- Qué hace: Escribe en el registro del proyecto (pestaña Registro). Use {value} en el texto.
+- Panel:
+  - **Nivel** (opciones: información | aviso | error; predeterminado: información)
+  - **Mensaje** (predeterminado: `{value}`)
+
+### Detalles que ayudan
+
+- **Leer tag**: "Lectura directa en el PLC en el momento de la ejecución" busca el valor en el momento. Sin eso, usa el último valor recogido, y el tag tiene que estar monitoreado. TCP y serie siempre usan el último recibido.
+- **Leer varios tags** y **Escribir varios tags**: hasta 64 tags del mismo dispositivo. Más rápido que varios bloques separados. **Si falla algún tag**: el bloque falla, o sigue con los demás y cuenta en `failures`.
+- **Escribir tag** y **Escribir variable**: sin conexión en `value`, usan el valor fijo.
+- **Escalar**: lleva el rango de entrada al rango de salida. Predeterminado 0 a 27648 (analógica Siemens) a 0 a 100. **Limitar al rango de salida** corta el exceso.
+- **Convertir**: a número, entero (redondea), booleano o texto. El texto acepta coma o punto decimal. El booleano entiende `true`, `1`, `on`, y las palabras en portugués `sim` y `verdadeiro`.
+- **Contador**: suma el **Paso** en cada ejecución del bloque, no en cada cambio de valor. Con `reset` verdadero, vuelve al **Inicio** y devuelve ese valor en esa ejecución.
+- **Detectar cambio**: `value` solo sale cuando cambió. `changed` y `previous` salen siempre. La primera ejecución cuenta como cambio. **Banda muerta (0 = cualquier cambio)**: el cambio solo vale a partir de esta diferencia, con respecto al último valor aceptado.
+- **Esperar**: hasta 10 minutos. Deja la automatización ocupada, por lo que los nuevos disparos se saltan. Tiene que caber en el tiempo máximo de la ejecución.
+- **Fecha y hora**: `dateTime` con el formato `2026-12-25 14:30:00`, `date`, `hour`, `minute`, `dayOfWeek` (0 = domingo), `epochMs` (milisegundos desde 1970) e `iso` en UTC.
+- **Procedure**, **Consultar tabla** e **Insertar en tabla**: los objetos deben mapearse antes en Fuentes de datos. Consultar tabla lee solo la **primera fila**, con **Filtro (WHERE)** y **Orden (ORDER BY)** fijos. Para una consulta con parámetros o varias filas en una base externa, cree una procedure o una view.
+- **Consultar base de datos local**: acepta SQL libre. `@nombre` se convierte en entrada. `records` trae todas las filas en JSON (hasta el máximo configurado, 1000 de forma predeterminada y 10.000 como tope). Haga clic en **Detectar** para crear las salidas de las columnas.
+- **Componer JSON** y **Leer JSON**: campos por ruta, como `datos.temperatura` o `records[0].valor`. Aparecen en las pestañas APIs y Bloques de la paleta.
+- **Llamar API**: use un endpoint guardado en Servicios › API o una llamada suelta.
+- **Registrar**: niveles información, aviso y error. Es la mejor forma de ver qué está pasando.
+
+### Operaciones del bloque Manipular texto
+
+Una operación por bloque. Las posiciones empiezan en 0; las negativas cuentan desde el final. Las listas son arrays JSON.
+
+| Grupo | Operación | Entradas | Salidas |
+|---|---|---|---|
+| Concatenación | Concatenar (+, Concat) | `a`, `b` | `text` |
+| Concatenación | Unir lista (Join) | `list`, `separator` | `text` |
+| Extracción | Fragmento (Substring) | `text`, `start`, `length` | `text` |
+| Extracción | Carácter en la posición ([ ]) | `text`, `index` | `text` |
+| Extracción | Posición del texto (IndexOf) | `text`, `search` | `position`, `found` |
+| Extracción | Longitud (Length) | `text` | `length` |
+| Búsqueda | Contiene (Contains) | `text`, `search` | `result` |
+| Búsqueda | Empieza por (StartsWith) | `text`, `search` | `result` |
+| Búsqueda | Termina en (EndsWith) | `text`, `search` | `result` |
+| Reemplazo | Reemplazar (Replace) | `text`, `search`, `replacement` | `text` |
+| Espacios | Quitar espacios de los extremos (Trim) | `text` | `text` |
+| Espacios | Quitar espacios del inicio (TrimStart) | `text` | `text` |
+| Espacios | Quitar espacios del final (TrimEnd) | `text` | `text` |
+| Conversión | Mayúsculas (ToUpper) | `text` | `text` |
+| Conversión | Minúsculas (ToLower) | `text` | `text` |
+| Conversión | Primera Letra Mayúscula | `text` | `text` |
+| División | Dividir (Split) | `text`, `separator`, `index` | `list`, `quantity`, `item` |
+| Comparación | Igual (Equals) | `a`, `b` | `result` |
+| Comparación | Orden alfabético (Compare) | `a`, `b` | `result` |
+| Formato | Formatear valor (ToString) | `value`, `format` | `text` |
+| Formato | Plantilla con valores (Format) | `a`, `b` | `text` |
+| Validación | Vacío (IsNullOrEmpty) | `value` | `result` |
+| Validación | Vacío o solo espacios (IsNullOrWhiteSpace) | `value` | `result` |
+| Relleno | Rellenar a la izquierda (PadLeft) | `text`, `length`, `character` | `text` |
+| Relleno | Rellenar a la derecha (PadRight) | `text`, `length`, `character` | `text` |
+| Avanzado (Regex) | Regex: coincide (IsMatch) | `text`, `pattern` | `result` |
+| Avanzado (Regex) | Regex: primera coincidencia (Match) | `text`, `pattern` | `text`, `found`, `position`, `groups` |
+| Avanzado (Regex) | Regex: todas las coincidencias (Matches) | `text`, `pattern` | `list`, `quantity` |
+| Avanzado (Regex) | Regex: reemplazar (Replace) | `text`, `pattern`, `replacement` | `text`, `quantity` |
+| Avanzado (Regex) | Regex: dividir (Split) | `text`, `pattern` | `list`, `quantity` |
+
+Formatos aceptados en Formatear valor (ToString) y Plantilla con valores (Format): `0.00`, `N2` (miles), `P0` (%), `D5` (ceros a la izquierda), `X4` (hexadecimal), `dd/MM/yyyy HH:mm`. Opción "coma decimal (1.234,56)" para el formato con coma decimal.
+
+## 9. Bloques de código (C#)
+
+Solo un **owner** los crea. La biblioteca se abre desde dentro del editor de una automatización:
+
+1. **Proyectos** › abra un proyecto › abra un disparador.
+2. En la paleta, pestaña **Bloques**, haga clic en el icono **Nuevo bloque de código (C#)**, al lado de la búsqueda. Abre la ventana **Bloques de código**.
+3. Complete los campos de abajo, escriba el código y haga clic en **Guardar**.
+4. El bloque aparece en la paleta, en **Bloques** › **Código C#**. Arrástrelo al dibujo.
+
+En la lista a la izquierda de esa ventana están los iconos **Importar bloques**, **Exportar bloques** y **Nuevo bloque**.
+
+#### Ventana "Bloques de código"
+
+- Arriba: **Importar bloques**, **Exportar bloques** y **Nuevo bloque**.
+- **Nombre**, **Tiempo máximo (ms)** (predeterminado: `5000`) y **Descripción** (opcional: aparece en el panel de la automatización).
+- **Entradas**: en cada línea, nombre, tipo (número, entero, booleano, texto, JSON o cualquiera) y **predeterminado** (valor usado cuando la entrada no está conectada). **+ Entrada** agrega y **Quitar** quita.
+- **Salidas**: nombre y tipo. **+ Salida** agrega.
+- El código queda en el centro. **Recursos** muestra lo que está disponible para el código.
+- **Compilar** muestra los errores con la línea. **Ejecutar** ejecuta con los valores de prueba escritos para cada entrada. **Guardar** guarda en la biblioteca.
+
+Atención: el código se ejecuta dentro del servicio, con sus permisos. No hay aislamiento. Aconseje importar solo código que la persona haya leído y entendido.
+
+### Puertos
+
+| Tipo del puerto | Tipo en C# | Valor sin conexión y sin predeterminado |
+|---|---|---|
+| `number` | `double` | 0 |
+| `integer` | `long` | 0 |
+| `boolean` | `bool` | `false` |
+| `text` | `string` | texto vacío |
+| `json` | `JsonNode?` | `null` |
+| `any` | `object?` | `null` |
+
+- Hasta 32 entradas y 32 salidas. Nombre: letras, números y `_`, sin empezar con número, hasta 64 caracteres, sin repetirse entre entradas y salidas.
+- Nombres prohibidos: `trigger`, `ok`, `error`, palabras reservadas de C#, `Token`, `State`, `Now`, `Log`, `LogWarning`, `LogError`, `Fail`, `ReadVariable`, `WriteVariableAsync`, `BlockName` y los que empiezan con `__`.
+- Todo bloque ya tiene la entrada `trigger` y las salidas `ok` y `error`.
+
+### Código
+
+Se escribe solo el **cuerpo de un método asíncrono**. No declare clase, namespace ni `Main`.
+
+- Las entradas ya son variables con el nombre y el tipo del puerto.
+- Las salidas ya existen: basta con asignarlas. **Una salida que no recibió valor no sale**, y lo que depende de ella no se ejecuta. Así se hace una salida de evento.
+- `return;` sale antes. Se puede usar `await`. También se pueden usar funciones locales.
+- Se puede poner un `using` adicional al principio. Ya vienen: System, System.Linq, System.Text, System.Text.Json, System.Text.Json.Nodes, System.Text.RegularExpressions, System.Globalization, System.Threading.Tasks y colecciones genéricas.
+
+| Recurso | Uso |
+|---|---|
+| `Log("texto")`, `LogWarning(...)`, `LogError(...)` | Escribe en el registro del proyecto |
+| `State["clave"]` | Guarda valores entre ejecuciones de este bloque, en memoria. Es un diccionario de `object?` |
+| `Fail("mensaje")` | Termina con error y sale por `error` |
+| `ReadVariable("Nombre")` | Lee una variable local (devuelve `object?`) |
+| `await WriteVariableAsync("Nombre", valor)` | Escribe en una variable. Si está vinculada a un tag, escribe en el PLC |
+| `Now` | Fecha y hora del servicio |
+| `Token` | Se cancela cuando el tiempo se agota. Páselo a las llamadas asíncronas |
+
+- Tiempo máximo: 10 ms a 10 min, predeterminado 5 s. Use `await Task.Delay(ms, Token)`, nunca `Thread.Sleep`.
+- El editor compila mientras se escribe y solo guarda lo que compila. La prueba se ejecuta sin guardar, pero las escrituras en variables ocurren de verdad.
+- El bloque C# no accede a tags directamente: conecte un bloque Leer tag a la entrada, o use una variable vinculada al tag.
+
+Ejemplo, media móvil. Entradas: `valor` (número), `tamano` (entero, predeterminado 10). Salida: `media` (número).
+
+```csharp
+var cola = State.TryGetValue("cola", out var v) && v is Queue<double> q ? q : new Queue<double>();
+cola.Enqueue(valor);
+while (cola.Count > Math.Max(1, tamano)) cola.Dequeue();
+State["cola"] = cola;
+media = Math.Round(cola.Average(), 3);
+```
+
+Ejemplo, flanco de subida con salida de evento. Entrada: `senal` (booleano). Salidas: `subio` (booleano) y `total` (entero).
+
+```csharp
+var antes = State.TryGetValue("antes", out var a) && a is true;
+var n = State.TryGetValue("n", out var c) && c is long x ? x : 0L;
+if (senal && !antes) { n++; subio = true; }   // "subio" solo sale en el flanco
+State["antes"] = senal;
+State["n"] = n;
+total = n;
+```
+
+Ejemplo, filas para una tabla de la HMI. Salida: `filas` (json).
+
+```csharp
+filas = new JsonArray(
+    new JsonObject { ["turno"] = "A", ["total"] = 640 },
+    new JsonObject { ["turno"] = "B", ["total"] = 590 });
+```
+
+### Archivo .dhblocks
+
+Un owner puede importar bloques listos: en la ventana **Bloques de código** (ruta de arriba), icono **Importar bloques**. Es un texto JSON, UTF-8, con la extensión `.dhblocks`. Si la persona pide un bloque C#, ofrezca este archivo: evita escribir los puertos a mano.
+
+```json
+{
+  "format": "datahawk-code-blocks",
+  "version": 1,
+  "blocks": [
+    {
+      "name": "Media móvil",
+      "description": "Media de las últimas lecturas",
+      "timeoutMs": 5000,
+      "inputs": [
+        { "name": "valor", "type": "number", "description": "Lectura actual" },
+        { "name": "tamano", "type": "integer", "default": "10", "description": "Cantidad de lecturas" }
+      ],
+      "outputs": [
+        { "name": "media", "type": "number", "description": "Media calculada" }
+      ],
+      "code": "var cola = State.TryGetValue(\"cola\", out var v) && v is Queue<double> q ? q : new Queue<double>();\ncola.Enqueue(valor);\nwhile (cola.Count > Math.Max(1, tamano)) cola.Dequeue();\nState[\"cola\"] = cola;\nmedia = Math.Round(cola.Average(), 3);\n"
+    }
+  ]
+}
+```
+
+- `format` y `version` son exactamente esos. Hasta 200 bloques por archivo, 25 MB.
+- `default` siempre es texto, con punto decimal: `"0.05"`, `"false"`.
+- En `code`, el salto de línea es `\n`, las comillas son `\"` y la barra invertida es `\\`.
+- Si la persona no es owner, tiene que pedírselo a quien lo sea.
+- No existe un archivo de texto que la IA pueda escribir para importar una automatización entera. Los proyectos los exporta e importa el propio DataHawk (`.dhproject`). Para automatizaciones, describa el montaje.
+
+## 10. HMI: pantallas de operación
+
+### Cómo crear
+
+1. **Proyectos** › **Nuevo proyecto** › tipo **HMI**. Indique la **Resolución del panel** (de 320 x 240 a 7680 x 4320). El tipo de proyecto no se puede cambiar después.
+2. El editor tiene tres pestañas a la izquierda: **Elementos**, **Pantallas** y **Datos**. A la derecha están las opciones del elemento seleccionado.
+3. Arrastre un elemento a la pantalla y elija el origen en **Valor de**: **Tag**, **Variable local**, **Datos de esta HMI** o **Campo del ítem** (dentro de un diseño de lista).
+4. **Guardar** guarda el borrador. **Publicar** lo envía a los paneles. Un cambio guardado y no publicado no le aparece al operador.
+5. **Abrir panel** muestra la HMI en el navegador.
+
+El tag usado en la pantalla tiene que estar monitoreado. Un valor sin comunicación aparece atenuado, con aviso amarillo.
+
+### Pantallas y navegación
+
+- La pantalla **principal** es donde se abre el panel. Las demás están en árbol dentro de ella.
+- Una pantalla puede ser **común**: aparece detrás de todas las otras. Úsela para el encabezado y el menú.
+- Abrir una pantalla cubre la actual; **Volver** regresa a la anterior; **Ir a la pantalla principal** cierra todas.
+
+### Panel de opciones de los elementos
+
+Con un elemento seleccionado, el panel de la derecha muestra el origen del valor, las opciones, el comando, las reglas y la posición. Las opciones de los demás elementos están en la lista "Elementos", al final de esta sección. El nombre en negrita al inicio de cada línea es el grupo del panel.
+
+- Donde se elige el origen (**Valor de**, **Filas de**, **Escribe en**, **Mostrar el estado de**, **Cuando**), al elegir **Tag** aparece el botón **Elegir tag…**; al elegir **Variable local** o **Datos de esta HMI**, aparece la lista correspondiente.
+- En el Selector, cada opción tiene **Valor**, **Texto** y un color. En Tendencia y en Gráfico de columnas, cada serie tiene **Valor de**, **Texto**, **Unidad** y un color. El botón **Añadir** crea una más.
+- **Sin color** deja el color transparente. Las flechas **Mover arriba** y **Mover abajo** cambian el orden.
+
+#### Reglas y posición (iguales en todos los elementos)
+
+El botón **Añadir regla** crea una regla. El color, el texto o la visibilidad cambian mientras la condición sea verdadera.
+
+- **Reglas**: **Cuando** (opciones: La misma del elemento | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del elemento); **Condición** (opciones: > mayor que | ≥ mayor o igual | < menor que | ≤ menor o igual | = igual a | ≠ distinto de | ∈ entre (rango) | ∉ fuera del rango | = 1 verdadero (≠ 0) | = 0 falso (= 0) | ⊃ contiene el texto; predeterminado: > mayor que); **Valor** (predeterminado: `0`); **Cambiar** (opciones: el color | el fondo | el texto | si se muestra | si parpadea | Habilitado; predeterminado: el color); color (`#RRGGBB`) (predeterminado: `#EF4444`)
+- **Posición y tamaño**: **X**, **Y**, **W**, **H**
+- Con **Condición** = ∈ entre (rango) o ∉ fuera del rango: aparece **Límite superior**
+- Con **Condición** = "= 1 verdadero (≠ 0)" o "= 0 falso (= 0)": desaparece **Valor**
+- Con **Cambiar** = el texto: aparece **Texto**; desaparece el color
+- Con **Cambiar** = si se muestra o si parpadea o Habilitado: aparece **Valor** (opciones: Sí | No; predeterminado: Sí); desaparece el color
+
+#### Panel del elemento "Valor"
+
+- **Valor de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Apariencia**: **Unidad**; **Decimales**; **Tamaño del texto** (predeterminado: `28`); **Color** (predeterminado: `#E6E8EB`); **Alineación del texto** (opciones: Izquierda | Centro | Derecha; predeterminado: Centro); **Negrita** (casilla, viene marcada); **Fondo** (predeterminado: `#1C2129`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+
+#### Panel del elemento "Botón"
+
+- **Comando**: **Acción** (opciones: Escribir un valor | Invertir (encender/apagar) | Solo mientras se pulsa | Pulso | Sumar al valor actual | Ejecutar una automatización; predeterminado: Escribir un valor); **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Apariencia**: **Texto** (predeterminado: `Botón`); **Texto encendido**; **Tamaño del texto** (predeterminado: `20`); **Color** (predeterminado: `#FFFFFF`); **Negrita** (casilla, viene marcada); **Fondo** (predeterminado: `#2563EB`); **Color encendido** (predeterminado: `#15803D`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `10`)
+- Con **Acción** = Invertir (encender/apagar): aparece **Valor para encender** (ej.: `1`); **Valor para apagar** (ej.: `0`); desaparece **Valor a escribir**
+- Con **Acción** = Solo mientras se pulsa: aparece **Valor al pulsar** (ej.: `1`); **Valor al soltar** (ej.: `0`); desaparece **Valor a escribir**, **Pregunta antes de enviar (opcional)**
+- Con **Acción** = Pulso: aparece **Valor del pulso** (ej.: `1`); **Valor después** (ej.: `0`); **Tiempo del pulso (ms)** (ej.: `500`); desaparece **Valor a escribir**
+- Con **Acción** = Sumar al valor actual: aparece **Valor a sumar (negativo resta)** (predeterminado: `1`); **Mínimo**; **Máximo**; desaparece **Valor a escribir**
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); **Valor enviado a la automatización (opcional)**; desaparece **Escribe en**, **Valor a escribir**
+
+#### Panel del elemento "Interruptor"
+
+- **Comando**: **Acción** (opciones: Encender y apagar | Ejecutar una automatización; predeterminado: Encender y apagar); **Escribe en** (opciones: Tag | Variable local); **Valor para encender** (predeterminado: `1`); **Valor para apagar** (predeterminado: `0`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Apariencia**: **Texto** (predeterminado: `Interruptor`); **Tamaño del texto** (predeterminado: `18`); **Color** (predeterminado: `#E6E8EB`); **Color encendido** (predeterminado: `#22C55E`); **Color apagado** (predeterminado: `#4B5563`); **Fondo** (predeterminado: sin color); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**, **Valor para encender**, **Valor para apagar**
+
+#### Panel del elemento "Selector"
+
+- **Comando**: **Acción** (opciones: Escribir la opción elegida | Ejecutar una automatización; predeterminado: Escribir la opción elegida); **Escribe en** (opciones: Tag | Variable local); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Opciones**: **Valor** (predeterminado: `1`); **Texto** (predeterminado: `Opción 1`); color (`#RRGGBB`)
+- **Apariencia**: **Orientación** (opciones: Horizontal | Vertical; predeterminado: Horizontal); **Tamaño del texto** (predeterminado: `16`); **Color de la pantalla abierta** (predeterminado: `#2563EB`); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**
+
+#### Panel del elemento "Campo numérico"
+
+- **Comando**: **Acción** (opciones: Escribir el valor introducido | Ejecutar una automatización; predeterminado: Escribir el valor introducido); **Escribe en** (opciones: Tag | Variable local); **Mínimo**; **Máximo**; **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Apariencia**: **Título**; **Unidad**; **Decimales**; **Tamaño del texto** (predeterminado: `20`); **Color** (predeterminado: `#E6E8EB`); **Fondo** (predeterminado: `#0B0D10`); **Borde** (predeterminado: `#4B5563`); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**
+
+#### Panel del elemento "Icono"
+
+- **Valor de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Automatizaciones (vale la primera que se cumpla)**: **Valor de** (opciones: La misma del elemento | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del elemento); **Condición** (opciones: > mayor que | ≥ mayor o igual | < menor que | ≤ menor o igual | = igual a | ≠ distinto de | ∈ entre (rango) | ∉ fuera del rango | = 1 verdadero (≠ 0) | = 0 falso (= 0) | ⊃ contiene el texto; predeterminado: = 1 verdadero (≠ 0)); **Efecto** (opciones: Color fijo | Parpadear entre colores | Girar; predeterminado: Color fijo); **Color** (predeterminado: `#22C55E`)
+- **Apariencia**: **Título**; **Color** (predeterminado: `#E6E8EB`); **Rotación (grados)** (predeterminado: `0`); **Fondo** (predeterminado: sin color); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Efecto** = Parpadear entre colores: aparece **1.er color** (predeterminado: `#22c55e`); **2.º color** (predeterminado: `#10141a`); **3.er color (opcional)** (predeterminado: `#10141a`); **Velocidad** (opciones: Lenta | Normal | Rápida; predeterminado: Normal)
+
+#### Panel del elemento "Tendencia"
+
+- **Valores**: **Valor de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno); **Texto**; **Unidad**; color (`#RRGGBB`)
+- **Apariencia**: **Título**; **Período mostrado (segundos)** (predeterminado: `120`); **Mínimo**; **Máximo**; **Unidad**; **Decimales**; **Mostrar leyenda** (casilla, viene marcada); **Fondo** (predeterminado: `#1C2129`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+
+#### Panel del elemento "Gráfico de columnas"
+
+- **Filas de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Valores**: **Valor de** (opciones: La misma del elemento | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del elemento); **Texto**; **Unidad**; color (`#RRGGBB`)
+- **Apariencia**: **Título**; **Unidad**; **Decimales**; **Mínimo**; **Máximo**; **Columna del nombre**; **Columna del valor**; **Mostrar el valor** (casilla, viene marcada); **Fondo** (predeterminado: `#1C2129`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+
+#### Panel del elemento "Tabla"
+
+- **Filas de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Apariencia**: **Título**; **Columnas (vacío = todas)** (ej.: `name:Name, total:Total`); **Tamaño del texto** (predeterminado: `14`); **Decimales**; **Color** (predeterminado: `#E6E8EB`); **Filas alternas** (casilla, viene marcada); **Máximo de ítems** (predeterminado: `100`); **Mostrar en páginas** (casilla, viene desmarcada); **Fondo** (predeterminado: `#1C2129`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Mostrar en páginas** = marcada: aparece **Ítems por página** (predeterminado: `10`); **Altura de los botones de página (px)** (predeterminado: `44`)
+
+#### Panel del elemento "Lista con diseño propio"
+
+- **Filas de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Al tocar el ítem**: **Acción** (opciones: Ninguno | Ejecutar una automatización | Escribir un valor; predeterminado: Ninguno)
+- **Apariencia**: **Título**; **Diseño del ítem** (lista: elija un elemento); **Campo que identifica el ítem**; **Orientación** (opciones: Vertical | Horizontal; predeterminado: Vertical); **Ítems en paralelo** (predeterminado: `1`); **Ajustar los ítems al tamaño de la lista** (casilla, viene marcada); **Espacio entre los ítems** (predeterminado: `8`); **Máximo de ítems** (predeterminado: `200`); **Mostrar en páginas** (casilla, viene desmarcada); **Texto con la lista vacía** (predeterminado: `Sin filas`); **Fondo** (predeterminado: sin color); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); **Valor enviado a la automatización (opcional)** (ej.: `{id}`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?)
+- Con **Acción** = Escribir un valor: aparece **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?)
+- Con **Mostrar en páginas** = marcada: aparece **Ítems por página** (predeterminado: `10`); **Altura de los botones de página (px)** (predeterminado: `44`)
+
+#### Panel del elemento "Botón de navegación"
+
+- **Apariencia**: **Texto** (predeterminado: `Botón de navegación`); **Acción** (opciones: Abrir una pantalla | Abrir una pantalla como ventana | Volver | Ir a la pantalla principal | Cerrar la ventana; predeterminado: Abrir una pantalla); **Pantalla** (lista: elija un elemento); **Tamaño del texto** (predeterminado: `18`); **Color** (predeterminado: `#0B0D10`); **Negrita** (casilla, viene marcada); **Fondo** (predeterminado: `#FACC15`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
+
+#### Panel de la pantalla (nada seleccionado)
+
+- **Nombre** (predeterminado: `Inicio`)
+- **Fondo** (predeterminado: `#10141a`)
+- **Pantalla principal (el panel se abre en ella)** (casilla, viene marcada)
+- **Pantalla común, detrás de todas las demás** (casilla, viene desmarcada)
+- **Ancho** (predeterminado: `1920`)
+- **Alto** (predeterminado: `1080`)
+- Botones: **Sin color**
+
+### Reglas
+
+En el área **Reglas** de un elemento: cuando la condición vale, cambia el color, el fondo, el texto, si aparece, si parpadea o, en un comando, si está **Habilitado**. Si valen varias, gana la última de la lista. En el elemento **Icono**, las automatizaciones funcionan al revés: vale la **primera** que coincide. Ponga la falla antes de la marcha.
+
+### Datos
+
+Pestaña **Datos** › **Nuevos datos**. Alimenta tablas, listas, gráficos y valores:
+
+| Tipo | Qué es |
+|---|---|
+| Bloque C# | Un bloque de la biblioteca. Para una tabla, devuelva un array de objetos en una salida `json` |
+| Tabla | Tabla o view de la base de datos local |
+| Consulta | Un `SELECT` en la base de datos local, solo lectura, hasta 10 s |
+| Datasource | Procedure, tabla o view mapeada en Fuentes de datos, hasta 200 filas |
+
+- **Actualizar cada (segundos)**: predeterminado 5 s. Solo se ejecuta con algún panel abierto.
+- La procedure se ejecuta en cada intervalo: use solo las que consultan. Para escribir, use un botón que dispara una automatización.
+- Una variable JSON con una lista también sirve de filas.
+
+#### Formulario "Nuevos datos"
+
+Abrir: editor de la HMI › pestaña **Datos** › **Nuevos datos**.
+
+- Elija: **Bloque C#** (predeterminado), **Tabla**, **Consulta**, **Datasource**
+- **Nombre** (obligatorio)
+- **Bloque de la biblioteca** (lista: elija un elemento)
+- **Actualizar cada (segundos)** (predeterminado: `5`)
+- Con **Tabla**: aparece **Tabla o vista** (lista: elija un elemento); **Ordenar por** (opciones: Ninguno); **Orden** (opciones: Ascendente | Descendente; predeterminado: Ascendente); **Máximo de filas** (predeterminado: `100`); desaparece **Bloque de la biblioteca**, **Abrir la biblioteca de código**
+- Con **Consulta**: aparece **SQL (solo lectura)** (ej.: `SELECT * FROM orders ORDER BY id DESC`); **Máximo de filas** (predeterminado: `100`); desaparece **Bloque de la biblioteca**, **Abrir la biblioteca de código**
+- Con **Datasource**: aparece **Datasource** (lista: elija un elemento); **Procedure, tabla o vista mapeada** (lista: elija un elemento); **Filtro (sin WHERE)** (ej.: `status = 1`); **Ordenar por** (ej.: `id DESC`); **Máximo de filas** (predeterminado: `100`); desaparece **Bloque de la biblioteca**, **Abrir la biblioteca de código**
+- Al elegir un elemento en **Bloque de la biblioteca**: aparece **un campo por cada entrada del bloque** (opciones: Valor predeterminado | Valor fijo | Tag | Variable local; predeterminado: Valor predeterminado)
+- Botones: **Abrir la biblioteca de código**, **Probar**, **Guardar**
+
+### Comandos
+
+Los elementos del grupo Comandos escriben en un tag o variable, o disparan una automatización.
+
+- **Escribir un valor**, **Invertir (encender/apagar)**, **Pulso** (50 ms a 60 s), **Sumar al valor actual**, **Escribir el valor introducido** (con mínimo y máximo), **Escribir la opción elegida**, **Encender y apagar**.
+- **Solo mientras se pulsa**: enciende al presionar y apaga al soltar. Si el panel se cierra o pierde la red, el DataHawk lo apaga en unos 2 segundos. No es una función de seguridad.
+- **Ejecutar una automatización**: elija un disparador del tipo **Botón de la HMI**. El nodo Disparador recibe el valor, el panel, la pantalla y el elemento. Si la automatización falla, el panel muestra el error. Un nuevo toque mientras está en ejecución se rechaza.
+- **Pregunta antes de enviar (opcional)**: pide confirmación al operador.
+- Bloquear en la pantalla no basta: lo que no puede ocurrir debe impedirse en el PLC.
+- **Comandos** (en el proyecto) guarda el registro de los últimos 90 días.
+
+### Lista con diseño propio
+
+Repite un dibujo para cada fila de los datos.
+
+1. Arrastre **Lista con diseño propio** y elija **Filas de**.
+2. **Nuevo diseño** crea el dibujo del elemento. En él, use **Campo del ítem** o `{campo}` en los textos.
+3. Indique el **Campo que identifica el ítem** (ejemplo: `id`).
+4. En **Al tocar el ítem**, escriba un valor o dispare una automatización. La automatización recibe `item` (JSON, use Leer JSON) e `index` (empieza en 0).
+
+No entran en el diseño del elemento: Lista con diseño propio, Lista de alarmas, Lector de código.
+
+### Dónde se abre la HMI
+
+- **Monitores de la computadora del DataHawk**: en Proyectos, icono de monitor (**Monitores**). Elija la HMI de cada monitor, o **Todos los monitores**, y guarde. Se abre solo, en pantalla completa, siempre que la computadora arranca. Con escritorio gráfico, configure el inicio de sesión automático del usuario en el sistema.
+- **Otra computadora**: en la misma pantalla, **Usar monitores de otro ordenador** y **Descargar instalador**. El código vale 30 minutos y un solo uso.
+- **Tableta u otro equipo con navegador**: **Paneles** › **Nuevo panel** genera un enlace. Ábralo una vez en el equipo. El enlace da acceso a los comandos: no lo comparta.
+- **Con usuario**: quien inicia sesión ve la HMI; Admin manda y Viewer solo mira.
+
+#### Ventana "Monitores"
+
+Abrir: **Proyectos** › icono **Monitores**.
+
+- Botones: **Usar monitores de otro ordenador**, **Guardar**
+
+#### Ventana "Paneles"
+
+Abrir: proyecto HMI › **Paneles** › **Nuevo panel**.
+
+- **Nombre** (Ej.: Panel de la línea 1)
+- **Empieza en la pantalla** (lista: elija un elemento)
+- Botones: **Usar monitores de otro ordenador**, **Registrar y crear enlace**, **Guardar**
+
+### Elementos
+
+"Muestra" es lo que el elemento recibe en **Valor de** o **Filas de** (en los comandos, el campo es **Mostrar el estado de**).
+
+#### Básicos
+
+- **Texto**. Opciones: Texto; Tamaño del texto; Color; Alineación del texto (Izquierda, Centro, Derecha); Negrita; Fondo; Borde; Esquinas redondeadas.
+- **Imagen**. Opciones: Imagen; Ajuste (Imagen completa, Rellenar, recortando, Estirar); Fondo; Borde; Esquinas redondeadas.
+- **Icono**. Muestra: un valor. Elementos: automatizaciones de color y efecto. Opciones: Icono; Título; Color; Grosor; Rotación (grados); Fondo; Borde; Esquinas redondeadas.
+- **Fecha y hora**. Opciones: Mostrar (Fecha y hora, Fecha, Hora); Mostrar segundos; Tamaño del texto; Color; Alineación del texto (Izquierda, Centro, Derecha); Negrita; Fondo; Borde; Esquinas redondeadas.
+- **Panel**. Opciones: Título; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+- **Rectángulo**. Opciones: Fondo; Borde; Esquinas redondeadas.
+- **Elipse**. Opciones: Fondo; Borde.
+- **Línea**. Opciones: Color; Grosor; Discontinuo.
+- **Flecha**. Opciones: Color; Grosor; Sentido (Derecha, Izquierda, Arriba, Abajo); Discontinuo.
+
+#### Valores
+
+- **Valor**. Muestra: un valor. Opciones: Unidad; Decimales; Tamaño del texto; Color; Alineación del texto (Izquierda, Centro, Derecha); Negrita; Fondo; Borde; Esquinas redondeadas.
+- **Tarjeta de indicador**. Muestra: un valor. Opciones: Título; Unidad; Decimales; Color; Mostrar tendencia reciente; Período mostrado (segundos); Fondo; Borde; Esquinas redondeadas.
+- **Display digital**. Muestra: un valor. Opciones: Decimales; Unidad; Color; Fondo; Borde; Esquinas redondeadas.
+- **Balanza**. Muestra: un valor. Elementos: valores (uno por serie). Opciones: Título; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Texto por debajo del rango; Texto dentro del rango; Texto por encima del rango; Fondo; Borde; Esquinas redondeadas.
+- **Texto por estado**. Muestra: un valor. Elementos: estados. Opciones: Tamaño del texto; Color; Negrita; Fondo; Borde; Esquinas redondeadas.
+
+#### Indicadores
+
+- **Lámpara**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado; Forma (Redonda, Cuadrada).
+- **Encendido/apagado**. Muestra: un valor encendido/apagado. Opciones: Color encendido; Color apagado; Texto encendido; Texto apagado.
+- **Torre de luces**. Muestra: un valor. Elementos: luces. Opciones: Título.
+- **Barra de progreso**. Muestra: un valor. Opciones: Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor; Esquinas redondeadas.
+- **Anillo de progreso**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Grosor.
+- **Nivel vertical**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
+
+#### Medidores
+
+- **Medidor semicircular**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de.
+- **Reloj de aguja**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Divisiones de la escala.
+- **Termómetro**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Mostrar el valor.
+- **Escala con rangos**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de.
+
+#### Gráficos
+
+- **Tendencia**. Elementos: valores (uno por serie). Opciones: Título; Período mostrado (segundos); Mínimo; Máximo; Unidad; Decimales; Mostrar leyenda; Fondo; Borde; Esquinas redondeadas.
+- **Gráfico de columnas**. Muestra: una lista de filas (opcional). Elementos: valores (uno por serie). Opciones: Título; Unidad; Decimales; Mínimo; Máximo; Columna del nombre; Columna del valor; Mostrar el valor; Fondo; Borde; Esquinas redondeadas.
+- **Gráfico de barras**. Muestra: una lista de filas (opcional). Elementos: valores (uno por serie). Opciones: Título; Unidad; Decimales; Máximo; Columna del nombre; Columna del valor; Fondo; Borde; Esquinas redondeadas.
+- **Gráfico de anillo**. Muestra: una lista de filas (opcional). Elementos: valores (uno por serie). Opciones: Título; Unidad; Decimales; Columna del nombre; Columna del valor; Mostrar leyenda; Fondo; Borde; Esquinas redondeadas.
+
+#### Listas y tablas
+
+- **Tabla**. Muestra: una lista de filas. Opciones: Título; Columnas (vacío = todas); Tamaño del texto; Decimales; Color; Filas alternas; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
+- **Lista**. Muestra: una lista de filas. Opciones: Título; Columna del nombre; Columna de la segunda línea; Columna del valor; Unidad; Decimales; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
+- **Lista con diseño propio**. Muestra: una lista de filas. Al tocar el elemento: Ejecutar una automatización, Escribir un valor. Opciones: Título; Diseño del ítem; Campo que identifica el ítem; Orientación (Vertical, Horizontal); Ítems en paralelo; Ajustar los ítems al tamaño de la lista; Espacio entre los ítems; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Texto con la lista vacía; Fondo; Borde; Esquinas redondeadas.
+- **Lista de valores**. Elementos: valores (uno por serie). Opciones: Título; Decimales; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
+- **Lista de estados**. Elementos: valores (uno por serie). Opciones: Título; Color encendido; Color apagado; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
+- **Lista de alarmas**. Elementos: alarmas. Opciones: Título; Tamaño del texto; Texto sin alarma; Parpadear mientras esté activa; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
+
+#### Símbolos industriales
+
+- **Tanque**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
+- **Silo**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
+- **Bomba**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Motor**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Válvula**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Ventilador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Cinta transportadora**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado; Sentido (Derecha, Izquierda).
+- **Mezclador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Calentador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Cilindro**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Tubería**. Muestra: un valor encendido/apagado. Opciones: Color encendido; Color apagado; Sentido (Derecha, Izquierda, Arriba, Abajo).
+- **Sensor**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+
+#### Comandos
+
+- **Botón**. Muestra: un valor encendido/apagado (opcional). Comando: Escribir un valor, Invertir (encender/apagar), Solo mientras se pulsa, Pulso, Sumar al valor actual, Ejecutar una automatización. Opciones: Texto; Texto encendido; Tamaño del texto; Color; Negrita; Fondo; Color encendido; Borde; Esquinas redondeadas.
+- **Interruptor**. Muestra: un valor encendido/apagado (opcional). Comando: Encender y apagar, Ejecutar una automatización. Opciones: Texto; Tamaño del texto; Color; Color encendido; Color apagado; Fondo; Borde; Esquinas redondeadas.
+- **Encender y apagar**. Muestra: un valor encendido/apagado (opcional). Comando: Encender y apagar, Ejecutar una automatización. Opciones: Texto encendido; Texto apagado; Tamaño del texto; Color encendido; Color apagado; Esquinas redondeadas.
+- **Selector**. Muestra: un valor (opcional). Elementos: opciones. Comando: Escribir la opción elegida, Ejecutar una automatización. Opciones: Orientación (Horizontal, Vertical); Tamaño del texto; Color de la pantalla abierta; Esquinas redondeadas.
+- **Lista de opciones**. Muestra: un valor (opcional). Elementos: opciones. Comando: Escribir la opción elegida, Ejecutar una automatización. Opciones: Título; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+- **Campo numérico**. Muestra: un valor (opcional). Comando: Escribir el valor introducido, Ejecutar una automatización. Opciones: Título; Unidad; Decimales; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+- **Más y menos**. Muestra: un valor (opcional). Comando: Sumar al valor actual. Opciones: Unidad; Decimales; Tamaño del texto; Color; Color de la pantalla abierta; Fondo; Borde; Esquinas redondeadas.
+- **Control deslizante**. Muestra: un valor (opcional). Comando: Escribir el valor introducido, Ejecutar una automatización. Opciones: Título; Unidad; Decimales; Paso; Color; Mostrar el valor; Fondo; Borde; Esquinas redondeadas.
+- **Campo de texto**. Muestra: un valor (opcional). Comando: Escribir el valor introducido, Ejecutar una automatización. Opciones: Título; Texto cuando está vacío; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+- **Lector de código**. Muestra: un valor (opcional). Comando: Escribir el valor introducido, Ejecutar una automatización. Opciones: Título; Texto cuando está vacío; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+
+#### Navegación
+
+- **Botón de navegación**. Opciones: Texto; Acción (Abrir una pantalla, Abrir una pantalla como ventana, Volver, Ir a la pantalla principal, Cerrar la ventana); Pantalla; Tamaño del texto; Color; Negrita; Fondo; Borde; Esquinas redondeadas.
+- **Barra de navegación**. Opciones: Mostrar el nombre de la pantalla abierta; Tamaño del texto; Color; Fondo; Borde; Esquinas redondeadas.
+- **Menú de pantallas**. Opciones: Orientación (Horizontal, Vertical); Ocultar pantallas (nombres, separados por comas); Tamaño del texto; Color; Color de la pantalla abierta; Fondo; Borde; Esquinas redondeadas.
+
+El gráfico de **Tendencia** empieza vacío al abrir la pantalla: no busca historial antiguo. Para el historial, escriba en la base de datos local y use Gráfico de columnas o Tabla con datos del tipo Consulta.
+
+Límites: 100 pantallas, 500 elementos por pantalla, 50 diseños, 50 datos, imágenes de hasta 1,4 MB y 20 MB por proyecto.
+
+## 11. Bases de datos
+
+### Base de datos local
+
+SQLite dentro del DataHawk, sin instalar nada. Sirve para registros, recetas, lotes y colas.
+
+- Cree una tabla en la pantalla o en la **Consola SQL** (solo Admin). Varios comandos separados por `;`.
+- Ejemplo de tabla con fecha automática:
+
+```sql
+CREATE TABLE produccion (
+  id INTEGER PRIMARY KEY,
+  creado_en TEXT DEFAULT (datetime('now','localtime')),
+  linea INTEGER,
+  cantidad REAL
+);
+```
+
+- Use la sintaxis de SQLite: `datetime('now','localtime')`, `LIMIT 10`, `||` para concatenar. No existen `GETDATE()` ni `TOP`.
+- Exporta e importa CSV, y descarga el archivo `.db`.
+- Entra en la copia de seguridad cuando la casilla **Incluir la base de datos local (menú Base de datos local)** está marcada, tanto en **Exportar** como en la copia automática. También se puede descargar sola con **Descargar base de datos (.db)**.
+- No borra registros antiguos por sí sola. Cree un disparador programado con Ejecutar SQL (base de datos local): `DELETE FROM produccion WHERE creado_en < datetime('now','localtime','-90 days')`.
+
+#### Formulario "Nueva tabla"
+
+Abrir: **Base de datos local** › **Nueva tabla**. Cada línea de la cuadrícula es una columna de la tabla, con nombre, tipo, **PK** (clave primaria), **Auto** (autoincremento), **Oblig.**, **Única** y valor predeterminado. La ventana ya se abre con la columna `id` y una segunda línea vacía: dele un nombre o haga clic en **Quitar columna**, si no la tabla no se crea. **Columna** agrega otra línea.
+
+- **Nombre de la tabla** (obligatorio; ej.: lecturas, recetas, lotes)
+- **Nombre de la columna** (predeterminado: `id`)
+- **Tipo** (opciones: (cualquiera) | INTEGER | REAL | TEXT | NUMERIC | BOOLEAN | DATETIME | BLOB; predeterminado: INTEGER)
+- **PK** (casilla, viene marcada)
+- **Auto** (casilla, viene marcada)
+- **Oblig.** (casilla, viene desmarcada)
+- **Única** (casilla, viene desmarcada)
+- **Valor predeterminado** (ej.: `predeterminado`)
+- **WITHOUT ROWID (tabla organizada por la clave primaria)** (casilla, viene desmarcada)
+- Botones: **Columna**, **Referencia a otra tabla (clave foránea)**, **Subir**, **Bajar**, **Quitar columna**, **Crear tabla**
+
+#### Ventana "Importar CSV"
+
+Abrir: **Base de datos local** › tabla › icono **Importar CSV**.
+
+Elija el archivo `.csv` o `.txt` y haga clic en **Importar**. La primera línea del archivo tiene los nombres de las columnas; el separador (`;`, coma o tabulación) se detecta. Las filas se suman a las que ya existen.
+
+### Fuentes de datos
+
+SQL Server, MySQL/MariaDB, PostgreSQL (también en Azure y AWS) y Microsoft Access (solo en Windows, con el Access Database Engine x64).
+
+1. **Fuentes de datos** › **Añadir base de datos** › complete el formulario › **Probar conexión** › **Agregar**.
+2. En el panel **Objetos de la base de datos**, abra la tabla, view o procedure.
+3. Marque las columnas o los parámetros y use **Mapear seleccionadas**. Solo lo que se mapeó aparece en las automatizaciones.
+
+- **Consultar datos** muestra filas sin escribir. **Probar ejecución** ejecuta la procedure de verdad.
+- ¿Cambió la estructura en la base? Use **Actualizar mapeo de objetos**.
+- El mapeo no lee nada en ciclo. La lectura ocurre en los bloques de las automatizaciones y en los datos de la HMI.
+- No existe un bloque para escribir SQL libre en una fuente de datos. Para UPDATE o DELETE en una base externa, cree una procedure en ella y llámela con el bloque Procedure.
+
+#### Formulario "Nueva fuente de datos"
+
+Abrir: **Fuentes de datos** › **Añadir base de datos** (o el icono de crear, en la parte superior de la lista).
+
+El primer **Base de datos** es el tipo de servidor; el segundo es el nombre de la base. **Tipo** es la forma de autenticación.
+
+- **Nombre** (obligatorio; ej.: `ERP Producción`)
+- **Base de datos** (opciones: SQL Server | MySQL | PostgreSQL | Microsoft Access (solo en Windows, con el driver instalado); predeterminado: SQL Server)
+- **Servidor (host o IP)** (ej.: `192.168.0.20`)
+- **Instancia** (opcional)
+- **Puerto** (ej.: `1433`)
+- **Base de datos** (ej.: `Produccion`)
+- **Tipo** (opciones: Usuario y contraseña | Windows (cuenta del servicio) | Entra ID · entidad de servicio | Entra ID · identidad administrada | AWS IAM (RDS); predeterminado: Usuario y contraseña)
+- **Usuario**
+- **Contraseña** (contraseña)
+- **Cifrar conexión** (casilla, viene marcada)
+- **Confiar en el certificado del servidor (sin validar)** (casilla, viene desmarcada)
+- **Tiempo límite de conexión (ms)** (predeterminado: `5000`)
+- **Tiempo límite de comando (s)** (predeterminado: `10`)
+- **Reintentos de conexión** (predeterminado: `3`)
+- Con **Base de datos** = MySQL: aparece **Puerto** (ej.: `3306`); desaparece **Instancia**
+- Con **Base de datos** = PostgreSQL: aparece **Puerto** (ej.: `5432`); desaparece **Instancia**
+- Con **Tipo** = Windows (cuenta del servicio): desaparece **Usuario**, **Contraseña**
+- Con **Tipo** = Entra ID · entidad de servicio: aparece **Secreto del cliente (client secret)** (contraseña); **ID del inquilino (tenant)** (ej.: `00000000-0000-0000-0000-000000000000`); **ID de la aplicación (client ID)** (ej.: `00000000-0000-0000-0000-000000000000`); desaparece **Usuario**, **Contraseña**
+- Con **Tipo** = Entra ID · identidad administrada: aparece **ID de la aplicación (client ID)** (opcional (identidad asignada por el usuario)); desaparece **Usuario**, **Contraseña**
+- Botones: **Probar conexión**, **Agregar**
+
+### Base de historial
+
+Controller › Servicios › Base de datos histórica. Solo existe en un Gateway Controller y necesita SQL Server 2016 SP1 o más nuevo (Express sirve). Guarda lecturas, eventos y alertas por máquina. Las máquinas y métricas se registran en una instancia **Analytics**. Las automatizaciones escriben con **Registrar lecturas**, **Registrar evento** y **Registrar alerta**, que solo aparecen en la paleta cuando el servicio está disponible. Si la base se cae, los registros esperan en una cola.
+
+## 12. Servicios
+
+### API (REST y SOAP)
+
+**Servicios › API**. Registre la conexión (URL base, autenticación, encabezados) y los **endpoints** (método, ruta y modelo del cuerpo). Cada `{parametro}` en la ruta o en el cuerpo se convierte en una entrada del bloque Llamar API.
+
+- Autenticación: token Bearer, usuario y contraseña, clave de API en un encabezado; en SOAP, también WS-Security.
+- En el modelo del cuerpo, `{parametro}` fuera de comillas entra como valor JSON y dentro de comillas entra como texto: `{"linea": "{linea}", "peso": {peso}}`.
+- Elija campos de la respuesta para que salgan en puertos propios.
+- En SOAP, **Importar del WSDL** crea las operaciones. La respuesta llega como JSON.
+- **Probar** envía de verdad. Respuesta de hasta 2 MB.
+- El DataHawk llama a las API, pero no es un servidor para recibir llamadas de otros sistemas en las automatizaciones (no hay webhook). Para recibir datos, use MQTT, servidor TCP, base de datos o archivo.
+
+#### Formulario "Nueva API REST"
+
+Abrir: **Servicios** › **API** › **Nueva API** › **REST** › **Continuar**. Sin ninguna API registrada, la pantalla muestra directamente el botón **+ API REST**.
+
+- **Nombre** (obligatorio; ej.: `Telemetría Ejemplo`)
+- **URL base** (obligatorio; ej.: `https://api.telemetria-ejemplo.com`)
+- **Tipo** (opciones: sin autenticación | Bearer token | usuario y contraseña (HTTP Basic) | clave de API; predeterminado: Bearer token)
+- **Token / contraseña / clave** (contraseña)
+- **Encabezados fijos (uno por línea, Nombre: valor)** (ej.: `accept: application/json`)
+- **Tiempo límite (ms)** (predeterminado: `15000`)
+- **Aceptar certificado TLS no válido** (casilla, viene desmarcada)
+- Con **Tipo** = sin autenticación: desaparece **Token / contraseña / clave**
+- Con **Tipo** = usuario y contraseña (HTTP Basic): aparece **Usuario**
+- Con **Tipo** = clave de API: aparece **Encabezado de la clave** (predeterminado: `X-API-Key`)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo servicio SOAP"
+
+Abrir: **Servicios** › **API** › **Nueva API** › **SOAP** › **Continuar**. Sin ninguna API registrada, la pantalla muestra directamente el botón **+ Servicio SOAP**.
+
+- **Nombre** (obligatorio; ej.: `ERP Inventario`)
+- **Dirección del servicio (endpoint SOAP)** (obligatorio; ej.: `https://erp.ejemplo.com/Stock.svc`)
+- **Versión** (opciones: SOAP 1.1 | SOAP 1.2; predeterminado: SOAP 1.1)
+- **WSDL (opcional)** (ej.: `dirección del servicio + ?wsdl`)
+- **Tipo** (opciones: sin autenticación | usuario y contraseña (HTTP Basic) | WS-Security (usuario y contraseña en el sobre) | Bearer token | clave de API; predeterminado: sin autenticación)
+- **Encabezados fijos (uno por línea, Nombre: valor)** (ej.: `X-Plant: North`)
+- **Tiempo límite (ms)** (predeterminado: `30000`)
+- **Aceptar certificado TLS no válido** (casilla, viene desmarcada)
+- Con **Tipo** = usuario y contraseña (HTTP Basic) o WS-Security (usuario y contraseña en el sobre): aparece **Usuario**; **Token / contraseña / clave** (contraseña)
+- Con **Tipo** = Bearer token: aparece **Token / contraseña / clave** (contraseña)
+- Con **Tipo** = clave de API: aparece **Encabezado de la clave** (predeterminado: `X-API-Key`); **Token / contraseña / clave** (contraseña)
+- Botones: **Guardar**
+
+#### Formulario "Nuevo endpoint"
+
+Abrir: **Servicios** › **API** › API › **Endpoint**.
+
+- **Nombre** (obligatorio; ej.: `Añadir lecturas`)
+- **Método** (opciones: GET | POST | PUT | PATCH | DELETE; predeterminado: POST)
+- **Ruta (relativa a la URL base; acepta {param})** (obligatorio; predeterminado: `/`)
+- **Descripción** (opcional)
+- **Tipo del cuerpo** (opciones: ninguno (JSON libre))
+- **Plantilla del cuerpo (usada cuando la entrada de cuerpo del bloque no está conectada)** (ej.: `{"records": [{"metricId": {metric}, "timestamp": {time}, "value": {value}}]}`)
+- Con **Método** = GET: desaparece **Tipo del cuerpo**, **Usar el ejemplo del tipo como plantilla**, **Plantilla del cuerpo (usada cuando la entrada de cuerpo del bloque no está conectada)**
+- Botones: **Usar el ejemplo del tipo como plantilla**, **Guardar**
+
+### Carpetas compartidas
+
+SMB (Windows, Samba, NAS), FTP/FTPS o una carpeta del propio servidor. Registre las **Credenciales** y después la carpeta. Los bloques copian y mueven archivos entre ellas. No existe un bloque para leer o escribir el contenido de un archivo: eso exige un bloque C#.
+
+#### Formulario "Mapear carpeta compartida"
+
+Abrir: **Servicios** › **Carpetas compartidas** › **Mapear carpeta**.
+
+- Elija: **SMB** (predeterminado): SMB 3.1.1 (Windows, Samba, NAS); **FTP**: FTP / FTPS; **Local**: Carpeta de este servidor
+- **Nombre** (obligatorio; ej.: `NAS de expedición`)
+- **Servidor (nombre o IP)** (ej.: `192.168.0.20 o nas01`)
+- **Puerto** (ej.: `445`)
+- **Recurso compartido** (ej.: `datos`)
+- **Carpeta base (opcional)** (predeterminado: `/`)
+- **Credencial** (opciones: Ninguna (anónimo en FTP; cuenta del servicio en SMB de Windows))
+- **Versión mínima de SMB** (opciones: SMB 3.1.1 (recomendado) | SMB 3.0 o superior | SMB 2.0 o superior (equipos antiguos); predeterminado: SMB 3.1.1 (recomendado))
+- **Exigir cifrado SMB 3 (AES)** (casilla, viene desmarcada)
+- **Tiempo límite (s)** (predeterminado: `15`)
+- **Descripción (opcional)**
+- Con **FTP**: aparece **Puerto** (ej.: `21`); **Cifrado** (opciones: Sin cifrado (FTP) | TLS explícito (FTPES, puerto 21) | TLS implícito (FTPS, puerto 990); predeterminado: Sin cifrado (FTP)); **Modo pasivo** (casilla, viene marcada); **Aceptar certificado no válido** (casilla, viene desmarcada); desaparece **Recurso compartido**, **Versión mínima de SMB**, **Exigir cifrado SMB 3 (AES)**
+- Con **Local**: aparece **Ruta en el servidor de DataHawk** (ej.: `/var/datahawk/archivos o D:\Archivos`); desaparece **Servidor (nombre o IP)**, **Puerto**, **Recurso compartido**, **Carpeta base (opcional)**, **Credencial**, **Versión mínima de SMB**, **Exigir cifrado SMB 3 (AES)**
+- Botones: **Probar conexión**, **Guardar**
+
+#### Formulario "Nueva credencial"
+
+Abrir: **Servicios** › **Carpetas compartidas** › icono **Nueva credencial (usuario y contraseña reutilizables)**.
+
+- **Nombre** (obligatorio; ej.: `Usuario de producción`)
+- **Usuario** (obligatorio; ej.: `operador o EMPRESA\operador`)
+- **Dominio / grupo de trabajo (SMB, opcional)** (ej.: `EMPRESA`)
+- **Contraseña** (contraseña)
+- **Descripción (opcional)**
+- Botones: **Guardar**
+
+### Impresión
+
+- **Etiquetas (ZPL)**: impresoras Zebra y compatibles, por red (puerto 9100) o por un dispositivo serie. Importe un `.prn` o `.zpl` de ZebraDesigner, BarTender o NiceLabel y cambie textos por `{campo}`.
+- **Informes (A4)**: texto con marcas simples, enviado en PDF a una impresora IPP. Títulos `#`, tablas `|`, `**negrita**`, `{campo}`, listas `{#elementos}` ... `{/elementos}`.
+- Cada campo se convierte en una entrada del bloque. Una lista recibe un array JSON, como `records` de Consultar base de datos local.
+
+#### Formulario "Nueva impresora"
+
+Abrir: **Servicios** › **Impresión** › **Nueva impresora**.
+
+- Elija: **Etiquetas (ZPL)** (predeterminado); **Impresora común (IPP)**
+- **Nombre** (obligatorio; ej.: `Zebra expedición`)
+- **Conexión** (opciones: Red (TCP, puerto 9100) | Dispositivo registrado (serie/USB-COM, socket); predeterminado: Red (TCP, puerto 9100))
+- **IP o nombre[:puerto]** (ej.: `192.168.0.60 o 192.168.0.60:9100`)
+- **Resolución** (opciones: 203 dpi (8 puntos/mm) | 300 dpi (12 puntos/mm) | 600 dpi (24 puntos/mm); predeterminado: 203 dpi (8 puntos/mm))
+- **Acentos en UTF-8: insertar ^CI28 cuando el diseño no elige la codificación** (casilla, viene marcada)
+- **Tiempo límite (s)** (predeterminado: `10`)
+- **Intentos por trabajo** (predeterminado: `3`)
+- **Intervalo entre intentos (s)** (predeterminado: `5`)
+- **Descripción**
+- **Activa (recibe trabajos)** (casilla, viene marcada)
+- Con **Impresora común (IPP)**: aparece **Dirección IPP** (ej.: `ipp://192.168.0.50/ipp/print o ipp://servidor:631/printers/cola`); **Papel** (opciones: A4 (210 × 297 mm) | A5 (148 × 210 mm) | Carta (Letter) | Oficio (Legal) | Predeterminado de la impresora; predeterminado: A4 (210 × 297 mm)); **Doble cara** (opciones: Predeterminado | Una cara | Doble cara (borde largo) | Doble cara (borde corto); predeterminado: Predeterminado); **Color** (opciones: Predeterminado | Blanco y negro | En color; predeterminado: Predeterminado); **Usuario (opcional)** (ej.: `DataHawk`); **Aceptar certificado autofirmado (ipps://)** (casilla, viene marcada); desaparece **Conexión**, **IP o nombre[:puerto]**, **Resolución**, **Acentos en UTF-8: insertar ^CI28 cuando el diseño no elige la codificación**
+- Con **Conexión** = Dispositivo registrado (serie/USB-COM, socket): aparece **Dispositivo** (lista: elija un elemento); desaparece **IP o nombre[:puerto]**
+- Botones: **Probar conexión**, **Guardar**
+
+#### Editor de la etiqueta
+
+Abrir: **Servicios** › **Impresión** › **Nueva etiqueta**, dele un **Nombre** y haga clic en **Crear**.
+
+- **Ancho mm** (predeterminado: `100`)
+- **Alto mm** (predeterminado: `50`)
+- **Resolución de la impresora** (opciones: 203 dpi | 300 dpi | 600 dpi; predeterminado: 203 dpi)
+- **Impresora predeterminada del diseño** (opciones: Impresora predeterminada…)
+- **Ejemplos** (casilla, viene marcada)
+- **Zoom** (opciones: Ajustar | Tamaño real | 2× | 1 punto = 1 px; predeterminado: Ajustar)
+- Botones: **Importar**, **Imprimir…**, **Guardar**, **Más opciones**, **Texto**, **Campo**, **Código**, **QR**, **Recuadro**, **Línea**, **Imagen**
+
+#### Editor del informe
+
+Abrir: **Servicios** › **Impresión** › **Nuevo informe**, dele un **Nombre** y haga clic en **Crear**.
+
+- **Margen mm** (predeterminado: `15`)
+- **Fuente** (predeterminado: `10`)
+- **N.º de página** (casilla, viene marcada)
+- **Ejemplos** (casilla, viene marcada)
+- Botones: **Imprimir…**, **Guardar**, **Más opciones**, **Título**, **Negrita**, **Campo**, **Tabla**, **Lista de elementos**, **Línea**, **Nueva página**
+
+### Correo
+
+Controller › Servicios › Correo. Cuenta SMTP: relay sin inicio de sesión, usuario y contraseña, contraseña de aplicación, u OAuth de Microsoft y Google. **Comprobar** prueba y envía un correo de prueba. En el bloque **Enviar email**, los campos entre llaves en el asunto y en el texto se convierten en entradas; `{date}` y `{time}` ya vienen completados. Evite enviar un correo por ciclo: use "Basado en valores", y no "Siempre (intervalo fijo)".
+
+#### Formulario "Nueva cuenta de email"
+
+Abrir: **Controller** › **Servicios** › **Correo** › **Nueva cuenta** (solo owner).
+
+- **Proveedor** (opciones: Otro servidor SMTP | Microsoft 365 | Outlook.com / Hotmail | Gmail / Google Workspace; predeterminado: Otro servidor SMTP)
+- **Nombre de la cuenta** (obligatorio; ej.: `Alertas de la fábrica`)
+- **Servidor** (obligatorio; ej.: `smtp.empresa.com`)
+- **Puerto** (predeterminado: `587`)
+- **Seguridad** (opciones: Automática | STARTTLS | SSL/TLS | Sin cifrado; predeterminado: Automática)
+- **Login** (opciones: Usuario y contraseña | Sin inicio de sesión; predeterminado: Usuario y contraseña)
+- **Usuario**
+- **Contraseña o contraseña de aplicación** (contraseña)
+- **Email del remitente** (igual al usuario)
+- **Nombre del remitente** (ej.: `DataHawk`)
+- **Responder a**
+- **Límite por hora (0 = sin límite)** (predeterminado: `100`)
+- **Intentos de envío** (predeterminado: `4`)
+- **Tiempo límite (ms)** (predeterminado: `20000`)
+- **Aceptar certificado no confiable (servidor interno)** (casilla, viene desmarcada)
+- **Enviar prueba a (opcional)** (ej.: `usted@empresa.com`)
+- Con **Proveedor** = Microsoft 365: aparece **Buzón (email)**; **ID de la aplicación (cliente)**; **ID del inquilino (tenant)**; desaparece **Servidor**, **Puerto**, **Seguridad**, **Usuario**, **Contraseña o contraseña de aplicación**
+- Con **Proveedor** = Outlook.com / Hotmail: aparece **Buzón (email)**; **ID de la aplicación (cliente)**; desaparece **Servidor**, **Puerto**, **Seguridad**, **Login**, **Usuario**, **Contraseña o contraseña de aplicación**
+- Con **Proveedor** = Gmail / Google Workspace: aparece **Contraseña de aplicación** (contraseña); desaparece **Servidor**, **Puerto**, **Seguridad**, **Contraseña o contraseña de aplicación**
+- Con **Login** = Sin inicio de sesión: desaparece **Usuario**, **Contraseña o contraseña de aplicación**
+- Botones: **Comprobar**, **Guardar**
+
+## 13. Varios DataHawk
+
+| Modo | Para qué sirve |
+|---|---|
+| Gateway Standalone | Funciona solo. Es la opción normal para empezar |
+| Gateway Controller | Administra Edges: usuarios centralizados, actualización, copia de seguridad, correo, broker y base de historial |
+| Edge Device | Queda en la línea o máquina, vinculado a un Controller. Funciona aunque el Controller se caiga |
+| Analytics | Página para analizar la base de historial. No recoge datos ni automatiza |
+
+- El modo está en Configuración › General › panel **Modo de operación** › **Cambiar**. Un Controller solo cambia de modo restaurando los valores de fábrica.
+- Vinculación: en el Edge, indique la dirección del Controller y el **Código de vinculación**; en el Controller, en **Edges**, un owner aprueba después de comprobar el código.
+- Puertos entre ellos: 5443/TCP, y 5444/UDP para el descubrimiento. El descubrimiento solo funciona en la misma red local.
+- **Respaldo (failover)**: registre el otro DataHawk en Dispositivos › DataHawk. Cada proyecto suyo se convierte en un punto que queda en falso cuando se detiene o cuando cae la conexión. Use un disparador con **flanco de bajada (1 → 0)** y el bloque **Controlar DataHawk**. Para no reaccionar a una actualización, compruebe que el punto **Actualizando** esté en falso.
+- El otro DataHawk muestra sus proyectos, disparadores y estado, no sus tags. Para compartir valores entre DataHawk, use MQTT o TCP.
+
+## 14. Copia de seguridad, actualización y diagnóstico
+
+- **Exportar copia de seguridad** (owner): genera un archivo `.dhbak` cifrado, con dispositivos, variables, proyectos, usuarios y configuraciones. La base de datos local va incluida si la casilla **Incluir la base de datos local (menú Base de datos local)** está marcada. No lleva complementos, registros ni la configuración de red del sistema. Sin la contraseña no se puede restaurar.
+- **Copia de seguridad automática**: diario, semanal o cada N horas, en una carpeta del servidor.
+- **Restaurar** trae todo pausado: inicie dispositivos y proyectos después de comprobar.
+- **Exportar proyecto** (`.dhproject`, owner) lleva un proyecto con todo lo que usa. Las automatizaciones llegan pausadas y la HMI sin publicar.
+- **Actualizaciones**: Configuración › pestaña **General** › panel **Actualizaciones**. Funciona sin internet con **Subir paquete**. El servicio se reinicia y vuelve solo a la versión anterior si la nueva no arranca.
+- **Red**: el cambio de IP debe confirmarse en 120 segundos, si no se deshace solo.
+
+#### Paneles de la pestaña General de Configuración
+
+- Datos de la instalación, arriba: botones **Cambiar nombre**, **Cambiar**
+- Panel **Apariencia**: botones **Oscuro**, **Claro**, **Sistema**
+- Panel **Actualizaciones**: **Comprobación** (opciones: Manual (solo cuando haga clic en Comprobar) | Automática: comprobar y avisar | Automática: comprobar y aplicar; predeterminado: Manual (solo cuando haga clic en Comprobar)); **Incluir versiones preliminares** (casilla, viene desmarcada); botones **Subir paquete**, **Comprobar**, **Aplicar**, **Guardar**
+- Panel **Modo de operación**: botones **Cambiar**
+- Panel **Copia de seguridad y restauración**: botones **Exportar**, **Restaurar**, **Configurar**, **Ver**, **Restablecer**, **Eliminar**
+
+#### Ventana "Exportar copia de seguridad"
+
+Abrir: **Configuración** › **General** › panel **Copia de seguridad y restauración** › **Exportar**.
+
+- **Contraseña del archivo (mínimo 8 caracteres)** (obligatorio; contraseña)
+- **Confirme la contraseña** (obligatorio; contraseña)
+- **Incluir la base de datos local (menú Base de datos local)** (casilla, viene marcada)
+- **Incluir la identidad de la instalación (UUID, modo y certificado)** (casilla, viene marcada)
+- Botones: **Exportar**
+
+#### Ventana "Restaurar copia de seguridad"
+
+Abrir: mismo panel › **Restaurar**. Después de **Comprobar archivo**, la pantalla muestra el contenido y pide confirmación.
+
+- **Archivo de copia de seguridad** (obligatorio; archivo)
+- **Contraseña del archivo** (obligatorio; contraseña)
+- Botones: **Comprobar archivo**
+
+#### Ventana "Copia de seguridad automática"
+
+Abrir: el mismo panel › **Configurar**.
+
+- **Hacer copia de seguridad automáticamente** (casilla, viene desmarcada)
+- **Frecuencia** (opciones: Todos los días | Todas las semanas | Cada N horas; predeterminado: Todos los días)
+- **Hora (del servidor)** (predeterminado: `02:00`)
+- **Carpeta de destino (en el servidor)** (obligatorio)
+- **Conservar** (predeterminado: `14`)
+- **Contraseña de los archivos (mínimo 8 caracteres)** (contraseña)
+- **Incluir la base de datos local (menú Base de datos local)** (casilla, viene marcada)
+- **Incluir la identidad de la instalación (UUID, modo y certificado)** (casilla, viene marcada)
+- Con **Frecuencia** = Todas las semanas: aparece **Día** (opciones: domingo | lunes | martes | miércoles | jueves | viernes | sábado; predeterminado: domingo)
+- Con **Frecuencia** = Cada N horas: aparece **Cada (horas)** (predeterminado: `24`); desaparece **Hora (del servidor)**
+- Botones: **Ejecutar ahora**, **Guardar**
+
+#### Ventana "Modo de operación"
+
+Abrir: panel **Modo de operación** › **Cambiar**.
+
+- Elija: **Gateway Standalone** (predeterminado): Funciona solo, como siempre: sin canal de gestión abierto; **Gateway Controller**: Gestiona Edge Devices: usuarios centralizados, versiones, actualizaciones, diagnóstico y mantenimiento; **Edge Device**: Puede vincularse a un Gateway Controller y pasa a ser gestionado por él; **Analytics**: Registra máquinas y métricas y muestra los datos recopilados. Abre una página propia y solo funciona vinculada a un Gateway Controller
+- **Su contraseña** (obligatorio; contraseña)
+- Botones: **Cambiar modo**
+
+#### Ventana "Enviar paquete de actualización"
+
+Abrir: panel **Actualizaciones** › **Subir paquete**.
+
+- **2. Envíe el paquete** (archivo)
+- Botones: **Abrir página de versiones**, **Enviar y comprobar**
+
+#### Cambiar IP
+
+Abrir: **Configuración** › **Red** › puerto › **Cambiar IP**. El botón queda bloqueado cuando el sistema no permite el cambio.
+
+- Elija: **Automático (DHCP)**, **IP fija** (predeterminado)
+- **Dirección IP** (ej.: `192.168.1.10`)
+- **Máscara** (ej.: `255.255.255.0 o /24`)
+- **Puerta de enlace (opcional)** (ej.: `192.168.1.1`)
+- **DNS (opcional, separados por comas)** (ej.: `8.8.8.8, 1.1.1.1`)
+- Con **Automático (DHCP)**: desaparece **Dirección IP**, **Máscara**, **Puerta de enlace (opcional)**, **DNS (opcional, separados por comas)**
+- Botones: **Aplicar**
+
+#### Borrar todo o quitar la instalación
+
+Solo owner y sin vuelta atrás: aconseje exportar antes una copia de seguridad y confirme que es eso lo que la persona quiere. **Configuración** › **General**:
+
+- **Restablecer** (vuelve a los valores de fábrica): **Su contraseña**, escriba RESTABLECER en el campo de confirmación y haga clic en **Eliminar todo y reiniciar**.
+- **Eliminar** (quita el DataHawk de la computadora): **Su contraseña**, escriba ELIMINAR en el campo de confirmación y haga clic en **Eliminar de este equipo**.
+
+## 15. Límites conocidos
+
+| Elemento | Límite |
+|---|---|
+| Intervalo mínimo de lectura y del disparador "Siempre (intervalo fijo)" | 50 ms |
+| Bloques por automatización | 500 |
+| Tags por bloque Leer varios tags / Escribir varios tags | 64 |
+| Ejecución de una automatización | hasta 10 min |
+| Entradas en Fórmula, Lógica y Formatear texto | 8 |
+| Clientes del servidor TCP | 8 de forma predeterminada, hasta 256 |
+| Clientes del broker interno | 100 de forma predeterminada, ajustable |
+| Filas de una fuente de datos en la HMI | 200 |
+
+No hay un límite fijo de dispositivos ni de tags; el tiempo de respuesta del PLC suele limitar antes. El DataHawk no es tiempo real: no lo use para control rápido (por debajo de 100 ms) ni para lazos PID críticos. Eso queda en el PLC.
+
+## 16. Problemas comunes
+
+| Síntoma | Qué revisar |
+|---|---|
+| Tag sin valor, "esperando" | El ojo está apagado, el dispositivo está detenido o todavía no hubo lectura |
+| "Sin conexión" en el PLC | IP, cable, `ping`, firewall y puerto del protocolo. Después **Probar conexión** |
+| "Sin driver" | Instale el complemento en Configuración › Complementos |
+| S7-1200/1500 conecta pero no lee el DB | PUT/GET activado, acceso optimizado desactivado, número de DB y offset correctos |
+| Logix: el tag no existe | Nombre exacto, un tag de programa exige el programa, path correcto |
+| Modbus con valor equivocado | Diferencia de 1 en la dirección, orden de los bytes o tipo equivocado |
+| El puerto serie no abre | Otro programa lo está usando. Vea Configuración › Red › Puertos serie |
+| Punto TCP con error de extracción | La regla no coincide con la trama. Copie la trama de la observación y use **Probar con otra trama** |
+| El disparador no dispara | ¿El proyecto está activo? ¿El disparador está iniciado? ¿La condición ya era verdadera (tiene que pasar de falsa a verdadera)? |
+| Muchas "Ignoradas" | La ejecución tarda más que el intervalo. Aumente el intervalo o reduzca la automatización |
+| El bloque no se ejecutó | Alguna entrada conectada quedó sin valor. Mire el bloque anterior |
+| La condición no filtra | `result` conectado a ⏵. Use el bloque Si |
+| El contador suma sin parar | Suma en cada ejecución. Cuente en el flanco: disparador con flanco de subida, o Detectar cambio y Si |
+| El contador volvió a cero | Es memoria. Use una variable con retain |
+| Un cambio en la HMI no aparece | Falta **Publicar** |
+| Valor atenuado en la HMI | Tag sin comunicación o no monitoreado |
+| Un botón no aparece o dice "sin permiso" | Perfil del usuario (sección 3) |
+| Una tabla no aparece en la automatización | Mapéela en Fuentes de datos, o créela en la base de datos local, y recargue el editor |
+| No encuentra el correo o el broker | Están en Controller › Servicios |
+
+Para investigar: Registro del proyecto, **Probar conexión**, menú **Registros** y el último valor mostrado en cada salida de la automatización.
+
+## 17. Recetas
+
+En las conexiones, `⏵` es la entrada `trigger`.
+
+### 17.1 Leer una temperatura del PLC y avisar por correo cuando pase de 80
+
+1. Registre el PLC y el tag `Temperatura`. Encienda el ojo.
+2. Cree la cuenta en Controller › Servicios › Correo y use **Comprobar**.
+3. Disparador **Basado en valores**: observar `Temperatura`, condición **mayor que**, referencia 80, **Mantener durante (ms)** 5000 (evita una alarma por un pico).
+4. Bloque **Enviar email**: cuenta, **Para**, asunto `Temperatura alta`, texto `Temperatura en {temp} °C a las {time}`.
+5. Conexión: `Disparador.value → Enviar email.temp`.
+
+Dispara una vez cada vez que pasa de 80. Para recordar mientras siga alta, use **Repetir cada (ms)**.
+
+### 17.2 Guardar un valor por minuto en la base de datos local y mostrarlo en la HMI
+
+1. Base de datos local: `CREATE TABLE temperatura (id INTEGER PRIMARY KEY, creado_en TEXT DEFAULT (datetime('now','localtime')), valor REAL);`
+2. Disparador **Job (programado)**, cada 1 minuto.
+3. Bloques: **Leer tag** (Temperatura) e **Insertar en la base de datos local** (tabla `temperatura`, columna `valor`; quite `id` y `creado_en` de la lista de columnas).
+4. Conexiones: `Disparador.firing → Leer tag.⏵`, `Leer tag.value → Insertar en la base de datos local.valor`.
+5. HMI, pestaña Datos, tipo **Consulta**: `SELECT substr(creado_en, 12, 5) AS hora, valor FROM temperatura ORDER BY id DESC LIMIT 20`.
+6. Elemento **Tabla**, Filas de = estos datos. Publique.
+
+### 17.3 Contar piezas con un sensor, con puesta a cero
+
+1. Variable `Piezas` (número, valor inicial 0, retain).
+2. Disparador **Basado en valores**: observar el tag del sensor, **flanco de subida (0 → 1)**.
+3. Bloques: **Leer variable** `Piezas`; **Fórmula** `a + 1` con 1 entrada; **Escribir variable** `Piezas`.
+4. Conexiones: `Disparador.firing → Leer variable.⏵`, `Leer variable.value → Fórmula.a`, `Fórmula.result → Escribir variable.value`.
+5. Puesta a cero: un botón en la HMI con **Escribir un valor**, 0 en `Piezas`, y una pregunta de confirmación.
+
+Piezas rápidas: el pulso debe durar más que el scan rate del tag. Si es más corto, cuente en el PLC y lea el total.
+
+### 17.4 Botón de la HMI que escribe una receta en varios tags
+
+1. Tabla `recetas (id, nombre, velocidad, temperatura)` en la base de datos local.
+2. Automatización con disparador **Botón de la HMI**.
+3. **Consultar base de datos local**: `SELECT velocidad, temperatura FROM recetas WHERE id = @id`, columnas `velocidad, temperatura`.
+4. **Si**: `condition` = `found`.
+5. **Escribir varios tags**: los dos tags del PLC.
+6. Conexiones: `Disparador.value → Consultar base de datos local.id`, `Consultar base de datos local.found → Si.condition`, `Consultar base de datos local.velocidad → Escribir varios tags.<puerto de la velocidad>`, `Consultar base de datos local.temperatura → Escribir varios tags.<puerto de la temperatura>`, `Si.then → Escribir varios tags.⏵`.
+7. En la HMI, una **Lista con diseño propio** con las filas de `recetas`. En **Al tocar el ítem**, elija **Ejecutar una automatización** y, en **Valor enviado a la automatización (opcional)**, escriba `{id}`.
+
+Pruebe con la máquina detenida.
+
+### 17.5 Enviar datos a una API REST
+
+1. Servicios › API › **Nueva API** › **REST** › **Continuar**: URL base y autenticación. Endpoint `POST /lecturas` con cuerpo `{"maquina": "Linea 1", "valor": {lectura}, "cuando": "{cuando}"}`.
+2. Disparador **Job (programado)**, cada 5 minutos.
+3. Bloques: **Leer tag**, **Fecha y hora**, **Llamar API** (el endpoint).
+4. Conexiones: `Disparador.firing → Leer tag.⏵`, `Disparador.firing → Fecha y hora.⏵`, `Leer tag.value → Llamar API.lectura`, `Fecha y hora.iso → Llamar API.cuando`.
+
+### 17.6 Imprimir una etiqueta cuando se cierra la caja
+
+1. Servicios › Impresión: registre la impresora ZPL y la etiqueta con `{lote}` y `{peso}`.
+2. Disparador **Basado en valores**, flanco de subida en el tag de caja lista.
+3. **Leer varios tags** (lote y peso) e **Imprimir etiqueta**.
+4. Conexiones: `Disparador.firing → Leer varios tags.⏵` y cada salida al campo del mismo nombre.
+
+### 17.7 Contar fardos por el peso de una balanza
+
+Idea: esperar a que el peso quede quieto durante 1 segundo y comparar con el último peso contado. Son tres automatizaciones, sin C#.
+
+Variables: `Balanza_Peso` (número, origen en el punto de la balanza); con retain: `Fardo_Peso_Medio` = 5, `Fardo_Tolerancia` = 20 (%), `Fardo_Peso_Minimo` = 2, `Cant_Prevista` = 10, `Peso_Confirmado`, `Ultimo_Peso`, `Tara`, `Cant_Fardos` (número, 0) y `Caja_Abierta` (lógico, falso); sin retain: `Peso_Estable` y `Caja_Nueva` (lógico, falso).
+
+**Automatización 1, peso estable.** Disparador **Siempre (intervalo fijo)**, 100 ms.
+1. Leer variable `Balanza_Peso`: `Disparador.firing → ⏵`.
+2. Detectar cambio, banda muerta 0.05: recibe el peso.
+3. Contador, inicio 0, paso 1: `Detectar cambio.changed → Contador.reset`. Cuenta cuántos ciclos quedó quieto el peso; 10 ciclos son 1 segundo.
+4. Comparar **igual a** 10: `a` = `count`. Va a `condition` de un bloque Si, con el peso en `value`. `Si.then → Escribir variable Peso_Confirmado`. Así el peso se escribe una vez por parada.
+5. Comparar **mayor que** 10: `a` = `count`. El `result` va a Escribir variable `Peso_Estable`. La señal sale un ciclo después, con el peso ya escrito.
+
+**Automatización 2, contar.** Disparador **Basado en valores**: `Peso_Estable`, flanco de subida.
+1. Leer variable (⏵ del nodo Disparador): `Peso_Confirmado`, `Ultimo_Peso`, `Caja_Abierta`, `Fardo_Peso_Medio`, `Fardo_Peso_Minimo`, `Fardo_Tolerancia`.
+2. Fórmula "diferencia", con a = Peso_Confirmado, b = Ultimo_Peso, c = Caja_Abierta: `c ? round(a - b, 3) : 0`.
+3. Fórmula "cantidad", con a = diferencia, b = peso medio, c = peso mínimo, d = tolerancia: `a >= c && abs(a - max(1, round(a/b))*b) <= max(1, round(a/b))*b*d/100 ? max(1, round(a/b)) : 0`.
+4. Si: cantidad en `condition` y en `value`. Desde `then`:
+   - Leer variable `Cant_Fardos` (⏵ = then) y Fórmula `a + b`, con b = then. El resultado va a Escribir variable `Cant_Fardos`.
+   - Escribir variable `Ultimo_Peso`: `value` = Peso_Confirmado, ⏵ = then.
+5. Caja llena: lea `Cant_Prevista` (⏵ = then), Fórmula `a >= b` con el nuevo total, otro Si, y Escribir variable `Caja_Abierta` con valor fijo falso desde su `then`.
+
+**Automatización 3, abrir la caja.** Disparador **Basado en valores**: `Caja_Nueva`, flanco de subida.
+1. Escribir variable `Caja_Nueva` = falso (⏵ del nodo Disparador).
+2. Lea `Peso_Estable` y `Peso_Confirmado`. Si: condition = Peso_Estable, value = Peso_Confirmado.
+3. Desde `then`: escriba `Tara` y `Ultimo_Peso`. Desde el `ok` de Ultimo_Peso, escriba 0 en `Cant_Fardos`. Desde su `ok`, escriba verdadero en `Caja_Abierta`.
+4. Desde `else`: Registrar "Espere a que la balanza se estabilice".
+
+El cálculo con 5 kg y 20%: un fardo vale de 4 a 6 kg, dos de 8 a 12 kg. A partir de 3 fardos a la vez los rangos se tocan y puede haber error. Un fardo retirado no se descuenta.
+
+### 17.8 Encender una salida durante 2 segundos
+
+Más seguro: hacer el pulso en el PLC. Desde la HMI: botón con **Pulso** de 2000 ms. Por automatización: Escribir tag (valor fijo verdadero) → `ok` a Esperar (2000 ms) → `value` a ⏵ de Escribir tag (valor fijo falso). Si el servicio se detiene en medio, la salida puede quedar encendida: por eso es mejor el PLC.
+
+## 18. Preguntas frecuentes
+
+- **¿Cómo cambio el puerto 5080?** En el archivo `appsettings.json` de la carpeta de instalación, en `"Urls": "http://0.0.0.0:5080"`. Después reinicie el servicio y abra el nuevo puerto en el firewall.
+- **¿Cómo reinicio el servicio?** Windows: Servicios de Windows, servicio `DataHawk`, o `Restart-Service DataHawk` en PowerShell como Administrador. Linux: `sudo systemctl restart datahawk`.
+- **¿Dónde están los registros?** En el menú **Registros** y en la carpeta `logs` de la instalación.
+- **Olvidé la contraseña.** Use **¿Olvidó su contraseña?** si hay una cuenta de correo configurada; si no, otro owner define una contraseña nueva en **Usuarios**. No ofrezca formas de saltarse la contraseña.
+- **¿Puedo abrir el DataHawk por internet?** No exponga el puerto directamente. Use una VPN, o HTTPS con un proxy inverso configurado por quien se ocupa de la red.
+- **¿Necesito internet?** Solo para descargar actualizaciones y para servicios externos, como el correo en la nube y las API.
+- **¿Funciona en el teléfono?** La interfaz y la HMI se abren en el navegador; la HMI se diseña para una resolución fija.
+- **¿Se puede probar sin PLC?** Sí. Cree variables locales manuales, úselas en lugar de los tags y cambie el valor en la pantalla Variables.
+
+## 19. Preguntas que este archivo no responde
+
+Diga que no lo sabe e indique el camino:
+
+- precio, licencia, plazo o contrato: hable con quien suministró el DataHawk;
+- dirección de un tag o programa de un PLC específico: el manual del equipo o quien programó la máquina;
+- funciones futuras;
+- un error que no está aquí: pida el mensaje completo, la captura de pantalla y el fragmento de Registros.
