@@ -91,11 +91,21 @@ th{text-align:left;font-weight:600;color:var(--muted);font-size:15px}
 th,td{padding:12px 16px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
 .ex .cmd pre{min-height:102px}
+.ai{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:64px;align-items:start}
+.ai .get{margin-top:28px}
+.ai .get+.small{margin-top:12px}
+.ai ol{margin-block:28px 20px}
+.ask p{padding:16px;color:var(--soft)}
+.ask{margin-top:16px;background:var(--panel)}
+.ask .copy:hover{background:var(--bg)}
+.safe{margin-top:32px}
+.safe p{color:var(--soft);margin-top:8px}
 footer{border-top:1px solid #1D2229;padding-block:32px;color:var(--muted);font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
 footer p{max-width:46em}
 
 @media(max-width:940px){
+ .ai{grid-template-columns:minmax(0,1fr);gap:48px}
  .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-block:40px 56px}
  nav{display:none}
  .modes{grid-template-columns:repeat(2,minmax(0,1fr))}

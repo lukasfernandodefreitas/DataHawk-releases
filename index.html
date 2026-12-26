@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DataHawk</title>
-<meta name="claude:search" content="Product page for DataHawk, an industrial IoT gateway for Windows and Linux. It summarises what the application does and gives copy-ready PowerShell and terminal commands to install it. Dark page with a yellow falcon, in English, Portuguese, Spanish and Italian.">
+<meta name="claude:search" content="Product page for DataHawk, an industrial IoT gateway for Windows and Linux. It summarises what the application does and gives copy-ready PowerShell and terminal commands to install it, plus a context file to use with AI assistants. Dark page with a yellow falcon, in English, Portuguese, Spanish and Italian.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Industrial gateway for Windows and Linux: reads PLCs and equipment, automates without programming, shows operator screens and delivers the data to databases, APIs and MQTT.">
 <meta name="theme-color" content="#0B0D10">
@@ -26,6 +26,7 @@
     <a href="#features" data-t="navWhat">What it does</a>
     <a href="#screens" data-t="navScreens">Screens</a>
     <a href="#install" data-t="navInstall">Install</a>
+    <a href="#ai" data-t="navAi">Use with AI</a>
   </nav>
   <div class="langs" role="group" aria-label="Language">
     <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
@@ -133,6 +134,28 @@
     </div>
   </div>
 </div></section>
+
+<section id="ai" class="wrap ai">
+  <div>
+    <h2 data-t="aiH">Ask an AI how to use DataHawk</h2>
+    <p data-t="aiP">This file teaches ChatGPT, Claude, Gemini or another assistant how DataHawk works: menus, forms, automation blocks and ready recipes. With it, the AI can answer step by step, with the names on the screens.</p>
+    <p class="get"><a class="btn main" href="contexto/DataHawk-contexto-IA.md" download data-href="aiFile" data-t="aiGet">Download the AI context</a></p>
+    <p class="small"><span data-t="aiVer">DataHawk version described:</span> 1.0.16 (.md)</p>
+    <ol>
+      <li data-t="ai1">Download the file above. There is no need to open or edit it.</li>
+      <li data-t="ai2">Start a new conversation in your AI assistant and attach the file. If it does not accept <code>.md</code>, rename the file to <code>.txt</code>.</li>
+      <li data-t="ai3">Say what you want to do, which equipment you have and which DataHawk version you use. If something looks different on the screen, send a screenshot.</li>
+    </ol>
+    <p class="small" data-t="aiLang">The file is in Portuguese and uses the Portuguese screen names. The AI can still answer in your language. To follow the steps, switch DataHawk to Portuguese in My account, or ask the AI to translate the names.</p>
+  </div>
+  <div>
+    <h3 data-t="aiEx">Questions to start with</h3>
+    <div class="cmd ask"><p id="q1" data-t="q1">Use the attached file to answer. I have a Siemens S7-1200 at 192.168.0.10. How do I register it in DataHawk and read a temperature? Give me the steps in screen order.</p><button class="copy" type="button" data-copy="q1" data-t="copyQ" aria-describedby="q1">Copy question</button></div>
+    <div class="cmd ask"><p id="q2" data-t="q2">Use the attached file to answer. I want to receive an email when a temperature stays above 80 °C for 5 seconds. Which trigger, blocks and connections do I need?</p><button class="copy" type="button" data-copy="q2" data-t="copyQ" aria-describedby="q2">Copy question</button></div>
+    <div class="cmd ask"><p id="q3" data-t="q3">Use the attached file to answer. I want a screen with the shift production, the machine status and a button that resets the counter. How do I build it?</p><button class="copy" type="button" data-copy="q3" data-t="copyQ" aria-describedby="q3">Copy question</button></div>
+    <div class="safe"><h3 data-t="aiSafeH">Check before you use the answer</h3><p data-t="aiSafe">The AI can make mistakes. Test with the machine stopped before writing to a PLC, and never use an AI answer for emergency stops or interlocks. Do not send passwords, and cover addresses and customer data in screenshots.</p></div>
+  </div>
+</section>
 </main>
 
 <footer><div class="wrap"><p data-t="marks">Product names mentioned here are trademarks of their owners and only indicate compatibility.</p><a href="https://github.com/lukasfernandodefreitas/DataHawk-releases/releases" data-t="allReleases">All releases</a></div></footer>

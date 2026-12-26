@@ -10,6 +10,7 @@
     document.documentElement.lang = lang;
     // The texts come from i18n.js, never from the visitor, so simple markup is allowed.
     for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t[el.dataset.t];
+    for (const el of document.querySelectorAll('[data-href]')) el.setAttribute('href', t[el.dataset.href]);
     for (const el of document.querySelectorAll('[data-alt]')) el.alt = t[el.dataset.alt];
     for (const el of document.querySelectorAll('[data-aria]')) el.setAttribute('aria-label', t[el.dataset.aria]);
     for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
@@ -40,7 +41,7 @@
         getSelection().selectAllChildren(pre);
         b.textContent = t.copyFail;
       }
-      setTimeout(() => { b.textContent = TEXTS[document.documentElement.lang].copy; }, 2000);
+      setTimeout(() => { b.textContent = TEXTS[document.documentElement.lang][b.dataset.t]; }, 2000);
     });
   }
 
