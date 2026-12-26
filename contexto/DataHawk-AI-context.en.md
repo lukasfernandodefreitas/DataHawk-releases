@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.16. Language of the screen names: English.
+DataHawk version described: 1.0.17. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -34,7 +34,7 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 
 | Term | What it is |
 |---|---|
-| Device | A registered piece of equipment or connection: PLC, TCP socket, serial port, MQTT client or another DataHawk |
+| Device | A registered piece of equipment or connection: PLC, TCP socket, serial port, MQTT client, camera or another DataHawk |
 | Tag | A piece of data in a PLC, with an address and a type |
 | Data point | The same as a tag, in TCP, serial and MQTT devices: a value extracted from the received text |
 | Monitor | Read the tag continuously. A registered tag is only read in a cycle when its eye is on |
@@ -66,6 +66,7 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 | To write to SQL Server, MySQL, PostgreSQL or Access | Data sources |
 | To send data to a system | Services › APIs, MQTT, TCP server, file or database |
 | To share a value between automations | Local variable |
+| To count, measure or check parts from an image | A camera in Devices and the blocks of the Vision tab (section 8) |
 | To keep a value that survives a restart | Local variable with retain |
 
 ### How to read the forms in this file
@@ -122,11 +123,11 @@ If the person does not see a button, the first suspect is their profile.
 Open: menu **Users** › **+ New user** (owner only).
 
 - **Username (login)** (required)
-- **Full name** (e.g. `Mary Smith`)
-- **Email** (e.g. `mary@company.com`)
-- **Company**
 - **Initial password (min. 6)** (required; password)
-- **Role** (options: Viewer (read-only) | Admin (full access, except what is only for the owner) | Owner (full access, assigns other owners); default: Viewer (read-only))
+- **Full name**
+- **Email**
+- **Company**
+- **Role** (options: Viewer: Read-only | Admin: Full access, except what is only for the owner | Owner: Full access, assigns other owners; default: Viewer: Read-only)
 - Buttons: **Save**
 
 The name and profile of the current user are in the top right corner, with **My account**, **Change password**, **Theme** and **Sign out**.
@@ -144,7 +145,7 @@ The side bar shows icons; the name appears on hover.
 | Data sources | External databases: SQL Server, MySQL, PostgreSQL and Access |
 | Local database | Internal SQLite database: tables, data and SQL console |
 | Variables | Local variables and custom types (JSON) |
-| Services | Tabs **APIs**, **Shared folders** and **Printing** |
+| Services | Tabs **APIs**, **Shared folders**, **Printing** and **Vision** (cameras and AI models, Admin and owner only) |
 | Controller | **Services** (Email, MQTT broker and others) and, depending on the mode, **Edges** or **Link** |
 | Users | Registration of users |
 | Logs | System log, with filters and download |
@@ -187,6 +188,7 @@ States: **Active**, **Connecting**, **No connection** (the equipment does not an
 | TCP/IP › Server | The equipment or system connects to DataHawk | the chosen one |
 | Serial › Serial port | RS-232, RS-485 or USB-serial | serial |
 | MQTT › Client (broker) | Mosquitto, EMQX, HiveMQ, AWS IoT, internal broker | 1883, or 8883 with TLS |
+| Camera › IP or USB camera | IP camera (RTSP or HTTP) or USB camera connected to the DataHawk computer | 554 for RTSP, 80 for HTTP |
 | DataHawk › Another DataHawk | State and control of the projects of another DataHawk | 5080 |
 
 PROFINET, EtherCAT, CANopen, BACnet and SNMP are not in the list. For equipment that only speaks these protocols, suggest reading it through the PLC that already talks to it, or using a gateway to Modbus TCP, OPC UA or MQTT.
@@ -714,6 +716,37 @@ Open: tab **Users** of the broker › button **User**.
 - **Active user** (checkbox, checked by default)
 - Buttons: **Save**
 
+### Cameras
+
+A camera gives images to the vision blocks of the automations. DataHawk does not record video or photos: each captured image stays in memory for up to 10 minutes. The camera does not appear on the HMI screens either.
+
+- **IP camera**: RTSP video. The address changes with the manufacturer and is in the camera manual; the format is `rtsp://<ip>:554/<path>`. Type the user and password in their own fields, not in the address.
+- **USB**: connected to the computer where DataHawk runs, not to the computer with the browser. On Linux, the service user must be in the `video` group.
+- **HTTP photo**: an address that returns one JPEG per request. **HTTP video**: continuous MJPEG.
+- RTSP and USB need the **Video component** (ffmpeg), installed only once by an owner in **Services** › **Vision** › **Install**. Without internet, use the icon **Install from a file (computer without internet)**. Photo and video over HTTP do not need it.
+- The only point of the camera is `online`, created automatically: true while the camera responds. Use it in a "Based on values" trigger to warn when the camera stops.
+- Only Admin and owner see the live image, on the device screen.
+
+#### Form "New device" (Camera)
+
+Open: **Devices** › **New device** › **Camera** › **IP or USB camera** › **Continue**.
+
+- Choose: **IP camera** (default): RTSP video; **USB**: On the DataHawk computer; **HTTP photo**: One JPEG per request; **HTTP video**: Continuous MJPEG
+- **Camera name** (required; e.g. `Line 1 camera`)
+- **Address** (e.g. `rtsp://192.168.0.64:554/stream1`)
+- **Username**
+- **Password** (password)
+- **Images per second** (default: `5`)
+- **Wait up to (ms)** (default: `10000`)
+- **Receive the video by UDP (the default is TCP)** (checkbox, unchecked by default)
+- **Camera active** (checkbox, checked by default)
+- With **USB**: shows **USB camera** (list: choose an item); **Resolution** (options: Camera default | 640 × 480 | 800 × 600 | 1280 × 720 | 1280 × 960 | 1920 × 1080 | 2592 × 1944 | 3840 × 2160; default: Camera default); button **Look again**; hides **Address**, **Username**, **Password**, **Receive the video by UDP (the default is TCP)**
+- With **HTTP photo**: shows **Address** (e.g. `http://192.168.0.64/snapshot.jpg`); **Accept a self-signed HTTPS certificate** (checkbox, unchecked by default); hides **Images per second**, **Receive the video by UDP (the default is TCP)**
+- With **HTTP video**: shows **Address** (e.g. `http://192.168.0.64/video.mjpg`); **Accept a self-signed HTTPS certificate** (checkbox, unchecked by default); hides **Receive the video by UDP (the default is TCP)**
+- Buttons: **Test and see the image**, **Save**
+
+**Test and see the image** uses what is typed, without saving: check the image before clicking **Save**.
+
 ### Another DataHawk
 
 #### Form "New device" (Another DataHawk)
@@ -746,7 +779,7 @@ Open: **Variables** › **New variable**.
 - **Initial value** (optional)
 - **Keep the last value and restore it on restart (retain)** (checkbox, unchecked by default)
 - With **Type** = JSON (free): shows **Initial value (JSON)** (empty = the type's example (or no value, in free JSON)); hides **Initial value**
-- When an item is chosen in **Device**: shows **Tag / data point** (list: choose an item); **Scale (×)** (default: `1`); **Offset (+)** (default: `0`); hides **Initial value**
+- When an item is chosen in **Device**: shows **Tag / data point** (options: online · BOOL); **Scale (×)** (default: `1`); **Offset (+)** (default: `0`); hides **Initial value**
 - Buttons: **Save**
 
 To change the value by hand: **Write**, on the row of the variable, field **Value**.
@@ -792,9 +825,10 @@ Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves. Copying and pasting a b
 
 ### How to find each block in the palette
 
-The palette has the tabs Tags, Variables, Databases, Network, APIs, Files, Printing, Email, Vendors and Blocks, and a search. Items already registered appear ready to use: drag the tag, variable, table or endpoint to the drawing area. When it is dropped, a menu asks what to do:
+The palette has the tabs Tags, Variables, Databases, Network, APIs, Files, Printing, Email, Vision, Vendors and Blocks, and a search. Items already registered appear ready to use: drag the tag, variable, table or endpoint to the drawing area. When it is dropped, a menu asks what to do:
 
 - Tag: **Read tag** or **Write tag**. Variable: **Read variable** or **Write variable**.
+- Camera (Vision tab): each registered camera already shows the blocks **Capture image**, **Inspect image** and **Analyze image**. Each AI model in the library goes in directly as **Analyze image**.
 - MQTT client: **Publish message** or **Read last message**.
 - Table of the local database: **Query**, **Insert row** or **Run SQL (update, delete)**. Table of a data source: **Query (first row)** or **Insert row**.
 - Another DataHawk: read the state, start, stop, toggle or set by the input.
@@ -965,7 +999,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.16**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.17**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1278,6 +1312,30 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
   - When an item is chosen in **Shared folder file**: shows **File path** (e.g. `/reports/{date}/*.csv`)
   - With a **Report (PDF)** chosen, one field also appears for each `{field}` in it
 
+### Palette tab "Vision"
+
+#### Capture image
+- Inputs: `trigger`
+- Outputs: `image`, `width`, `height`, `time`, `ok`, `error`
+- What it does: Takes a picture with the camera. Connect "image" to the vision blocks to analyze the same picture in more than one block. The picture stays in memory for 10 minutes and is not saved.
+- Panel:
+  - **Camera** (list: choose an item)
+
+#### Inspect image
+- Inputs: `image`, `trigger`
+- Outputs: `found`, `count`, `colors`, `items`, `image`, `ok`, `error`
+- What it does: Finds and measures objects on a plain background by color, shape and size, without AI. "count" is the total, "colors" the total of each color and "items" the list with color, position and diameter, both in JSON. Finding nothing is not an error: "found" is false.
+- Panel:
+  - **Camera** (list: choose an item)
+
+#### Analyze image
+- Inputs: `image`, `trigger`
+- Outputs: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
+- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. "confidence" goes from 0 to 1.
+- Panel:
+  - **Camera** (list: choose an item)
+  - **AI model** (list: choose an item)
+
 ### Palette tab "Vendors"
 
 #### Message on the reader
@@ -1492,6 +1550,26 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - **Build JSON** and **Read JSON**: fields by path, such as `data.temperature` or `records[0].value`. They appear in the APIs and Blocks tabs of the palette.
 - **Call API**: use an endpoint saved in Services › APIs or a one-off call.
 - **Log**: levels information, warning and error. It is the best way to see what is happening.
+
+### Vision blocks
+
+- There are three: **Capture image** takes the photo, **Inspect image** counts and measures without AI, **Analyze image** uses an AI model. They run per trigger, one photo at a time: there is no continuous video analysis and no tracking of moving objects.
+- **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
+- `image` is a reference that is only valid inside DataHawk for 10 minutes: it cannot be saved to a file or database, sent by email or shown on the HMI.
+- Finding nothing is not an error: `found` is false, `count` is 0 and `ok` is true. A camera that is off is an error and comes out in `error`.
+- **Inspect image** needs a plain background, contrast and constant light. The color names in `colors` and `items` are in English in every language: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
+- `colors` is a JSON such as `{"red":2,"green":0}`. To use the total of one color, wire `colors` to **Read JSON** with the field `red`.
+- `items` is a JSON list. In the inspection, each item has `color`, `x`, `y`, `diameter`, `width`, `height`, `roundness`, `hex` and, once calibrated, `diameterMm`. In detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
+- **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
+
+#### Window "Adjust with the image"
+
+Open: select the block **Inspect image** or **Analyze image** › **Adjust with the image**. It shows the result over the image while you adjust. **New image** takes another photo, **Choose a photo** uses a file and **Apply** takes the settings to the block; then save the automation.
+
+- Inspect: **Shape** (Circles or Any shape), **Background** (Dark, light objects or Light, dark objects), **Separate from the background** (Automatic or Manual, which shows **Minimum difference**), **Minimum roundness (%)** (circles only), **Smallest** and **Largest** (diameter), **Only these colors**, **Area** and **Millimeters**.
+- Analyze: **Minimum confidence (%)** (default 50), **Only these classes** (in detection models with named classes) and **Area**.
+- To analyze only one part, drag over the image. **Whole image** undoes it.
+- To measure in millimeters: click an object of known size, type the **Real diameter (mm)** and click **Calibrate**. It is only valid with a fixed camera and the objects always at the same distance.
 
 ### Operations of the Handle text block
 
@@ -2199,6 +2277,24 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 - With **Login** = No sign-in: hides **Username**, **Password or app password**
 - Buttons: **Check**, **Save**
 
+### Vision
+
+**Services** › **Vision** (Admin and owner). It has the library of **AI models** and the **Video component** of the RTSP and USB cameras.
+
+- DataHawk does not include any model and does not train: the person trains or obtains the model elsewhere and sends the **ONNX** file, up to 1 GB. Accepted formats: YOLOX, RF-DETR, RT-DETR, YOLO and image classifiers.
+- After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
+- The icon **Test with a photo** shows what the model finds, before using it in an automation.
+- License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
+- The analysis runs on the processor, one at a time. 32-bit ARM does not run AI models, but the camera and **Inspect image** work. On Windows, the models need the Microsoft Visual C++ Redistributable (x64).
+- The model file is not included in the backup or in the `.dhproject`: after restoring or importing, use **Send the file** in the row of the model.
+
+#### Form "New model"
+
+Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX file**, give it a name and click **Send**.
+
+- **Model name** (e.g. `Parts of line 1`)
+- Buttons: **Choose the ONNX file**, **Send**
+
 ## 13. Several DataHawks
 
 | Mode | What it is for |
@@ -2311,6 +2407,8 @@ Owner only and with no way back: advise exporting a backup first and confirm tha
 | Clients of the TCP server | 8 by default, up to 256 |
 | Clients of the internal broker | 100 by default, adjustable |
 | Rows of a data source in the HMI | 200 |
+| Image captured by a camera | 10 minutes in memory |
+| AI model file | 1 GB |
 
 There is no fixed limit of devices or tags; the response time of the PLC usually limits first. DataHawk is not real time: do not use it for fast control (below 100 ms) or for critical PID loops. Those belong in the PLC.
 
@@ -2337,6 +2435,8 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | A button does not appear or there is "no permission" | User profile (section 3) |
 | A table does not appear in the automation | Map it in Data sources, or create it in the local database, and reload the editor |
 | Cannot find email or broker | They are in Controller › Services |
+| RTSP or USB camera does not connect | Is the video component installed in Services › Vision? Then: address, user, password and, for USB, whether another program is using the camera |
+| The inspection counts wrong | Changing light or reflections, background that is not plain, wrong **Background**, or minimum and maximum size. Use **Adjust with the image** |
 
 To investigate: the Record of the project, **Test connection**, the **Logs** menu and the last value shown at each output of the automation.
 
@@ -2432,6 +2532,16 @@ The math with 5 kg and 20%: one bale counts from 4 to 6 kg, two from 8 to 12 kg.
 ### 17.8 Turn on an output for 2 seconds
 
 Safer: make the pulse in the PLC. From the HMI: a button with **Pulse** of 2000 ms. By automation: Write tag (fixed value true) → `ok` to Wait (2000 ms) → `value` to ⏵ of Write tag (fixed value false). If the service stops halfway, the output may stay on: that is why the PLC is better.
+
+### 17.9 Count red caps with a camera and tell the PLC
+
+1. An owner installs the **Video component** in Services › Vision (if the camera is RTSP or USB). Register the camera and use **Test and see the image**.
+2. Trigger **Based on values** on the tag of the sensor that shows the part is still in front of the camera, condition **rising edge (0 → 1)**.
+3. Block **Inspect image**: choose the camera and, in **Adjust with the image**, the shape, the background, the size and, in **Only these colors**, red. **Apply**.
+4. Blocks **Compare** (condition not equal, `b` = 6, the right quantity) and **Write tag** on the tag `Reject`.
+5. Connections: `Trigger.firing → Inspect image.⏵`, `Inspect image.count → Compare.a`, `Compare.result → Write tag.value`.
+
+Test with a test tag first: this automation writes to the PLC. If the camera fails, nothing is written; handle the missing answer in the PLC.
 
 ## 18. Frequently asked questions
 

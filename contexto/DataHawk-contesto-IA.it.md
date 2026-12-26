@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.16. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.17. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -34,7 +34,7 @@ DataHawk è un gateway industriale (IIoT). Funziona come servizio su Windows o L
 
 | Termine | Che cos'è |
 |---|---|
-| Dispositivo | Un'apparecchiatura o connessione registrata: PLC, socket TCP, porta seriale, client MQTT o un altro DataHawk |
+| Dispositivo | Un'apparecchiatura o connessione registrata: PLC, socket TCP, porta seriale, client MQTT, telecamera o un altro DataHawk |
 | Tag | Un dato del PLC, con indirizzo e tipo |
 | Punto dati | Lo stesso di un tag, nei dispositivi TCP, seriali e MQTT: un valore estratto dal testo ricevuto |
 | Monitorare | Leggere il tag continuamente. Un tag registrato viene letto in ciclo solo quando il suo occhio è acceso |
@@ -66,6 +66,7 @@ DataHawk è un gateway industriale (IIoT). Funziona come servizio su Windows o L
 | Scrivere in SQL Server, MySQL, PostgreSQL o Access | Origini dati |
 | Inviare dati a un sistema | Servizi › API, MQTT, server TCP, file o database |
 | Condividere un valore tra automazioni | Variabile locale |
+| Contare, misurare o controllare pezzi dall'immagine | Una telecamera in Dispositivi e i blocchi della scheda Visione (sezione 8) |
 | Conservare un valore che resiste al riavvio | Variabile locale con retain |
 
 ### Come leggere i moduli di questo file
@@ -122,11 +123,11 @@ Se la persona non vede un pulsante, il primo sospetto è il suo profilo.
 Aprire: menu **Utenti** › **+ Nuovo utente** (solo owner).
 
 - **Nome utente (login)** (obbligatorio)
-- **Nome completo** (es.: `Maria Rossi`)
-- **Email** (es.: `maria@azienda.com`)
-- **Azienda**
 - **Password iniziale (min. 6)** (obbligatorio; password)
-- **Profilo** (opzioni: Viewer (sola lettura) | Admin (accesso completo, tranne ciò che è solo dell'owner) | Owner (accesso completo, definisce altri owner); predefinito: Viewer (sola lettura))
+- **Nome completo**
+- **Email**
+- **Azienda**
+- **Profilo** (opzioni: Viewer: Sola lettura | Admin: Accesso completo, tranne ciò che è solo dell'owner | Owner: Accesso completo, definisce altri owner; predefinito: Viewer: Sola lettura)
 - Pulsanti: **Salva**
 
 Il nome e il profilo dell'utente attuale sono nell'angolo in alto a destra, con **Il mio account**, **Cambia password**, **Tema** e **Esci**.
@@ -144,7 +145,7 @@ La barra laterale mostra icone; il nome appare al passaggio del mouse.
 | Origini dati | Database esterni: SQL Server, MySQL, PostgreSQL e Access |
 | Database locale | Database SQLite interno: tabelle, dati e console SQL |
 | Variabili | Variabili locali e tipi personalizzati (JSON) |
-| Servizi | Schede **API**, **Cartelle condivise** e **Stampa** |
+| Servizi | Schede **API**, **Cartelle condivise**, **Stampa** e **Visione** (telecamere e modelli di IA, solo Admin e owner) |
 | Controller | **Servizi** (Email, broker MQTT e altri) e, secondo la modalità, **Edges** o **Collegamento** |
 | Utenti | Registrazione degli utenti |
 | Log | Log del sistema, con filtri e download |
@@ -187,6 +188,7 @@ Stati: **Attivo**, **Connessione**, **Nessuna connessione** (l'apparecchiatura n
 | TCP/IP › Server | L'apparecchiatura o il sistema si connette a DataHawk | quella scelta |
 | Seriale › Porta seriale | RS-232, RS-485 o USB-seriale | seriale |
 | MQTT › Client (broker) | Mosquitto, EMQX, HiveMQ, AWS IoT, broker interno | 1883, o 8883 con TLS |
+| Telecamera › Telecamera IP o USB | Telecamera IP (RTSP o HTTP) o USB collegata al computer di DataHawk | 554 per RTSP, 80 per HTTP |
 | DataHawk › Un altro DataHawk | Stato e comando dei progetti di un altro DataHawk | 5080 |
 
 Non sono nell'elenco PROFINET, EtherCAT, CANopen, BACnet e SNMP. Per apparecchiature che parlano solo questi protocolli, suggerire di leggerle attraverso il PLC che già comunica con esse, o di usare un gateway verso Modbus TCP, OPC UA o MQTT.
@@ -714,6 +716,37 @@ Aprire: scheda **Utenti** del broker › pulsante **Utente**.
 - **Utente attivo** (casella, selezionata per impostazione predefinita)
 - Pulsanti: **Salva**
 
+### Telecamere
+
+Una telecamera fornisce immagini ai blocchi di visione delle automazioni. DataHawk non registra video né foto: ogni immagine acquisita resta in memoria fino a 10 minuti. La telecamera non appare nemmeno nelle schermate dell'HMI.
+
+- **Telecamera IP**: video RTSP. L'indirizzo cambia secondo il produttore ed è nel manuale della telecamera; il formato è `rtsp://<ip>:554/<percorso>`. Digitare utente e password nei campi appositi, non nell'indirizzo.
+- **USB**: collegata al computer dove gira DataHawk, non al computer del browser. Su Linux, l'utente del servizio deve essere nel gruppo `video`.
+- **Foto via HTTP**: un indirizzo che restituisce un JPEG a ogni richiesta. **Video via HTTP**: MJPEG continuo.
+- RTSP e USB richiedono il **Componente video** (ffmpeg), installato una sola volta da un owner in **Servizi** › **Visione** › **Installa**. Senza internet, usare l'icona **Installa da un file (computer senza internet)**. Foto e video via HTTP non lo richiedono.
+- L'unico punto della telecamera è `online`, creato automaticamente: vero finché la telecamera risponde. Usarlo in un trigger "In base a valori" per avvisare quando la telecamera si ferma.
+- Solo Admin e owner vedono l'immagine dal vivo, nella schermata del dispositivo.
+
+#### Modulo "Nuovo dispositivo" (Telecamera)
+
+Aprire: **Dispositivi** › **Nuovo dispositivo** › **Telecamera** › **Telecamera IP o USB** › **Continua**.
+
+- Scegliere: **Telecamera IP** (predefinito): Video RTSP; **USB**: Sul computer di DataHawk; **Foto via HTTP**: Un JPEG per richiesta; **Video via HTTP**: MJPEG continuo
+- **Nome della telecamera** (obbligatorio; es.: `Telecamera linea 1`)
+- **Indirizzo** (es.: `rtsp://192.168.0.64:554/stream1`)
+- **Utente**
+- **Password** (password)
+- **Immagini al secondo** (predefinito: `5`)
+- **Attendi fino a (ms)** (predefinito: `10000`)
+- **Ricevi il video via UDP (il predefinito è TCP)** (casella, non selezionata per impostazione predefinita)
+- **Telecamera attiva** (casella, selezionata per impostazione predefinita)
+- Con **USB**: appare **Telecamera USB** (elenco: scegliere un elemento); **Risoluzione** (opzioni: Predefinita della telecamera | 640 × 480 | 800 × 600 | 1280 × 720 | 1280 × 960 | 1920 × 1080 | 2592 × 1944 | 3840 × 2160; predefinito: Predefinita della telecamera); pulsante **Cerca di nuovo**; scompare **Indirizzo**, **Utente**, **Password**, **Ricevi il video via UDP (il predefinito è TCP)**
+- Con **Foto via HTTP**: appare **Indirizzo** (es.: `http://192.168.0.64/snapshot.jpg`); **Accetta un certificato HTTPS autofirmato** (casella, non selezionata per impostazione predefinita); scompare **Immagini al secondo**, **Ricevi il video via UDP (il predefinito è TCP)**
+- Con **Video via HTTP**: appare **Indirizzo** (es.: `http://192.168.0.64/video.mjpg`); **Accetta un certificato HTTPS autofirmato** (casella, non selezionata per impostazione predefinita); scompare **Ricevi il video via UDP (il predefinito è TCP)**
+- Pulsanti: **Prova e vedi l'immagine**, **Salva**
+
+**Prova e vedi l'immagine** usa ciò che è digitato, senza salvare: controllare l'immagine prima di fare clic su **Salva**.
+
 ### Altro DataHawk
 
 #### Modulo "Nuovo dispositivo" (Un altro DataHawk)
@@ -746,7 +779,7 @@ Aprire: **Variabili** › **Nuova variabile**.
 - **Valore iniziale** (facoltativo)
 - **Conserva l'ultimo valore e ripristinalo al riavvio (retain)** (casella, non selezionata per impostazione predefinita)
 - Con **Tipo** = JSON (libero): appare **Valore iniziale (JSON)** (vuoto = l'esempio del tipo (o nessun valore, nel JSON libero)); scompare **Valore iniziale**
-- Scegliendo un elemento in **Dispositivo**: appare **Tag / punto dati** (elenco: scegliere un elemento); **Scala (×)** (predefinito: `1`); **Offset (+)** (predefinito: `0`); scompare **Valore iniziale**
+- Scegliendo un elemento in **Dispositivo**: appare **Tag / punto dati** (opzioni: online · BOOL); **Scala (×)** (predefinito: `1`); **Offset (+)** (predefinito: `0`); scompare **Valore iniziale**
 - Pulsanti: **Salva**
 
 Per cambiare il valore a mano: **Scrivi**, nella riga della variabile, campo **Valore**.
@@ -792,9 +825,10 @@ Scorciatoie: Canc rimuove, Ctrl+D duplica, Ctrl+S salva. Copiare e incollare un 
 
 ### Come trovare ogni blocco nella tavolozza
 
-La tavolozza ha le schede Tags, Variabili, Database, Rete, APIs, File, Stampa, Email, Fornitori e Blocchi, e una ricerca. Gli elementi già registrati appaiono pronti all'uso: trascinare il tag, la variabile, la tabella o l'endpoint nell'area di disegno. Al rilascio, un menu chiede che cosa fare:
+La tavolozza ha le schede Tags, Variabili, Database, Rete, APIs, File, Stampa, Email, Visione, Fornitori e Blocchi, e una ricerca. Gli elementi già registrati appaiono pronti all'uso: trascinare il tag, la variabile, la tabella o l'endpoint nell'area di disegno. Al rilascio, un menu chiede che cosa fare:
 
 - Tag: **Leggi tag** o **Scrivi tag**. Variabile: **Leggi variabile** o **Scrivi variabile**.
+- Telecamera (scheda Visione): ogni telecamera registrata mostra già i blocchi **Acquisisci immagine**, **Ispeziona immagine** e **Analizza immagine**. Ogni modello di IA della libreria entra direttamente come **Analizza immagine**.
 - Client MQTT: **Pubblica messaggio** o **Leggi ultimo messaggio**.
 - Tabella del database locale: **Interroga**, **Inserisci riga** o **Esegui SQL (aggiorna, elimina)**. Tabella di un'origine dati: **Interroga (prima riga)** o **Inserisci riga**.
 - Altro DataHawk: leggere lo stato, avviare, fermare, alternare o impostare dall'ingresso.
@@ -965,7 +999,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.16**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.17**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1278,6 +1312,30 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
   - Scegliendo un elemento in **File di cartella condivisa**: appare **Percorso del file** (es.: `/reports/{date}/*.csv`)
   - Con un **Report (PDF)** scelto, appare anche un campo per ogni suo `{campo}`
 
+### Scheda "Visione" della tavolozza
+
+#### Acquisisci immagine
+- Ingressi: `trigger`
+- Uscite: `image`, `width`, `height`, `time`, `ok`, `error`
+- Cosa fa: Scatta una foto con la telecamera. Collega "image" ai blocchi di visione per analizzare la stessa foto in più blocchi. La foto resta in memoria per 10 minuti e non viene salvata.
+- Pannello:
+  - **Telecamera** (elenco: scegliere un elemento)
+
+#### Ispeziona immagine
+- Ingressi: `image`, `trigger`
+- Uscite: `found`, `count`, `colors`, `items`, `image`, `ok`, `error`
+- Cosa fa: Trova e misura oggetti su uno sfondo uniforme per colore, forma e dimensione, senza IA. "count" è il totale, "colors" il totale di ogni colore e "items" l'elenco con colore, posizione e diametro, entrambi in JSON. Non trovare nulla non è un errore: "found" è falso.
+- Pannello:
+  - **Telecamera** (elenco: scegliere un elemento)
+
+#### Analizza immagine
+- Ingressi: `image`, `trigger`
+- Uscite: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
+- Cosa fa: Analizza l'immagine con un modello di IA della libreria (Servizi › Visione). Un modello di rilevamento indica quanti oggetti di ogni classe ha trovato e dove; uno di classificazione indica la classe dell'intera immagine. "confidence" va da 0 a 1.
+- Pannello:
+  - **Telecamera** (elenco: scegliere un elemento)
+  - **Modello di IA** (elenco: scegliere un elemento)
+
 ### Scheda "Fornitori" della tavolozza
 
 #### Messaggio sul lettore
@@ -1492,6 +1550,26 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 - **Componi JSON** e **Leggi JSON**: campi per percorso, come `dati.temperatura` o `records[0].valore`. Appaiono nelle schede APIs e Blocchi della tavolozza.
 - **Chiama API**: usare un endpoint salvato in Servizi › API o una chiamata singola.
 - **Registra**: livelli informazione, avviso ed errore. È il modo migliore per vedere che cosa succede.
+
+### Blocchi di visione
+
+- Sono tre: **Acquisisci immagine** scatta la foto, **Ispeziona immagine** conta e misura senza IA, **Analizza immagine** usa un modello di IA. Vengono eseguiti a ogni attivazione, una foto alla volta: non c'è analisi continua del video né inseguimento di oggetti in movimento.
+- **Ispeziona immagine** e **Analizza immagine** scattano la propria foto quando l'ingresso `image` non è collegato. Per usare la stessa foto in due blocchi, collegare `image` di **Acquisisci immagine** a entrambi.
+- `image` è un riferimento valido solo dentro DataHawk per 10 minuti: non si può salvare in un file o nel database, inviare per email o mostrare nell'HMI.
+- Non trovare nulla non è un errore: `found` esce falso, `count` esce 0 e `ok` esce vero. Una telecamera spenta è un errore ed esce da `error`.
+- **Ispeziona immagine** richiede sfondo uniforme, contrasto e luce costante. I nomi dei colori in `colors` e `items` sono in inglese in tutte le lingue: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
+- `colors` è un JSON come `{"red":2,"green":0}`. Per usare il totale di un colore, collegare `colors` a **Leggi JSON** con il campo `red`.
+- `items` è un elenco JSON. Nell'ispezione, ogni elemento ha `color`, `x`, `y`, `diameter`, `width`, `height`, `roundness`, `hex` e, dopo la calibrazione, `diameterMm`. Nel rilevamento, ha `class`, `confidence`, `x`, `y`, `width` e `height`.
+- **Analizza immagine** con un modello di classificazione ha le uscite `found`, `class`, `confidence`, `scores`, `image`, `ok` ed `error`. `confidence` va da 0 a 1.
+
+#### Finestra "Regola con l'immagine"
+
+Aprire: selezionare il blocco **Ispeziona immagine** o **Analizza immagine** › **Regola con l'immagine**. Mostra il risultato sopra l'immagine durante la regolazione. **Nuova immagine** scatta un'altra foto, **Scegli una foto** usa un file e **Applica** porta le regolazioni nel blocco; poi salvare l'automazione.
+
+- Ispezionare: **Forma** (Cerchi o Qualsiasi forma), **Sfondo** (Scuro, oggetti chiari o Chiaro, oggetti scuri), **Separa dallo sfondo** (Automatico o Manuale, che mostra **Differenza minima**), **Rotondità minima (%)** (solo per i cerchi), **Minimo** e **Massimo** (diametro), **Solo questi colori**, **Area** e **Millimetri**.
+- Analizzare: **Certezza minima (%)** (predefinito 50), **Solo queste classi** (nei modelli di rilevamento con classi nominate) e **Area**.
+- Per analizzare solo una parte, trascinare sull'immagine. **Immagine intera** annulla.
+- Per misurare in millimetri: fare clic su un oggetto di dimensione nota, digitare il **Diametro reale (mm)** e fare clic su **Calibra**. Vale solo con la telecamera fissa e gli oggetti sempre alla stessa distanza.
 
 ### Operazioni del blocco Elabora testo
 
@@ -2199,6 +2277,24 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 - Con **Login** = Senza accesso: scompare **Nome utente**, **Password o password per le app**
 - Pulsanti: **Verifica**, **Salva**
 
+### Visione
+
+**Servizi** › **Visione** (Admin e owner). Contiene la libreria dei **Modelli di IA** e il **Componente video** delle telecamere RTSP e USB.
+
+- DataHawk non include alcun modello e non addestra: la persona addestra o ottiene il modello altrove e invia il file **ONNX**, fino a 1 GB. Formati accettati: YOLOX, RF-DETR, RT-DETR, YOLO e classificatori di immagini.
+- Dopo l'invio, controllare ciò che è stato riconosciuto e compilare **Nomi delle classi, uno per riga**, nello stesso ordine dell'addestramento.
+- L'icona **Prova con una foto** mostra ciò che il modello trova, prima di usarlo in un'automazione.
+- Licenza: i modelli di Ultralytics (YOLOv8, YOLO11 e altri) sono AGPL o commerciali. Consigliare alla persona di controllare la licenza prima dell'uso in azienda.
+- L'analisi gira sul processore, una alla volta. ARM a 32 bit non esegue modelli di IA, ma la telecamera e **Ispeziona immagine** funzionano. Su Windows, i modelli richiedono il Microsoft Visual C++ Redistributable (x64).
+- Il file del modello non va nel backup né nel `.dhproject`: dopo il ripristino o l'importazione, usare **Invia il file** nella riga del modello.
+
+#### Modulo "Nuovo modello"
+
+Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli il file ONNX**, dare un nome e fare clic su **Invia**.
+
+- **Nome del modello** (es.: `Pezzi della linea 1`)
+- Pulsanti: **Scegli il file ONNX**, **Invia**
+
 ## 13. Più DataHawk
 
 | Modalità | A che cosa serve |
@@ -2311,6 +2407,8 @@ Solo owner e senza ritorno: consigliare di esportare prima un backup e confermar
 | Client del server TCP | 8 predefiniti, fino a 256 |
 | Client del broker interno | 100 predefiniti, regolabile |
 | Righe di un'origine dati nell'HMI | 200 |
+| Immagine acquisita da una telecamera | 10 minuti in memoria |
+| File di un modello di IA | 1 GB |
 
 Non c'è un limite fisso di dispositivi né di tag; di solito limita prima il tempo di risposta del PLC. DataHawk non è tempo reale: non usarlo per il controllo rapido (sotto i 100 ms) né per anelli PID critici. Questi restano nel PLC.
 
@@ -2337,6 +2435,8 @@ Non c'è un limite fisso di dispositivi né di tag; di solito limita prima il te
 | Un pulsante non appare o dice "senza permesso" | Profilo dell'utente (sezione 3) |
 | Una tabella non appare nell'automazione | Mapparla in Origini dati, o crearla nel database locale, e ricaricare l'editor |
 | Non si trovano email o broker | Sono in Controller › Servizi |
+| La telecamera RTSP o USB non si collega | Il componente video è installato in Servizi › Visione? Poi: indirizzo, utente, password e, per USB, se un altro programma sta usando la telecamera |
+| L'ispezione conta male | Luce o riflessi che cambiano, sfondo poco uniforme, **Sfondo** sbagliato o dimensione minima e massima. Usare **Regola con l'immagine** |
 
 Per indagare: Registro del progetto, **Prova connessione**, menu **Log** e l'ultimo valore mostrato in ogni uscita dell'automazione.
 
@@ -2432,6 +2532,16 @@ Il calcolo con 5 kg e 20%: una balla vale da 4 a 6 kg, due da 8 a 12 kg. Da 3 ba
 ### 17.8 Accendere un'uscita per 2 secondi
 
 Più sicuro: fare l'impulso nel PLC. Dall'HMI: pulsante con **Impulso** di 2000 ms. Con un'automazione: Scrivi tag (valore fisso vero) → `ok` a Attendi (2000 ms) → `value` a ⏵ di Scrivi tag (valore fisso falso). Se il servizio si ferma a metà, l'uscita può restare accesa: per questo è meglio il PLC.
+
+### 17.9 Contare tappi rossi con una telecamera e avvisare il PLC
+
+1. Un owner installa il **Componente video** in Servizi › Visione (se la telecamera è RTSP o USB). Registrare la telecamera e usare **Prova e vedi l'immagine**.
+2. Trigger **In base a valori** sul tag del sensore che indica il pezzo fermo davanti alla telecamera, condizione **fronte di salita (0 → 1)**.
+3. Blocco **Ispeziona immagine**: scegliere la telecamera e, in **Regola con l'immagine**, la forma, lo sfondo, la dimensione e, in **Solo questi colori**, rosso. **Applica**.
+4. Blocchi **Confronta** (condizione diverso da, `b` = 6, la quantità giusta) e **Scrivi tag** sul tag `Scarta`.
+5. Collegamenti: `Trigger.firing → Ispeziona immagine.⏵`, `Ispeziona immagine.count → Confronta.a`, `Confronta.result → Scrivi tag.value`.
+
+Provare prima con un tag di prova: questa automazione scrive nel PLC. Se la telecamera non risponde, non viene scritto nulla; gestire la mancata risposta nel PLC.
 
 ## 18. Domande frequenti
 
