@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.17. Language of the screen names: English.
+DataHawk version described: 1.0.18. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -48,7 +48,7 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 | Block (node) | One step of the automation, with inputs on the left and outputs on the right |
 | Add-on | Package that adds a driver (rockwell, siemens, modbus, opcua) or the Microsoft Access database |
 | Panel (in the HMI) | A device that shows the HMI without asking for user and password |
-| Edge, Controller, Analytics | Modes of an installation, in section 13 |
+| Edge, Controller, Analytics, Trainer | Modes of an installation, in section 13 |
 
 ### Which path to use
 
@@ -68,6 +68,7 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 | To share a value between automations | Local variable |
 | To count, measure or check parts from an image | A camera in Devices and the blocks of the Vision tab (section 8) |
 | To keep a value that survives a restart | Local variable with retain |
+| To train an AI model with your own photos | **Trainer** instance, in section 13 |
 
 ### How to read the forms in this file
 
@@ -105,6 +106,7 @@ curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/
 | Admin | Everything except what is only for the owner |
 | Viewer | Only sees; does not change or write |
 | Data Analyst | Only enters the Analytics instance |
+| AI Trainer | Only enters the Trainer instance: marks photos, trains and publishes models |
 
 Only an **owner** can:
 
@@ -114,7 +116,8 @@ Only an **owner** can:
 - export a backup, configure the automatic backup, restore and reset to factory defaults;
 - install and remove add-ons, update DataHawk, change the operation mode and remove the installation;
 - pair and manage Edges;
-- configure what is in Controller › Services (Email, MQTT broker, history database, backup of the Edges, time synchronization).
+- configure what is in Controller › Services (Email, MQTT broker, history database, backup of the Edges, time synchronization);
+- link an Edge to a Trainer, choose the cameras that send photos, send AI models to the Edges and turn on the topology map.
 
 If the person does not see a button, the first suspect is their profile.
 
@@ -146,7 +149,7 @@ The side bar shows icons; the name appears on hover.
 | Local database | Internal SQLite database: tables, data and SQL console |
 | Variables | Local variables and custom types (JSON) |
 | Services | Tabs **APIs**, **Shared folders**, **Printing** and **Vision** (cameras and AI models, Admin and owner only) |
-| Controller | **Services** (Email, MQTT broker and others) and, depending on the mode, **Edges** or **Link** |
+| Controller | **Services** (Email, MQTT broker and others) and, depending on the mode, **Edges** or **Link**. On a Gateway Controller there are also **Models** (AI models) and **Topology** (network map) |
 | Users | Registration of users |
 | Logs | System log, with filters and download |
 | Settings | Tabs **General**, **Network** and **Add-ons**. Updates, Operating mode and Backup and restore are panels of the **General** tab |
@@ -718,7 +721,7 @@ Open: tab **Users** of the broker › button **User**.
 
 ### Cameras
 
-A camera gives images to the vision blocks of the automations. DataHawk does not record video or photos: each captured image stays in memory for up to 10 minutes. The camera does not appear on the HMI screens either.
+A camera gives images to the vision blocks of the automations. DataHawk does not record video: each captured image stays in memory for up to 10 minutes. A photo is only kept if an owner turns on sending it to a Trainer (section 13). The camera does not appear on the HMI screens either.
 
 - **IP camera**: RTSP video. The address changes with the manufacturer and is in the camera manual; the format is `rtsp://<ip>:554/<path>`. Type the user and password in their own fields, not in the address.
 - **USB**: connected to the computer where DataHawk runs, not to the computer with the browser. On Linux, the service user must be in the `video` group.
@@ -736,7 +739,7 @@ Open: **Devices** › **New device** › **Camera** › **IP or USB camera** ›
 - **Address** (e.g. `rtsp://192.168.0.64:554/stream1`)
 - **Username**
 - **Password** (password)
-- **Images per second** (default: `5`)
+- **Images per second** (default: `15`)
 - **Wait up to (ms)** (default: `10000`)
 - **Receive the video by UDP (the default is TCP)** (checkbox, unchecked by default)
 - **Camera active** (checkbox, checked by default)
@@ -828,7 +831,7 @@ Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves. Copying and pasting a b
 The palette has the tabs Tags, Variables, Databases, Network, APIs, Files, Printing, Email, Vision, Vendors and Blocks, and a search. Items already registered appear ready to use: drag the tag, variable, table or endpoint to the drawing area. When it is dropped, a menu asks what to do:
 
 - Tag: **Read tag** or **Write tag**. Variable: **Read variable** or **Write variable**.
-- Camera (Vision tab): each registered camera already shows the blocks **Capture image**, **Inspect image** and **Analyze image**. Each AI model in the library goes in directly as **Analyze image**.
+- Camera (Vision tab): each registered camera already shows the blocks **Capture image**, **Prepare image**, **Inspect image** and **Analyze image**. Each AI model in the library goes in directly as **Analyze image**.
 - MQTT client: **Publish message** or **Read last message**.
 - Table of the local database: **Query**, **Insert row** or **Run SQL (update, delete)**. Table of a data source: **Query (first row)** or **Insert row**.
 - Another DataHawk: read the state, start, stop, toggle or set by the input.
@@ -999,7 +1002,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.17**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.18**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1321,10 +1324,18 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - Panel:
   - **Camera** (list: choose an item)
 
+#### Prepare image
+- Inputs: `image`, `trigger`
+- Outputs: `image`, `width`, `height`, `ok`, `error`
+- What it does: Treats the photo before it is inspected, without AI: evens out the light, removes a color such as the black background, takes out noise, crops and more, in the order you choose. Connect the output "image" to the next vision block. The original photo does not change.
+- Panel:
+  - **Camera** (list: choose an item)
+
 #### Inspect image
 - Inputs: `image`, `trigger`
-- Outputs: `found`, `count`, `colors`, `items`, `image`, `ok`, `error`
-- What it does: Finds and measures objects on a plain background by color, shape and size, without AI. "count" is the total, "colors" the total of each color and "items" the list with color, position and diameter, both in JSON. Finding nothing is not an error: "found" is false.
+- Outputs: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
+- What it does: Inspects the image without AI. Choose the type in the block: count and measure objects, color or light in an area, barcode or QR Code, compare with a good part, position and angle, distance or liquid level. The outputs change with the type; "passed" says if it met the rules. Finding nothing is not an error. For more than one inspection of the same picture, connect the "image" of Capture image to several blocks.
+- The outputs are those of the type **Count and measure objects**; they change with the chosen type: see "Vision blocks".
 - Panel:
   - **Camera** (list: choose an item)
 
@@ -1335,6 +1346,16 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - Panel:
   - **Camera** (list: choose an item)
   - **AI model** (list: choose an item)
+
+#### Keep photo for training
+- Inputs: `image`, `confidence`, `trigger`
+- Outputs: `saved`, `reason`, `image`, `ok`, `error`
+- What it does: Sends a copy of the image to the Trainer linked to this Edge. The automation does not wait: the copy goes through a separate queue. "saved" says if the photo was taken; "reason" says why not: "certain" (the model was sure), "interval", "moved" (cropped or rotated by Prepare image, on a camera with a limited area), "cameraOff" (collection off for the camera) or "noTrainer". Works on Edges.
+- The input `confidence` only exists with **Only when the model was unsure**.
+- Panel:
+  - **Which photos** (options: Every photo | Only when the model was unsure; default: Every photo)
+  - **At most one photo every (s)** (default: `60`)
+  - With **Which photos** = Only when the model was unsure: shows **Certainty below (%)** (default: `70`); **Also when the model found nothing** (checkbox, unchecked by default)
 
 ### Palette tab "Vendors"
 
@@ -1553,23 +1574,63 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 
 ### Vision blocks
 
-- There are three: **Capture image** takes the photo, **Inspect image** counts and measures without AI, **Analyze image** uses an AI model. They run per trigger, one photo at a time: there is no continuous video analysis and no tracking of moving objects.
-- **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
+- There are five: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI; **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. They run per trigger, one photo at a time: an automation has no continuous video analysis and no tracking of moving objects.
+- **Prepare image**, **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
 - `image` is a reference that is only valid inside DataHawk for 10 minutes: it cannot be saved to a file or database, sent by email or shown on the HMI.
 - Finding nothing is not an error: `found` is false, `count` is 0 and `ok` is true. A camera that is off is an error and comes out in `error`.
-- **Inspect image** needs a plain background, contrast and constant light. The color names in `colors` and `items` are in English in every language: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
+- Every inspection needs constant light and a fixed camera; what else it needs depends on the type (table below). The color names in `colors` and `items` are in English in every language: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
 - `colors` is a JSON such as `{"red":2,"green":0}`. To use the total of one color, wire `colors` to **Read JSON** with the field `red`.
-- `items` is a JSON list. In the inspection, each item has `color`, `x`, `y`, `diameter`, `width`, `height`, `roundness`, `hex` and, once calibrated, `diameterMm`. In detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
+- `items` is a JSON list. In **Count and measure objects**, each item has `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` or `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `hex` and, once calibrated, `diameterMm`. In AI detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
 - **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
+- **Keep photo for training**: only works on an Edge linked to a Trainer, with the camera turned on in Services › Vision › **Photos for training**. The automation does not wait for the sending. With **Only when the model was unsure**, the input `confidence` appears: wire to it the output `confidence` or `items` of **Analyze image**. `saved` tells whether the photo entered the queue and `reason` why not: `certain` (the model was sure), `interval` (still within the interval), `cameraOff` (camera turned off for training), `noTrainer` (no Trainer) or `moved` (photo cropped or rotated in **Prepare image** when only part of the camera image may be sent). Not saving is not an error.
+
+#### Types of the block **Inspect image**
+
+A new block starts without a type: click **Choose what to inspect**. The type defines the outputs. All of them also have `image`, `ok` and `error`. `passed` tells whether the rules were met; failing them is not an error.
+
+| Type | Outputs | Needs |
+|---|---|---|
+| **Count and measure objects** | `passed`, `found`, `count`, `colors`, `shapes`, `items` | Plain background, contrast and constant light. Of touching parts, only circles are separated |
+| **Color or light in an area** | `passed`, `found`, `coverage`, `color`, `hex`, `brightness` | The part always stops in the same place |
+| **Barcode or QR Code** | `passed`, `found`, `text`, `format`, `count`, `codes` | A sharp code: the thinnest bar with 2 pixels or more. The input `expected` compares with a value from the automation |
+| **Compare with a good part** | `passed`, `difference`, `count`, `items` | The part stops in the same position: small shifts and light are compensated; rotation is not |
+| **Position and angle of the part** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Outline over a plain background |
+| **Measure a distance** | `passed`, `found`, `value`, `edges`, `distances` | Line at a right angle to the edges |
+| **Liquid level** | `passed`, `found`, `level` | Empty or full to the top comes out as not found |
+
+A block created up to 1.0.17 keeps counting objects, with the old outputs (`found`, `count`, `colors`, `items`). It does not read printed text (OCR). To do two inspections on the same photo, use two blocks.
+
+In JSON: `shapes` is the total of each shape, `codes` has `text`, `format` (such as `EAN_13` or `QR_CODE`), `x` and `y` of each code, `items` of **Compare with a good part** has `x`, `y`, `width` and `height` of each difference and `distances` the distance from one edge to the next. `angle` is in degrees, positive clockwise.
 
 #### Window "Adjust with the image"
 
-Open: select the block **Inspect image** or **Analyze image** › **Adjust with the image**. It shows the result over the image while you adjust. **New image** takes another photo, **Choose a photo** uses a file and **Apply** takes the settings to the block; then save the automation.
+Open: select the block **Prepare image**, **Inspect image** or **Analyze image** › **Adjust with the image**. It shows the result over the image while you adjust. **New image** takes another photo, **Choose a photo** uses a file and **Apply** takes the settings to the block; then save the automation. **Live** takes and analyzes photos nonstop or at an interval, and counts passed and failed ones, only while the window is open.
 
-- Inspect: **Shape** (Circles or Any shape), **Background** (Dark, light objects or Light, dark objects), **Separate from the background** (Automatic or Manual, which shows **Minimum difference**), **Minimum roundness (%)** (circles only), **Smallest** and **Largest** (diameter), **Only these colors**, **Area** and **Millimeters**.
+- Count and measure objects: **Shape**, **Colors**, **Diameter**, **Background**, **Quantity**, **Holes in each part**, **Millimeters**.
+- Color or light in an area: **A color**, **A light on**, **Color variation accepted**, **How bright (minimum)**, **It is there**, **It is not there**, **Fills at least this much of the area**.
+- Barcode or QR Code: **What to read**, **The code**, **Is equal to**, **Starts with**, **Contains**. Types: **Barcode**, **QR Code**, **Data Matrix** and **PDF417, Aztec**; with nothing selected, it reads all of them. With **The code** empty, any code passes. The value of the input `expected` replaces the typed one; if it is wired and arrives empty, the inspection fails.
+- Compare with a good part: **Use this image as the good part**, **Sensitivity**, **Ignore smaller than**, **Difference up to**.
+- Position and angle of the part: **Use this image as the right position**, **Background**, **Turned up to**, **Out of place up to**.
+- Measure a distance: **Distance**, **From the first to the last edge**, **Largest dark stretch**, **Largest light stretch**, **Minimum**, **Maximum**.
+- Liquid level: **Liquid**, **Minimum**, **Maximum**, **Value at the bottom**, **Value at the top**.
+- Tolerance, sensitivity and limits start at values that work for a test; adjust them with good and bad parts.
 - Analyze: **Minimum confidence (%)** (default 50), **Only these classes** (in detection models with named classes) and **Area**.
 - To analyze only one part, drag over the image. **Whole image** undoes it.
-- To measure in millimeters: click an object of known size, type the **Real diameter (mm)** and click **Calibrate**. It is only valid with a fixed camera and the objects always at the same distance.
+- Prepare: **Add adjustment** adds an adjustment; they are done from top to bottom, up to 20, and the original photo does not change. Adjustments:
+  - **Even out the light**: Takes out shadows and one side brighter than the other.
+  - **Brightness and contrast**: For photos that are dark, washed out or too bright.
+  - **Remove or keep a color**: Takes out the black background, for example, or leaves only the red parts.
+  - **Shades of gray**: Takes the color out. One color channel can highlight a print or a stain.
+  - **Only black and white**: Separates light from dark, with nothing in between.
+  - **Remove noise**: Smooths the grain of photos taken in little light, keeping the edges.
+  - **Sharpen**: Strengthens the edges. It does not fix a photo out of focus.
+  - **Clean specks and gaps**: Takes out small light dots or closes small dark gaps.
+  - **Invert**: Light becomes dark and dark becomes light, like a negative.
+  - **Crop**: Keeps only one part of the photo.
+  - **Rotate**: For a camera installed sideways or upside down.
+- Fields of the adjustments: **Even out the light** has **Strength** and **Size of the shadows**. **Remove or keep a color** has **Remove it** or **Keep only it**, **Pick on the image**, **Accepted color variation** and **Fill with**: with white, choose the light background in **Inspect image**; with black, the dark one. **Only black and white** has **Automatic** or **Manual** (with **Turns white above**) and **Swap black and white**. **Crop** uses **Draw on the image**. Each adjustment has **Turn off**, **Move up**, **Move down** and **Remove**; **Before** and **After** compare the result.
+- After cropping or rotating, redo the positions, areas and calibration of the following blocks. Wire the output `image` of **Prepare image** to the input `image` of the next block.
+- To measure in millimeters: in **Count and measure objects**, click an object of known size, type the real measure and click **Calibrate**; in **Measure a distance**, use **Real distance (mm)**. It is only valid with a fixed camera and the objects always at the same distance.
 
 ### Operations of the Handle text block
 
@@ -2281,12 +2342,14 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 **Services** › **Vision** (Admin and owner). It has the library of **AI models** and the **Video component** of the RTSP and USB cameras.
 
-- DataHawk does not include any model and does not train: the person trains or obtains the model elsewhere and sends the **ONNX** file, up to 1 GB. Accepted formats: YOLOX, RF-DETR, RT-DETR, YOLO and image classifiers.
+- The blocks analyze with **ONNX** files, up to 1 GB. DataHawk does not include any ready-to-use model: train one on a **Trainer** instance (section 13) or send one made elsewhere. Accepted formats: YOLOX, RF-DETR, RT-DETR, RTMDet, YOLO and image classifiers.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
 - License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
 - The analysis runs on the processor, one at a time. 32-bit ARM does not run AI models, but the camera and **Inspect image** work. On Windows, the models need the Microsoft Visual C++ Redistributable (x64).
 - The model file is not included in the backup or in the `.dhproject`: after restoring or importing, use **Send the file** in the row of the model.
+- On a paired Edge, the models come from the Controller: there is no **New model** on the Edge. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
+- **Photos for training** (on an Edge linked to a Trainer; only an owner configures it): on the camera row, **Configure**: **Send photos of this camera to the Trainer**, **Project**, **Automatic photos** (**Only from automations** or from every 10 seconds to every hour) and **Part of the image that is sent**. Without this no photo leaves. **Queue and speed**: **Space for the queue (MB)** and **Maximum speed (KB/s)**. With the Trainer offline the photos wait in the queue; when it is full, the oldest are discarded.
 
 #### Form "New model"
 
@@ -2303,12 +2366,55 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 | Gateway Controller | Manages Edges: centralized users, updates, backup, email, broker and history database |
 | Edge Device | Sits on the line or machine, paired with a Controller. It works even if the Controller goes down |
 | Analytics | Page to analyze the history database. It does not collect or automate |
+| Trainer | Page to gather photos, mark them, train and publish AI models. It only works paired with a Controller |
 
 - The mode is in Settings › General › panel **Operating mode** › **Change**. A Controller only changes mode by restoring the factory defaults.
 - Pairing: on the Edge, enter the address of the Controller and the **Pairing code**; on the Controller, in **Edges**, an owner approves it after checking the code.
 - Ports between them: 5443/TCP, and 5444/UDP for the discovery. Discovery only works on the same local network.
 - **Failover**: register the other DataHawk in Devices › DataHawk. Each of its projects becomes a point that turns false when it stops or when the connection drops. Use a trigger with **falling edge (1 → 0)** and the **Control DataHawk** block. So as not to react to an update, check that the point **Updating** is false.
 - The other DataHawk shows its projects, triggers and state, not its tags. To share values between DataHawks, use MQTT or TCP.
+
+### AI models on the Controller
+
+**Controller** › **Models** (Admin and owner). It keeps each model with all its versions.
+
+- **New version** sends a new file of the same type (**Choose the ONNX file**, **What changed**, **Send**). It takes effect on the Controller; the Edges stay with the version they have.
+- **Send to Edges** (owner only) chooses the version of each Edge. The automations start using it without editing. An Edge that is off receives it when it comes back.
+- In that window, choose the version on the row of each Edge (or **Do not use**, or **All on v3**) and click **Apply**. It warns when the version lacks a class that an automation on the Edge looks for. States: **Installed**, **Waiting for the Edge**, **Downloading**, **Not installed** (use **Send again**), **Went back on the Edge** and **Being removed**.
+- Clicking the model opens its versions: **Use this version on the Controller**, **Delete version** and **Name and classes**.
+- You can go back to the previous version here or on the Edge itself, in Services › Vision.
+
+### Network topology
+
+**Controller** › **Topology** (Admin sees it; only an owner turns it on). Map of what each paired instance uses: PLCs, databases, folders, printers, APIs and cameras. What several of them use appears only once, linked to all.
+
+- It comes turned off: an owner clicks **Turn on**. **Settings** changes the interval, from 30 seconds to 1 hour.
+- Clicking an element shows its address, state and who uses it. **With failure** filters the problems.
+- Fields of **Settings**: **Keep the network map up to date** and **Ask the instances** (default: every minute). At the top of the map: **Find on the map**, **Ask now** and **Show the whole map**. Users and passwords are not sent.
+- Printers, folders and APIs appear as **Connects when used**: that is not a fault. Instances with an old version have to be updated to show their connections.
+
+### Trainer instance
+
+It trains models with the person's own photos. It does not collect tags or run automations.
+
+1. Install DataHawk on a 64-bit Windows or Linux computer, Intel or AMD (ARM does not train), choose the **Trainer** mode and pair it with the Controller. Update the Controller first.
+2. On the Trainer, **Prerequisites** › **Download and install**: 2.5 to 3.5 GB with an NVIDIA card (driver 580 or newer). Without a card the training works, but takes much longer.
+3. **New project**: choose **Find objects** (marks where each one is) or **Classify the photo** (one answer for the whole image, such as good or scratched). The type does not change later. Fill in **Project name** and the **Classes**; **Add class** adds one more.
+4. Gather photos: **Add photos**, or the cameras of the Edges. For that, an owner links the Edge to the Trainer in Controller › Services › **Trainer** and then turns on each camera on the Edge, in Services › Vision.
+5. Mark the photos. The minimum is 10 marked photos, with all the classes; to classify, 2 classes with 5 photos each. That is only enough for a test: a reliable model needs many more photos, varied and from the real place.
+   To find objects, choose the class, draw a rectangle around each one and click **Done, next**. Photo without objects: **Nothing here, next**, otherwise it does not count. To classify, just choose the class. With a model already in the project, **Suggest marks** or **Suggest the class** saves work; check before finishing.
+6. Tab **Models** › **Train** › **Start training**. The browser can be closed. **Test with photos** compares up to 3 models with photos that did not enter the training.
+7. **Publish on the Controller**. Nothing changes on the Edges until an owner sends the version in Controller › Models.
+
+- Unmarked photos are deleted after 30 days (adjustable per project). The photos are not included in the configuration backup: copy the folder separately.
+- If DataHawk restarts midway, the training is lost and has to start again.
+- **Train** window: **Start from** (a ready-made model or one from the project) and **Passes over the photos** (**Short** 20, **Normal** 50, **Long** 100). It ends earlier if it stops improving. **Stop the training** keeps the best result so far.
+- **Publish on the Controller** window: **Publish as** (**New model** or a new version of an existing one), **Name on the Controller**, **Note** and **Publish**.
+- **Bring a model** copies a model **From a file** or **From the Controller**. Training only continues from a `.pth`; an `.onnx` is good for testing, suggesting and publishing.
+- **Export** downloads the marked photos, in COCO or in one folder per class.
+- Owner, Admin and AI Trainer mark, train and publish. Viewer only sees the numbers. Deleting a project, changing how long photos are kept and changing the folder is for the owner only.
+- The photos go straight from the Edge to the Trainer through port 5443/TCP of the Trainer.
+- A photo of a person is personal data: limit the camera area or use **Cover an area**.
 
 ## 14. Backup, update and diagnosis
 
@@ -2365,7 +2471,7 @@ Open: same panel › **Configure**.
 
 Open: panel **Operating mode** › **Change**.
 
-- Choose: **Gateway Standalone** (default): Works on its own, as always: no management channel open; **Gateway Controller**: Manages Edge Devices: centralized users, versions, updates, diagnostics and maintenance; **Edge Device**: Can be linked to a Gateway Controller and is then managed by it; **Analytics**: Registers machines and metrics and shows the collected data. Opens its own page and only works linked to a Gateway Controller
+- Choose: **Gateway Standalone** (default): Works on its own, as always: no management channel open; **Gateway Controller**: Manages Edge Devices: centralized users, versions, updates, diagnostics and maintenance; **Edge Device**: Can be linked to a Gateway Controller and is then managed by it; **Analytics**: Registers machines and metrics and shows the collected data. Opens its own page and only works linked to a Gateway Controller; **Trainer**: Gathers photos and prepares AI models. Opens its own page and only works linked to a Gateway Controller
 - **Your password** (required; password)
 - Buttons: **Change mode**
 
@@ -2409,6 +2515,7 @@ Owner only and with no way back: advise exporting a backup first and confirm tha
 | Rows of a data source in the HMI | 200 |
 | Image captured by a camera | 10 minutes in memory |
 | AI model file | 1 GB |
+| Adjustments in the Prepare image block | 20 |
 
 There is no fixed limit of devices or tags; the response time of the PLC usually limits first. DataHawk is not real time: do not use it for fast control (below 100 ms) or for critical PID loops. Those belong in the PLC.
 
@@ -2437,6 +2544,9 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | Cannot find email or broker | They are in Controller › Services |
 | RTSP or USB camera does not connect | Is the video component installed in Services › Vision? Then: address, user, password and, for USB, whether another program is using the camera |
 | The inspection counts wrong | Changing light or reflections, background that is not plain, wrong **Background**, or minimum and maximum size. Use **Adjust with the image** |
+| The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep a color** |
+| The bar code is not read | Focus, light and size: the thinnest bar needs 2 pixels in the image. Move the camera closer or raise the resolution |
+| The Edge does not send photos to the Trainer | Is the Edge linked to the Trainer in Controller › Services › Trainer? Is the camera turned on in **Photos for training**? Is port 5443 of the Trainer open? Check `reason` of the block |
 
 To investigate: the Record of the project, **Test connection**, the **Logs** menu and the last value shown at each output of the automation.
 
@@ -2537,11 +2647,19 @@ Safer: make the pulse in the PLC. From the HMI: a button with **Pulse** of 2000 
 
 1. An owner installs the **Video component** in Services › Vision (if the camera is RTSP or USB). Register the camera and use **Test and see the image**.
 2. Trigger **Based on values** on the tag of the sensor that shows the part is still in front of the camera, condition **rising edge (0 → 1)**.
-3. Block **Inspect image**: choose the camera and, in **Adjust with the image**, the shape, the background, the size and, in **Only these colors**, red. **Apply**.
+3. Block **Inspect image**: choose the camera and, in **Adjust with the image**, **Count and measure objects**, the shape, the background, the diameter and, in **Colors**, red. **Apply**.
 4. Blocks **Compare** (condition not equal, `b` = 6, the right quantity) and **Write tag** on the tag `Reject`.
 5. Connections: `Trigger.firing → Inspect image.⏵`, `Inspect image.count → Compare.a`, `Compare.result → Write tag.value`.
 
 Test with a test tag first: this automation writes to the PLC. If the camera fails, nothing is written; handle the missing answer in the PLC.
+
+### 17.10 Check that the label code matches the batch
+
+1. Same trigger as in recipe 17.9.
+2. Blocks **Read tag** (text tag with the expected code), **Inspect image** (the camera and, in **Adjust with the image**, **Barcode or QR Code** with **Is equal to**), **Logic** (operation NOT) and **Write tag** on the tag `Reject`.
+3. Connections: `Trigger.firing → Read tag.⏵`, `Read tag.value → Inspect image.expected`, `Inspect image.passed → Logic.a`, `Logic.result → Write tag.value`.
+
+A label without a readable code also fails. Test with a test tag first.
 
 ## 18. Frequently asked questions
 

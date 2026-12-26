@@ -1,6 +1,6 @@
 # Contexto del DataHawk para asistentes de IA
 
-Versión del DataHawk descrita: 1.0.17. Idioma de los nombres de pantalla: español.
+Versión del DataHawk descrita: 1.0.18. Idioma de los nombres de pantalla: español.
 
 Este archivo fue escrito para una IA (ChatGPT, Claude, Gemini, Copilot u otra). La persona que lo adjuntó quiere ayuda para instalar, configurar, crear automatizaciones o diseñar pantallas en el DataHawk.
 
@@ -48,7 +48,7 @@ El DataHawk es un gateway industrial (IIoT). Funciona como servicio en Windows o
 | Bloque (nodo) | Un paso de la automatización, con entradas a la izquierda y salidas a la derecha |
 | Complemento | Paquete que agrega un driver (rockwell, siemens, modbus, opcua) o la base Microsoft Access |
 | Panel (en la HMI) | Un equipo que muestra la HMI sin pedir usuario ni contraseña |
-| Edge, Controller, Analytics | Modos de una instalación, en la sección 13 |
+| Edge, Controller, Analytics, Trainer | Modos de una instalación, en la sección 13 |
 
 ### Qué camino usar
 
@@ -68,6 +68,7 @@ El DataHawk es un gateway industrial (IIoT). Funciona como servicio en Windows o
 | Compartir un valor entre automatizaciones | Variable local |
 | Contar, medir o comprobar piezas por la imagen | Una cámara en Dispositivos y los bloques de la pestaña Visión (sección 8) |
 | Guardar un valor que resiste al reinicio | Variable local con retain |
+| Entrenar un modelo de IA con fotos propias | Instancia **Trainer**, en la sección 13 |
 
 ### Cómo leer los formularios de este archivo
 
@@ -105,6 +106,7 @@ curl -fsSL https://github.com/lukasfernandodefreitas/DataHawk-releases/releases/
 | Admin | Todo, excepto lo que es solo del owner |
 | Viewer | Solo ve; no modifica ni escribe |
 | Data Analyst | Solo entra en la instancia Analytics |
+| AI Trainer | Solo entra en la instancia Trainer: marca fotos, entrena y publica modelos |
 
 Solo un **owner** puede:
 
@@ -114,7 +116,8 @@ Solo un **owner** puede:
 - exportar una copia de seguridad, configurar la copia automática, restaurar y volver a los valores de fábrica;
 - instalar y quitar complementos, actualizar el DataHawk, cambiar el modo de operación y quitar la instalación;
 - vincular y administrar Edges;
-- configurar lo que está en Controller › Servicios (correo, broker MQTT, base de historial, copia de seguridad de los Edges, sincronización de hora).
+- configurar lo que está en Controller › Servicios (correo, broker MQTT, base de historial, copia de seguridad de los Edges, sincronización de hora);
+- conectar un Edge a un Trainer, elegir las cámaras que mandan fotos, enviar modelos de IA a los Edges y activar el mapa de la topología.
 
 Si la persona no ve un botón, el primer sospechoso es su perfil.
 
@@ -146,7 +149,7 @@ La barra lateral muestra iconos; el nombre aparece al pasar el ratón.
 | Base de datos local | Base SQLite interna: tablas, datos y consola SQL |
 | Variables | Variables locales y tipos personalizados (JSON) |
 | Servicios | Pestañas **API**, **Carpetas compartidas**, **Impresión** y **Visión** (cámaras y modelos de IA, solo Admin y owner) |
-| Controller | **Servicios** (correo, broker MQTT y otros) y, según el modo, **Edges** o **Vínculo** |
+| Controller | **Servicios** (correo, broker MQTT y otros) y, según el modo, **Edges** o **Vínculo**. En un Gateway Controller también están **Modelos** (modelos de IA) y **Topología** (mapa de la red) |
 | Usuarios | Registro de usuarios |
 | Registros | Registro del sistema, con filtros y descarga |
 | Configuración | Pestañas **General**, **Red** y **Complementos**. Actualizaciones, Modo de operación y Copia de seguridad y restauración son paneles de la pestaña **General** |
@@ -718,7 +721,7 @@ Abrir: pestaña **Usuarios** del broker › botón **Usuario**.
 
 ### Cámaras
 
-Una cámara entrega imágenes a los bloques de visión de las automatizaciones. El DataHawk no graba video ni fotos: cada imagen capturada queda en la memoria hasta 10 minutos. La cámara tampoco aparece en las pantallas de la HMI.
+Una cámara entrega imágenes a los bloques de visión de las automatizaciones. El DataHawk no graba video: cada imagen capturada queda en la memoria hasta 10 minutos. Una foto solo se guarda si un owner activa su envío a un Trainer (sección 13). La cámara tampoco aparece en las pantallas de la HMI.
 
 - **Cámara IP**: video RTSP. La dirección cambia según el fabricante y está en el manual de la cámara; el formato es `rtsp://<ip>:554/<ruta>`. Escriba usuario y contraseña en sus propios campos, no en la dirección.
 - **USB**: conectada al equipo donde se ejecuta el DataHawk, no al equipo del navegador. En Linux, el usuario del servicio debe estar en el grupo `video`.
@@ -736,7 +739,7 @@ Abrir: **Dispositivos** › **Nuevo dispositivo** › **Cámara** › **Cámara 
 - **Dirección** (ej.: `rtsp://192.168.0.64:554/stream1`)
 - **Usuario**
 - **Contraseña** (contraseña)
-- **Imágenes por segundo** (predeterminado: `5`)
+- **Imágenes por segundo** (predeterminado: `15`)
 - **Esperar hasta (ms)** (predeterminado: `10000`)
 - **Recibir el video por UDP (lo predeterminado es TCP)** (casilla, viene desmarcada)
 - **Cámara activa** (casilla, viene marcada)
@@ -828,7 +831,7 @@ Atajos: Supr quita, Ctrl+D duplica, Ctrl+S guarda. Copiar y pegar un bloque (bot
 La paleta tiene las pestañas Tags, Variables, Bases de datos, Red, APIs, Archivos, Impresión, Correo, Visión, Fabricantes y Bloques, y una búsqueda. Los elementos ya registrados aparecen listos para usar: arrastre el tag, la variable, la tabla o el endpoint al área de dibujo. Al soltar, un menú pregunta qué hacer:
 
 - Tag: **Leer tag** o **Escribir tag**. Variable: **Leer variable** o **Escribir variable**.
-- Cámara (pestaña Visión): cada cámara registrada ya muestra los bloques **Capturar imagen**, **Inspeccionar imagen** y **Analizar imagen**. Cada modelo de IA de la biblioteca entra directamente como **Analizar imagen**.
+- Cámara (pestaña Visión): cada cámara registrada ya muestra los bloques **Capturar imagen**, **Preparar imagen**, **Inspeccionar imagen** y **Analizar imagen**. Cada modelo de IA de la biblioteca entra directamente como **Analizar imagen**.
 - Cliente MQTT: **Publicar mensaje** o **Leer último mensaje**.
 - Tabla de la base de datos local: **Consultar**, **Insertar fila** o **Ejecutar SQL (actualizar, eliminar)**. Tabla de una fuente de datos: **Consultar (primera fila)** o **Insertar fila**.
 - Otro DataHawk: leer el estado, iniciar, detener, alternar o definir por la entrada.
@@ -999,7 +1002,7 @@ Condiciones del disparador "Basado en valores" y del bloque Comparar (en Compara
 
 - El bloque queda marcado con error, lo que depende de sus salidas no se ejecuta, el disparador cuenta un error más y el mensaje va al registro del proyecto. Las ramas independientes continúan.
 - La salida `error` lleva el mensaje en las fallas que el bloque trata: lectura de tag o variable sin valor bueno, estado HTTP distinto de 2xx, SOAP Fault, impresión, correo, procedure, campo JSON inexistente, Leer MQTT sin mensaje y bloques C#.
-- **Limitación de la versión 1.0.17**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
+- **Limitación de la versión 1.0.18**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
 - Para reaccionar con seguridad a una falla de esos bloques, marque antes y confirme después: escriba `true` en una variable `Falla_Escritura`; conecte su `ok` a ⏵ del bloque que puede fallar; conecte el `ok` de ese bloque a ⏵ de otro Escribir variable que escribe `false`. Si la variable queda en `true`, falló. En un disparador "Basado en valores" sobre ella, use **Mantener durante (ms)** con un tiempo mayor que el de la operación.
 
 ### Fórmula
@@ -1321,10 +1324,18 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 - Panel:
   - **Cámara** (lista: elija un elemento)
 
+#### Preparar imagen
+- Entradas: `image`, `trigger`
+- Salidas: `image`, `width`, `height`, `ok`, `error`
+- Qué hace: Trata la foto antes de la inspección, sin IA: uniforma la luz, quita un color (como el fondo negro), quita ruido, recorta y más, en el orden que elija. Conecte la salida "image" al siguiente bloque de visión. La foto original no cambia.
+- Panel:
+  - **Cámara** (lista: elija un elemento)
+
 #### Inspeccionar imagen
 - Entradas: `image`, `trigger`
-- Salidas: `found`, `count`, `colors`, `items`, `image`, `ok`, `error`
-- Qué hace: Encuentra y mide objetos sobre un fondo liso por color, forma y tamaño, sin IA. "count" es el total, "colors" el total de cada color e "items" la lista con color, posición y diámetro, ambos en JSON. No encontrar nada no es un error: "found" sale falso.
+- Salidas: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
+- Qué hace: Inspecciona la imagen sin IA. Elija el tipo en el bloque: contar y medir objetos, color o luz en un área, código de barras o QR, comparar con una pieza buena, posición y giro, distancia o nivel de líquido. Las salidas cambian con el tipo; "passed" indica si cumplió las reglas. No encontrar nada no es un error. Para más de una inspección de la misma foto, conecte el "image" de Capturar imagen a varios bloques.
+- Las salidas son las del tipo **Contar y medir objetos**; cambian con el tipo elegido: ver "Bloques de visión".
 - Panel:
   - **Cámara** (lista: elija un elemento)
 
@@ -1335,6 +1346,16 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 - Panel:
   - **Cámara** (lista: elija un elemento)
   - **Modelo de IA** (lista: elija un elemento)
+
+#### Guardar foto para entrenar
+- Entradas: `image`, `confidence`, `trigger`
+- Salidas: `saved`, `reason`, `image`, `ok`, `error`
+- Qué hace: Envía una copia de la imagen al Trainer conectado a este Edge. La automatización no espera: la copia sigue por una cola separada. "saved" dice si la foto se guardó; "reason" dice por qué no: "certain" (el modelo estaba seguro), "interval" (intervalo), "moved" (recortada o girada en Preparar imagen, en una cámara con área limitada), "cameraOff" (recopilación desactivada en la cámara) o "noTrainer" (sin Trainer). Funciona en Edges.
+- La entrada `confidence` solo existe con **Solo cuando el modelo dudó**.
+- Panel:
+  - **Qué fotos** (opciones: Todas | Solo cuando el modelo dudó; predeterminado: Todas)
+  - **Como máximo una foto cada (s)** (predeterminado: `60`)
+  - Con **Qué fotos** = Solo cuando el modelo dudó: aparece **Certeza por debajo de (%)** (predeterminado: `70`); **También cuando el modelo no encontró nada** (casilla, viene desmarcada)
 
 ### Pestaña "Fabricantes" de la paleta
 
@@ -1553,23 +1574,63 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 
 ### Bloques de visión
 
-- Son tres: **Capturar imagen** toma la foto, **Inspeccionar imagen** cuenta y mide sin IA, **Analizar imagen** usa un modelo de IA. Se ejecutan por disparo, una foto a la vez: no hay análisis continuo del video ni seguimiento de objetos en movimiento.
-- **Inspeccionar imagen** y **Analizar imagen** toman su propia foto cuando la entrada `image` no está conectada. Para usar la misma foto en dos bloques, conecte `image` de **Capturar imagen** a los dos.
+- Son cinco: **Capturar imagen** toma la foto; **Preparar imagen** trata la foto sin IA antes de la inspección; **Inspeccionar imagen** inspecciona sin IA; **Analizar imagen** usa un modelo de IA; **Guardar foto para entrenar** manda una copia al Trainer. Se ejecutan por disparo, una foto a la vez: en una automatización no hay análisis continuo del video ni seguimiento de objetos en movimiento.
+- **Preparar imagen**, **Inspeccionar imagen** y **Analizar imagen** toman su propia foto cuando la entrada `image` no está conectada. Para usar la misma foto en dos bloques, conecte `image` de **Capturar imagen** a los dos.
 - `image` es una referencia que solo vale dentro del DataHawk durante 10 minutos: no se puede guardar en un archivo ni en la base de datos, enviar por correo ni mostrar en la HMI.
 - No encontrar nada no es un error: `found` sale falso, `count` sale 0 y `ok` sale verdadero. Una cámara apagada es un error y sale por `error`.
-- **Inspeccionar imagen** necesita fondo liso, contraste y luz constante. Los nombres de color en `colors` e `items` están en inglés en todos los idiomas: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
+- Toda inspección necesita luz constante y cámara fija; lo demás que necesita depende del tipo (tabla de abajo). Los nombres de color en `colors` e `items` están en inglés en todos los idiomas: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
 - `colors` es un JSON como `{"red":2,"green":0}`. Para usar el total de un color, conecte `colors` a **Leer JSON** con el campo `red`.
-- `items` es una lista JSON. En la inspección, cada elemento tiene `color`, `x`, `y`, `diameter`, `width`, `height`, `roundness`, `hex` y, con la calibración hecha, `diameterMm`. En la detección, tiene `class`, `confidence`, `x`, `y`, `width` y `height`.
+- `items` es una lista JSON. En **Contar y medir objetos**, cada elemento tiene `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` u `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `hex` y, con la calibración hecha, `diameterMm`. En la detección por IA, tiene `class`, `confidence`, `x`, `y`, `width` y `height`.
 - **Analizar imagen** con un modelo de clasificación tiene las salidas `found`, `class`, `confidence`, `scores`, `image`, `ok` y `error`. `confidence` va de 0 a 1.
+- **Guardar foto para entrenar**: solo funciona en un Edge conectado a un Trainer, con la cámara activada en Servicios › Visión › **Fotos para entrenar**. La automatización no espera el envío. Con **Solo cuando el modelo dudó**, aparece la entrada `confidence`: conéctele la salida `confidence` o `items` de **Analizar imagen**. `saved` dice si la foto entró en la cola y `reason` por qué no: `certain` (el modelo estaba seguro), `interval` (todavía dentro del intervalo), `cameraOff` (cámara desactivada para entrenar), `noTrainer` (sin Trainer) o `moved` (foto recortada o girada en **Preparar imagen** cuando solo se puede enviar una parte de la imagen de la cámara). No guardar no es un error.
+
+#### Tipos del bloque **Inspeccionar imagen**
+
+El bloque nuevo empieza sin tipo: haga clic en **Elija qué inspeccionar**. El tipo define las salidas. Todos tienen también `image`, `ok` y `error`. `passed` dice si cumplió las reglas; no cumplirlas no es un error.
+
+| Tipo | Salidas | Necesita |
+|---|---|---|
+| **Contar y medir objetos** | `passed`, `found`, `count`, `colors`, `shapes`, `items` | Fondo liso, contraste y luz constante. De las piezas en contacto, solo se separan los círculos |
+| **Color o luz en un área** | `passed`, `found`, `coverage`, `color`, `hex`, `brightness` | La pieza se detiene siempre en el mismo lugar |
+| **Código de barras o QR** | `passed`, `found`, `text`, `format`, `count`, `codes` | Código nítido: la barra más fina con 2 píxeles o más. La entrada `expected` compara con un valor de la automatización |
+| **Comparar con una pieza buena** | `passed`, `difference`, `count`, `items` | La pieza se detiene en la misma posición: se descuentan desplazamientos pequeños y luz; el giro, no |
+| **Posición y giro de la pieza** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Contorno sobre fondo liso |
+| **Medir una distancia** | `passed`, `found`, `value`, `edges`, `distances` | Línea en ángulo recto con los bordes |
+| **Nivel de líquido** | `passed`, `found`, `level` | Vacío o lleno hasta arriba sale como no encontrado |
+
+Un bloque creado hasta la 1.0.17 sigue contando objetos, con las salidas antiguas (`found`, `count`, `colors`, `items`). No lee texto impreso (OCR). Para hacer dos inspecciones en la misma foto, use dos bloques.
+
+En JSON: `shapes` es el total de cada forma, `codes` trae `text`, `format` (como `EAN_13` o `QR_CODE`), `x` e `y` de cada código, `items` de **Comparar con una pieza buena** trae `x`, `y`, `width` y `height` de cada diferencia y `distances` la distancia entre un borde y el siguiente. `angle` está en grados, positivo en sentido horario.
 
 #### Ventana "Ajustar con la imagen"
 
-Abrir: seleccionar el bloque **Inspeccionar imagen** o **Analizar imagen** › **Ajustar con la imagen**. Muestra el resultado sobre la imagen mientras se ajusta. **Nueva imagen** toma otra foto, **Elegir una foto** usa un archivo y **Aplicar** lleva los ajustes al bloque; después, guarde la automatización.
+Abrir: seleccionar el bloque **Preparar imagen**, **Inspeccionar imagen** o **Analizar imagen** › **Ajustar con la imagen**. Muestra el resultado sobre la imagen mientras se ajusta. **Nueva imagen** toma otra foto, **Elegir una foto** usa un archivo y **Aplicar** lleva los ajustes al bloque; después, guarde la automatización. **En vivo** toma y analiza fotos sin parar o en cada intervalo, y cuenta aprobadas y reprobadas, solo mientras la ventana está abierta.
 
-- Inspeccionar: **Forma** (Círculos o Cualquier forma), **Fondo** (Oscuro, objetos claros o Claro, objetos oscuros), **Separar del fondo** (Automático o Manual, que muestra **Diferencia mínima**), **Redondez mínima (%)** (solo para círculos), **Menor** y **Mayor** (diámetro), **Solo estos colores**, **Área** y **Milímetros**.
+- Contar y medir objetos: **Forma**, **Colores**, **Diámetro**, **Fondo**, **Cantidad**, **Agujeros en cada pieza**, **Milímetros**.
+- Color o luz en un área: **Un color**, **Una luz encendida**, **Variación de color aceptada**, **Brillo mínimo**, **Está**, **No está**, **Ocupa al menos esto del área**.
+- Código de barras o QR: **Qué leer**, **El código**, **Es igual a**, **Empieza con**, **Contiene**. Tipos: **Código de barras**, **QR Code**, **Data Matrix** y **PDF417, Aztec**; sin nada marcado, lee todos. Con **El código** vacío, aprueba cualquier código. El valor de la entrada `expected` reemplaza al escrito; si está conectada y llega vacía, rechaza.
+- Comparar con una pieza buena: **Usar esta imagen como pieza buena**, **Sensibilidad**, **Ignorar menores que**, **Diferencia de hasta**.
+- Posición y giro de la pieza: **Usar esta imagen como posición correcta**, **Fondo**, **Giro de hasta**, **Fuera de lugar hasta**.
+- Medir una distancia: **Distancia**, **Del primer al último borde**, **Mayor tramo oscuro**, **Mayor tramo claro**, **Mínimo**, **Máximo**.
+- Nivel de líquido: **Líquido**, **Mínimo**, **Máximo**, **Valor en la base**, **Valor en el tope**.
+- La tolerancia, la sensibilidad y los límites empiezan en valores que sirven para probar; ajústelos con piezas buenas y malas.
 - Analizar: **Certeza mínima (%)** (predeterminado 50), **Solo estas clases** (en modelos de detección con clases con nombre) y **Área**.
 - Para analizar solo una parte, arrastre sobre la imagen. **Imagen entera** lo deshace.
-- Para medir en milímetros: haga clic en un objeto de tamaño conocido, escriba el **Diámetro real (mm)** y haga clic en **Calibrar**. Solo vale con la cámara fija y los objetos siempre a la misma distancia.
+- Preparar: **Agregar ajuste** incluye un ajuste; se hacen de arriba abajo, hasta 20, y la foto original no cambia. Ajustes:
+  - **Uniformar la luz**: Quita sombras y un lado más claro que el otro.
+  - **Brillo y contraste**: Para fotos oscuras, apagadas o demasiado claras.
+  - **Quitar o conservar un color**: Quita el fondo negro, por ejemplo, o deja solo las piezas rojas.
+  - **Tonos de gris**: Quita el color. Un solo canal puede resaltar una impresión o mancha.
+  - **Solo blanco y negro**: Separa lo claro de lo oscuro, sin término medio.
+  - **Quitar el ruido**: Suaviza el grano de la foto con poca luz, sin perder los bordes.
+  - **Aumentar la nitidez**: Refuerza los bordes. No arregla una foto desenfocada.
+  - **Limpiar puntos y huecos**: Quita puntitos claros o cierra pequeños huecos oscuros.
+  - **Invertir**: Lo claro pasa a oscuro y lo oscuro a claro, como un negativo.
+  - **Recortar**: Conserva solo una parte de la foto.
+  - **Girar**: Para una cámara instalada de lado o al revés.
+- Campos de los ajustes: **Uniformar la luz** tiene **Intensidad** y **Tamaño de las sombras**. **Quitar o conservar un color** tiene **Quitar** o **Conservar solo ese**, **Tomar de la imagen**, **Variación de color aceptada** y **Rellenar con**: con blanco, elija el fondo claro en **Inspeccionar imagen**; con negro, el oscuro. **Solo blanco y negro** tiene **Automático** o **Manual** (con **Pasa a blanco por encima de**) y **Cambiar negro por blanco**. **Recortar** usa **Dibujar en la imagen**. Cada ajuste tiene **Desactivar**, **Subir**, **Bajar** y **Quitar**; **Antes** y **Después** comparan el resultado.
+- Después de recortar o girar, rehaga posiciones, áreas y calibración de los bloques siguientes. Conecte la salida `image` de **Preparar imagen** a la entrada `image` del bloque siguiente.
+- Para medir en milímetros: en **Contar y medir objetos**, haga clic en un objeto de tamaño conocido, escriba la medida real y haga clic en **Calibrar**; en **Medir una distancia**, use **Distancia real (mm)**. Solo vale con la cámara fija y los objetos siempre a la misma distancia.
 
 ### Operaciones del bloque Manipular texto
 
@@ -2281,12 +2342,14 @@ Abrir: **Controller** › **Servicios** › **Correo** › **Nueva cuenta** (sol
 
 **Servicios** › **Visión** (Admin y owner). Tiene la biblioteca de **Modelos de IA** y el **Componente de video** de las cámaras RTSP y USB.
 
-- El DataHawk no trae ningún modelo y no entrena: la persona entrena u obtiene el modelo fuera de él y envía el archivo **ONNX**, de hasta 1 GB. Formatos aceptados: YOLOX, RF-DETR, RT-DETR, YOLO y clasificadores de imagen.
+- Los bloques analizan con archivos **ONNX**, de hasta 1 GB. El DataHawk no trae ningún modelo listo para usar: entrene uno en una instancia **Trainer** (sección 13) o envíe uno hecho fuera de él. Formatos aceptados: YOLOX, RF-DETR, RT-DETR, RTMDet, YOLO y clasificadores de imagen.
 - Después del envío, compruebe lo que se reconoció y complete **Nombre de las clases, uno por línea**, en el mismo orden del entrenamiento.
 - El icono **Probar con una foto** muestra lo que encuentra el modelo, antes de usarlo en una automatización.
 - Licencia: los modelos de Ultralytics (YOLOv8, YOLO11 y otros) son AGPL o comerciales. Oriente a la persona a comprobar la licencia antes de usarlos en la empresa.
 - El análisis se ejecuta en el procesador, uno a la vez. ARM de 32 bits no ejecuta modelos de IA, pero la cámara e **Inspeccionar imagen** funcionan. En Windows, los modelos necesitan el Microsoft Visual C++ Redistributable (x64).
 - El archivo del modelo no va en la copia de seguridad ni en el `.dhproject`: después de restaurar o importar, use **Enviar el archivo** en la fila del modelo.
+- En un Edge vinculado, los modelos vienen del Controller: no hay **Nuevo modelo** en el Edge. Un modelo que ya estaba en él sigue funcionando y puede ir al Controller con **Entregar al Controller**.
+- **Fotos para entrenar** (en un Edge conectado a un Trainer; solo un owner lo configura): en la línea de la cámara, **Configurar**: **Enviar fotos de esta cámara al Trainer**, **Proyecto**, **Fotos automáticas** (**Solo por las automatizaciones** o desde cada 10 segundos hasta cada hora) y **Parte de la imagen que se envía**. Sin eso no sale ninguna foto. **Cola y velocidad**: **Espacio de la cola (MB)** y **Velocidad máxima (KB/s)**. Con el Trainer sin conexión las fotos esperan en la cola; cuando está llena, se descartan las más antiguas.
 
 #### Formulario "Nuevo modelo"
 
@@ -2303,12 +2366,55 @@ Abrir: **Servicios** › **Visión** › **Nuevo modelo**. Haga clic en **Elegir
 | Gateway Controller | Administra Edges: usuarios centralizados, actualización, copia de seguridad, correo, broker y base de historial |
 | Edge Device | Queda en la línea o máquina, vinculado a un Controller. Funciona aunque el Controller se caiga |
 | Analytics | Página para analizar la base de historial. No recoge datos ni automatiza |
+| Trainer | Página para reunir fotos, marcarlas, entrenar y publicar modelos de IA. Solo funciona vinculado a un Controller |
 
 - El modo está en Configuración › General › panel **Modo de operación** › **Cambiar**. Un Controller solo cambia de modo restaurando los valores de fábrica.
 - Vinculación: en el Edge, indique la dirección del Controller y el **Código de vinculación**; en el Controller, en **Edges**, un owner aprueba después de comprobar el código.
 - Puertos entre ellos: 5443/TCP, y 5444/UDP para el descubrimiento. El descubrimiento solo funciona en la misma red local.
 - **Respaldo (failover)**: registre el otro DataHawk en Dispositivos › DataHawk. Cada proyecto suyo se convierte en un punto que queda en falso cuando se detiene o cuando cae la conexión. Use un disparador con **flanco de bajada (1 → 0)** y el bloque **Controlar DataHawk**. Para no reaccionar a una actualización, compruebe que el punto **Actualizando** esté en falso.
 - El otro DataHawk muestra sus proyectos, disparadores y estado, no sus tags. Para compartir valores entre DataHawk, use MQTT o TCP.
+
+### Modelos de IA en el Controller
+
+**Controller** › **Modelos** (Admin y owner). Guarda cada modelo con todas sus versiones.
+
+- **Nueva versión** envía un archivo nuevo del mismo tipo (**Elegir el archivo ONNX**, **Qué cambió**, **Enviar**). Pasa a valer en el Controller; los Edges siguen con la versión que tienen.
+- **Enviar a los Edges** (solo owner) elige la versión de cada Edge. Las automatizaciones pasan a usarla sin edición. Un Edge apagado la recibe cuando vuelva.
+- En esa ventana, elija la versión en la línea de cada Edge (o **No usar**, o **Todos en la v3**) y haga clic en **Aplicar**. Avisa cuando la versión no tiene una clase que busca una automatización del Edge. Estados: **Instalado**, **Esperando al Edge**, **Descargando**, **No instalado** (use **Enviar de nuevo**), **Revertido en el Edge** y **Retirándose**.
+- Al hacer clic en el modelo se abren las versiones: **Usar esta versión en el Controller**, **Eliminar versión** y **Nombre y clases**.
+- Se puede volver a la versión anterior aquí o en el propio Edge, en Servicios › Visión.
+
+### Topología de la red
+
+**Controller** › **Topología** (Admin lo ve; solo un owner lo activa). Mapa de lo que usa cada instancia vinculada: PLC, bases de datos, carpetas, impresoras, API y cámaras. Lo que usan varias aparece una sola vez, conectado a todas.
+
+- Viene desactivado: un owner hace clic en **Activar**. En **Configurar** se cambia el intervalo, de 30 segundos a 1 hora.
+- Al hacer clic en un elemento se ve la dirección, el estado y quién lo usa. **Con fallo** filtra los problemas.
+- Campos de **Configurar**: **Mantener el mapa de la red al día** y **Preguntar a las instancias** (predeterminado: cada minuto). Arriba del mapa: **Buscar en el mapa**, **Preguntar ahora** y **Mostrar todo el mapa**. Los usuarios y contraseñas no se envían.
+- Impresoras, carpetas y API aparecen como **Se conecta al usarse**: eso no es una falla. Las instancias con versión antigua deben actualizarse para mostrar sus conexiones.
+
+### Instancia Trainer
+
+Entrena modelos con las fotos de la propia persona. No recoge tags ni ejecuta automatizaciones.
+
+1. Instale el DataHawk en un equipo Windows o Linux de 64 bits, Intel o AMD (ARM no entrena), elija el modo **Trainer** y vincúlelo al Controller. Actualice antes el Controller.
+2. En el Trainer, **Requisitos previos** › **Descargar e instalar**: de 2,5 a 3,5 GB con tarjeta NVIDIA (controlador 580 o más nuevo). Sin tarjeta el entrenamiento funciona, pero tarda mucho más.
+3. **Nuevo proyecto**: elija **Encontrar objetos** (marca dónde está cada uno) o **Clasificar la foto** (una respuesta para la imagen entera, como buena o rayada). El tipo no cambia después. Complete **Nombre del proyecto** y las **Clases**; **Agregar clase** agrega una más.
+4. Reúna fotos: **Agregar fotos**, o las cámaras de los Edges. Para eso, un owner conecta el Edge al Trainer en Controller › Servicios › **Trainer** y después activa cada cámara en el Edge, en Servicios › Visión.
+5. Marque las fotos. El mínimo es 10 fotos marcadas, con todas las clases; para clasificar, 2 clases con 5 fotos cada una. Eso solo sirve para probar: un modelo confiable necesita muchas más fotos, variadas y del lugar real.
+   Para encontrar objetos, elija la clase, dibuje un rectángulo alrededor de cada uno y haga clic en **Listo, siguiente**. Foto sin objetos: **Nada aquí, siguiente**; si no, no cuenta. Para clasificar, basta con elegir la clase. Con un modelo ya en el proyecto, **Sugerir marcas** o **Sugerir la clase** adelanta el trabajo; revise antes de terminar.
+6. Pestaña **Modelos** › **Entrenar** › **Empezar el entrenamiento**. Se puede cerrar el navegador. **Probar con las fotos** compara hasta 3 modelos con fotos que no entraron en el entrenamiento.
+7. **Publicar en el Controller**. Nada cambia en los Edges hasta que un owner envíe la versión en Controller › Modelos.
+
+- Las fotos sin marcar se borran después de 30 días (ajustable por proyecto). Las fotos no van en la copia de seguridad de configuración: copie la carpeta aparte.
+- Si el DataHawk se reinicia a la mitad, el entrenamiento se pierde y hay que empezar de nuevo.
+- Ventana **Entrenar**: **Partir de** (un modelo listo o uno del proyecto) y **Vueltas por las fotos** (**Corto** 20, **Normal** 50, **Largo** 100). Termina antes si deja de mejorar. **Terminar el entrenamiento** guarda el mejor resultado hasta ese momento.
+- Ventana **Publicar en el Controller**: **Publicar como** (**Modelo nuevo** o una versión nueva de uno que ya existe), **Nombre en el Controller**, **Nota** y **Publicar**.
+- **Traer modelo** copia un modelo **De un archivo** o **Del Controller**. El entrenamiento solo continúa a partir de un `.pth`; un `.onnx` sirve para probar, sugerir y publicar.
+- **Exportar** descarga las fotos marcadas, en COCO o en una carpeta por clase.
+- Owner, Admin y AI Trainer marcan, entrenan y publican. Viewer solo ve los números. Eliminar un proyecto, cambiar el plazo de las fotos y cambiar la carpeta es solo del owner.
+- Las fotos van directo del Edge al Trainer por el puerto 5443/TCP del Trainer.
+- La foto de una persona es un dato personal: limite el área de la cámara o use **Tapar un área**.
 
 ## 14. Copia de seguridad, actualización y diagnóstico
 
@@ -2365,7 +2471,7 @@ Abrir: el mismo panel › **Configurar**.
 
 Abrir: panel **Modo de operación** › **Cambiar**.
 
-- Elija: **Gateway Standalone** (predeterminado): Funciona solo, como siempre: sin canal de gestión abierto; **Gateway Controller**: Gestiona Edge Devices: usuarios centralizados, versiones, actualizaciones, diagnóstico y mantenimiento; **Edge Device**: Puede vincularse a un Gateway Controller y pasa a ser gestionado por él; **Analytics**: Registra máquinas y métricas y muestra los datos recopilados. Abre una página propia y solo funciona vinculada a un Gateway Controller
+- Elija: **Gateway Standalone** (predeterminado): Funciona solo, como siempre: sin canal de gestión abierto; **Gateway Controller**: Gestiona Edge Devices: usuarios centralizados, versiones, actualizaciones, diagnóstico y mantenimiento; **Edge Device**: Puede vincularse a un Gateway Controller y pasa a ser gestionado por él; **Analytics**: Registra máquinas y métricas y muestra los datos recopilados. Abre una página propia y solo funciona vinculada a un Gateway Controller; **Trainer**: Reúne fotos y prepara modelos de IA. Abre una página propia y solo funciona vinculada a un Gateway Controller
 - **Su contraseña** (obligatorio; contraseña)
 - Botones: **Cambiar modo**
 
@@ -2409,6 +2515,7 @@ Solo owner y sin vuelta atrás: aconseje exportar antes una copia de seguridad y
 | Filas de una fuente de datos en la HMI | 200 |
 | Imagen capturada por una cámara | 10 minutos en la memoria |
 | Archivo de modelo de IA | 1 GB |
+| Ajustes en el bloque Preparar imagen | 20 |
 
 No hay un límite fijo de dispositivos ni de tags; el tiempo de respuesta del PLC suele limitar antes. El DataHawk no es tiempo real: no lo use para control rápido (por debajo de 100 ms) ni para lazos PID críticos. Eso queda en el PLC.
 
@@ -2437,6 +2544,9 @@ No hay un límite fijo de dispositivos ni de tags; el tiempo de respuesta del PL
 | No encuentra el correo o el broker | Están en Controller › Servicios |
 | La cámara RTSP o USB no conecta | ¿Está instalado el componente de video en Servicios › Visión? Después: dirección, usuario, contraseña y, en USB, si otro programa está usando la cámara |
 | La inspección cuenta mal | Luz o reflejos que cambian, fondo poco liso, **Fondo** equivocado o tamaño mínimo y máximo. Use **Ajustar con la imagen** |
+| La inspección falla por sombra, brillo o fondo oscuro | Bloque **Preparar imagen** antes, con **Uniformar la luz** o **Quitar o conservar un color** |
+| No se lee el código de barras | Foco, luz y tamaño: la barra más fina necesita 2 píxeles en la imagen. Acerque la cámara o aumente la resolución |
+| El Edge no envía fotos al Trainer | ¿El Edge está conectado al Trainer en Controller › Servicios › Trainer? ¿La cámara está activada en **Fotos para entrenar**? ¿El puerto 5443 del Trainer está abierto? Vea `reason` del bloque |
 
 Para investigar: Registro del proyecto, **Probar conexión**, menú **Registros** y el último valor mostrado en cada salida de la automatización.
 
@@ -2537,11 +2647,19 @@ Más seguro: hacer el pulso en el PLC. Desde la HMI: botón con **Pulso** de 200
 
 1. Un owner instala el **Componente de video** en Servicios › Visión (si la cámara es RTSP o USB). Registre la cámara y use **Probar y ver la imagen**.
 2. Trigger **Basado en valores** en el tag del sensor que indica la pieza detenida frente a la cámara, condición **flanco de subida (0 → 1)**.
-3. Bloque **Inspeccionar imagen**: elija la cámara y, en **Ajustar con la imagen**, la forma, el fondo, el tamaño y, en **Solo estos colores**, rojo. **Aplicar**.
+3. Bloque **Inspeccionar imagen**: elija la cámara y, en **Ajustar con la imagen**, **Contar y medir objetos**, la forma, el fondo, el diámetro y, en **Colores**, rojo. **Aplicar**.
 4. Bloques **Comparar** (condición distinto de, `b` = 6, la cantidad correcta) y **Escribir tag** en el tag `Rechazar`.
 5. Conexiones: `Disparador.firing → Inspeccionar imagen.⏵`, `Inspeccionar imagen.count → Comparar.a`, `Comparar.result → Escribir tag.value`.
 
 Pruebe antes con un tag de prueba: esta automatización escribe en el PLC. Si la cámara falla, no se escribe nada; trate la falta de respuesta en el PLC.
+
+### 17.10 Comprobar que el código de la etiqueta es el del lote
+
+1. El mismo trigger de la receta 17.9.
+2. Bloques **Leer tag** (tag de texto con el código esperado), **Inspeccionar imagen** (la cámara y, en **Ajustar con la imagen**, **Código de barras o QR** con **Es igual a**), **Lógica** (operación NOT) y **Escribir tag** en el tag `Rechazar`.
+3. Conexiones: `Disparador.firing → Leer tag.⏵`, `Leer tag.value → Inspeccionar imagen.expected`, `Inspeccionar imagen.passed → Lógica.a`, `Lógica.result → Escribir tag.value`.
+
+Una etiqueta sin código legible también se rechaza. Pruebe antes con un tag de prueba.
 
 ## 18. Preguntas frecuentes
 
