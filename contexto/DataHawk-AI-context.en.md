@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.18. Language of the screen names: English.
+DataHawk version described: 1.0.19. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -116,7 +116,7 @@ Only an **owner** can:
 - export a backup, configure the automatic backup, restore and reset to factory defaults;
 - install and remove add-ons, update DataHawk, change the operation mode and remove the installation;
 - pair and manage Edges;
-- configure what is in Controller › Services (Email, MQTT broker, history database, backup of the Edges, time synchronization);
+- configure what is in Controller › Services (Email, MQTT broker, history database, backup of the Edges, backup of the local database of the Edges, time synchronization);
 - link an Edge to a Trainer, choose the cameras that send photos, send AI models to the Edges and turn on the topology map.
 
 If the person does not see a button, the first suspect is their profile.
@@ -645,6 +645,8 @@ Open: **Devices** › **New device** › **MQTT** › **Client (broker)** › **
 - **Status topic (optional)** (e.g. `datahawk/gateway/status`)
 - **Encoding** (options: UTF-8 (text, JSON) | Latin-1 | Binary (hex); default: UTF-8 (text, JSON))
 - **Field separator** (default: `;`)
+- **Largest message (MB)** (default: `5`)
+- **Memory for messages (MB)** (default: `100`)
 - **Device active** (checkbox, checked by default)
 - Buttons: **Use the internal broker**, **Publication**, **Save**
 
@@ -686,7 +688,7 @@ Open: select the device › **New point**.
 
 ### Internal MQTT broker
 
-Controller › Services › MQTT broker. DataHawk itself becomes the broker. To use it in an MQTT device, click **Use the internal broker**. Equipment on the network needs a user created in the **Users** tab of the broker (connecting without a password is allowed only for the machine itself). Default limit of 100 clients, adjustable. Do not forget to open port 1883 in the firewall.
+Controller › Services › MQTT broker. DataHawk itself becomes the broker. To use it in an MQTT device, click **Use the internal broker**. Equipment on the network needs a user created in the **Users** tab of the broker (connecting without a password is allowed only for the machine itself). Default limit of 100 clients, adjustable. Messages above 5 MB are refused, and the retained ones add up to at most 100 MB; an owner changes this in the configuration tab. After 10 wrong passwords in a row, new attempts from the same user and address wait 1 minute. Do not forget to open port 1883 in the firewall.
 
 The broker screen has tabs for clients, topics, log, configuration and users. The state is controlled by the buttons **Start**, **Pause**, **Restart** and **Stop**, and **Validate** runs a full test.
 
@@ -705,6 +707,8 @@ The broker screen has tabs for clients, topics, log, configuration and users. Th
 - **Keep sessions of clients with "clean session" off** (checkbox, unchecked by default)
 - **Record every publication in the broker log** (checkbox, unchecked by default)
 - **Queue per client (messages)** (default: `1000`)
+- **Largest message (MB)** (default: `5`)
+- **Memory for messages (MB)** (default: `100`)
 - **Timeout (s)** (default: `15`)
 - Buttons: **Start**, **Validate**, **Save and apply**, **Upload .pfx**, **Generate self-signed**
 
@@ -1002,7 +1006,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.18**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.19**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -2100,7 +2104,7 @@ CREATE TABLE production (
 
 - Use SQLite syntax: `datetime('now','localtime')`, `LIMIT 10`, `||` to concatenate. `GETDATE()` and `TOP` do not exist.
 - It exports and imports CSV, and downloads the `.db` file.
-- It goes in the backup when the checkbox **Include the local database (Local database menu)** is checked, both in **Export** and in the automatic backup. It can also be downloaded alone with **Download database (.db)**.
+- It has its own backup, separate from the configuration backup: Settings › **General** › panel **Backup and restore** › **Local database backup** (section 14). The file can also be downloaded alone with **Download database (.db)**.
 - It does not delete old records by itself. Create a scheduled trigger with Run SQL (local database): `DELETE FROM production WHERE created_at < datetime('now','localtime','-90 days')`.
 
 #### Form "New table"
@@ -2286,6 +2290,14 @@ Open: **Services** › **Printing** › **New printer**.
 - With **Connection** = Registered device (serial/USB-COM, socket): shows **Device** (list: choose an item); hides **IP or name[:port]**
 - Buttons: **Test connection**, **Save**
 
+#### Window "Queue limits" of printing
+
+Open: **Services** › **Printing** › **Print queue** › **Queue limits** (owner only).
+
+- **Maximum jobs waiting** (required; default: `1000`)
+- **Maximum memory (MB)** (required; default: `200`)
+- Buttons: **Save**
+
 #### Label editor
 
 Open: **Services** › **Printing** › **New label**, give it a **Name** and click **Create**.
@@ -2370,6 +2382,9 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 
 - The mode is in Settings › General › panel **Operating mode** › **Change**. A Controller only changes mode by restoring the factory defaults.
 - Pairing: on the Edge, enter the address of the Controller and the **Pairing code**; on the Controller, in **Edges**, an owner approves it after checking the code.
+- **Backup of an Edge from the Controller**: the configuration in **Controller** › **Services** › **Edge backup** and the local database in **Local database backup of the Edges**, where the Edges are checked one by one (an Edge approved later is not added by itself). The files appear in **Stored backups**, on the screen of each Edge.
+- The backup of an Edge can be restored on another Edge, for example to replace a faulty computer. The one that receives it keeps its own name, identity and link. Check before turning the devices on: if the source Edge keeps running, both can command the same equipment.
+- **No repeated names**: the Controller refuses a name already used by another instance and suggests a free one, such as `Line1-2`. Capital letters and spaces do not count. Instances that already had the same name show **Repeated name** in the list, with the button **Rename**.
 - Ports between them: 5443/TCP, and 5444/UDP for the discovery. Discovery only works on the same local network.
 - **Failover**: register the other DataHawk in Devices › DataHawk. Each of its projects becomes a point that turns false when it stops or when the connection drops. Use a trigger with **falling edge (1 → 0)** and the **Control DataHawk** block. So as not to react to an update, check that the point **Updating** is false.
 - The other DataHawk shows its projects, triggers and state, not its tags. To share values between DataHawks, use MQTT or TCP.
@@ -2418,8 +2433,10 @@ It trains models with the person's own photos. It does not collect tags or run a
 
 ## 14. Backup, update and diagnosis
 
-- **Export backup** (owner): generates an encrypted `.dhbak` file with devices, variables, projects, users and settings. The local database goes with it if the checkbox **Include the local database (Local database menu)** is checked. It does not take add-ons, logs or the network settings of the system. Without the password it cannot be restored.
+- **Export backup** (owner): generates an encrypted `.dhbak` file with devices, variables, projects, users and settings. The local database does not go with it: it has its own backup. It does not take add-ons, logs or the network settings of the system. Without the password it cannot be restored. Files made up to 1.0.18 that contain the local database can still be restored.
 - **Automatic backup**: daily, weekly or every N hours, in a folder of the server.
+- **Local database backup** (owner): generates an encrypted `.dhldb` file, with its own schedule, folder and password in **Configure**. **View**, on the same line, has the stored files, **Export** and **Restore from a file**. Restoring replaces the whole content of the local database without restarting DataHawk; the previous database is kept in `backup/local-before-restore.db`.
+- **Saved backups** shows the files as a tree: the instance and, inside it, the dates. Several instances can use the same folder.
 - **Restore** brings everything paused: start devices and projects after checking.
 - **Export project** (`.dhproject`, owner) takes a project with everything it uses. The automations arrive paused and the HMI unpublished.
 - **Updates**: Settings › tab **General** › panel **Updates**. It works without internet with **Upload package**. The service restarts and goes back to the previous version by itself if the new one does not start.
@@ -2439,7 +2456,6 @@ Open: **Settings** › **General** › panel **Backup and restore** › **Export
 
 - **File password (minimum 8 characters)** (required; password)
 - **Confirm the password** (required; password)
-- **Include the local database (Local database menu)** (checkbox, checked by default)
 - **Include the installation's identity (UUID, mode and certificate)** (checkbox, checked by default)
 - Buttons: **Export**
 
@@ -2461,11 +2477,36 @@ Open: same panel › **Configure**.
 - **Destination folder (on the server)** (required)
 - **Keep** (default: `14`)
 - **File password (minimum 8 characters)** (password)
-- **Include the local database (Local database menu)** (checkbox, checked by default)
 - **Include the installation's identity (UUID, mode and certificate)** (checkbox, checked by default)
 - With **Frequency** = Every week: shows **Day** (options: Sunday | Monday | Tuesday | Wednesday | Thursday | Friday | Saturday; default: Sunday)
 - With **Frequency** = Every N hours: shows **Every (hours)** (default: `24`); hides **Time (server's)**
 - Buttons: **Run now**, **Save**
+
+#### Window "Local database backup"
+
+Open: same panel › line **Local database backup** › **Configure**.
+
+- **Back up automatically** (checkbox, unchecked by default)
+- **Frequency** (options: Every day | Every week | Every N hours; default: Every day)
+- **Time (server's)** (default: `02:00`)
+- **Destination folder (on the server)** (required)
+- **Keep** (default: `14`)
+- **File password (minimum 8 characters)** (password)
+- With **Frequency** = Every week: shows **Day** (options: Sunday | Monday | Tuesday | Wednesday | Thursday | Friday | Saturday; default: Sunday)
+- With **Frequency** = Every N hours: shows **Every (hours)** (default: `24`); hides **Time (server's)**
+- Buttons: **Run now**, **Save**
+
+#### Windows "Export local database" and "Restore local database"
+
+Open: same line › **View** › **Export** or **Restore from a file**.
+
+- **File password (minimum 8 characters)** (required; password)
+- **Confirm the password** (required; password)
+- Buttons: **Export**
+
+- **Backup file** (required; file)
+- **File password** (required; password)
+- Buttons: **Restore**
 
 #### Window "Operating mode"
 
@@ -2516,6 +2557,12 @@ Owner only and with no way back: advise exporting a backup first and confirm tha
 | Image captured by a camera | 10 minutes in memory |
 | AI model file | 1 GB |
 | Adjustments in the Prepare image block | 20 |
+| Print queue | 1,000 jobs or 200 MB, adjustable in **Queue limits**. When it is full, a new print is refused and the `error` output of the block gives the reason |
+| MQTT message (device and internal broker) | 5 MB per message and 100 MB in total, adjustable by an owner |
+| Stuck C# block | With 5 runs that do not stop, the block stays **Blocked** until the corrected code is saved or DataHawk restarts |
+| `State` of a C# block | Warning from 50 MB |
+| Client of the TCP server that does not read the data | Disconnected after 5 seconds |
+| Log files | 14 days and 1 GB in total; the oldest are deleted |
 
 There is no fixed limit of devices or tags; the response time of the PLC usually limits first. DataHawk is not real time: do not use it for fast control (below 100 ms) or for critical PID loops. Those belong in the PLC.
 

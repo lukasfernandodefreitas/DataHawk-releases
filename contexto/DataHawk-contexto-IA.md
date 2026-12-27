@@ -1,6 +1,6 @@
 # Contexto do DataHawk para assistentes de IA
 
-Versão do DataHawk descrita: 1.0.18. Idioma dos nomes de tela: português do Brasil.
+Versão do DataHawk descrita: 1.0.19. Idioma dos nomes de tela: português do Brasil.
 
 Este arquivo foi escrito para uma IA (ChatGPT, Claude, Gemini, Copilot ou outra). Quem o anexou quer ajuda para instalar, configurar, montar automações ou desenhar telas no DataHawk.
 
@@ -116,7 +116,7 @@ Só um **owner** pode:
 - exportar backup, configurar o backup automático, restaurar e resetar aos padrões de fábrica;
 - instalar e remover apêndices, atualizar o DataHawk, trocar o modo de operação e remover a instalação;
 - vincular e gerenciar Edges;
-- configurar o que está em Controller › Serviços (Email, Broker MQTT, Banco de histórico, Backup dos Edges, Sincronismo de horário);
+- configurar o que está em Controller › Serviços (Email, Broker MQTT, Banco de histórico, Backup dos Edges, Backup do banco local dos Edges, Sincronismo de horário);
 - ligar um Edge a um Trainer, escolher as câmeras que mandam fotos, enviar modelos de IA aos Edges e ligar o mapa da topologia.
 
 Se a pessoa não vê um botão, a primeira suspeita é o perfil dela.
@@ -645,6 +645,8 @@ Abrir: **Dispositivos** › **Novo dispositivo** › **MQTT** › **Cliente (bro
 - **Tópico de estado (opcional)** (ex.: `datahawk/gateway/estado`)
 - **Codificação** (opções: UTF-8 (texto, JSON) | Latin-1 | Binário (hex); padrão: UTF-8 (texto, JSON))
 - **Separador de campos** (padrão: `;`)
+- **Maior mensagem (MB)** (padrão: `5`)
+- **Memória para mensagens (MB)** (padrão: `100`)
 - **Dispositivo ativo** (caixa, vem marcada)
 - Botões: **Usar o broker interno**, **Publicação**, **Salvar**
 
@@ -686,7 +688,7 @@ Abrir: selecionar o dispositivo › **Novo ponto**.
 
 ### Broker MQTT interno
 
-Controller › Serviços › Broker MQTT. O próprio DataHawk vira o broker. Para usá-lo em **MQTT › Cliente**, clique em **Usar o broker interno**. Equipamentos da rede precisam de um usuário criado na aba **Usuários** do broker (a conexão sem senha vem liberada só para a própria máquina). Limite padrão de 100 clientes, ajustável. Não esqueça de liberar a porta 1883 no firewall.
+Controller › Serviços › Broker MQTT. O próprio DataHawk vira o broker. Para usá-lo em **MQTT › Cliente**, clique em **Usar o broker interno**. Equipamentos da rede precisam de um usuário criado na aba **Usuários** do broker (a conexão sem senha vem liberada só para a própria máquina). Limite padrão de 100 clientes, ajustável. Mensagens acima de 5 MB são recusadas, e as retidas somam no máximo 100 MB; um owner muda isso na aba de configuração. Depois de 10 senhas erradas seguidas, novas tentativas do mesmo usuário e endereço esperam 1 minuto. Não esqueça de liberar a porta 1883 no firewall.
 
 Na tela do broker há as abas de clientes, tópicos, registro, configuração e usuários. O estado é controlado pelos botões **Iniciar**, **Pausar**, **Reiniciar** e **Parar**, e **Validar** faz um teste completo.
 
@@ -705,6 +707,8 @@ Na tela do broker há as abas de clientes, tópicos, registro, configuração e 
 - **Manter sessões de clientes com "sessão limpa" desligada** (caixa, vem desmarcada)
 - **Registrar cada publicação no log do broker** (caixa, vem desmarcada)
 - **Fila por cliente (mensagens)** (padrão: `1000`)
+- **Maior mensagem (MB)** (padrão: `5`)
+- **Memória para mensagens (MB)** (padrão: `100`)
 - **Tempo limite (s)** (padrão: `15`)
 - Botões: **Iniciar**, **Validar**, **Salvar e aplicar**, **Enviar .pfx**, **Gerar autoassinado**
 
@@ -1002,7 +1006,7 @@ Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar val
 
 - O bloco fica marcado com erro, o que depende das saídas dele não executa, o trigger soma um erro e a mensagem vai para o Registro. Os ramos independentes continuam.
 - A saída `error` leva a mensagem nas falhas que o bloco trata: leitura de tag ou variável sem valor bom, status HTTP fora de 2xx, SOAP Fault, impressão, email, procedure, campo de JSON que não existe, Ler MQTT sem mensagem e blocos C#.
-- **Limitação da versão 1.0.18**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
+- **Limitação da versão 1.0.19**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
 - Para reagir com segurança a uma falha desses blocos, marque antes e confirme depois: escreva `true` numa variável `Falha_Gravacao`; ligue `ok` dela em ⏵ do bloco que pode falhar; ligue `ok` do bloco em ⏵ de outro Escrever variável que grava `false`. Se a variável ficar `true`, falhou. Num trigger "Baseado em valores" sobre ela, use **Manter por** com um tempo maior que o da operação.
 
 ### Fórmula
@@ -2100,7 +2104,7 @@ CREATE TABLE producao (
 
 - Use a sintaxe do SQLite: `datetime('now','localtime')`, `LIMIT 10`, `||` para concatenar. Não existe `GETDATE()` nem `TOP`.
 - Exporta e importa CSV, e baixa o arquivo `.db`.
-- Entra no backup quando a caixa **Incluir o banco local (menu Banco local)** está marcada, tanto em **Exportar** quanto no backup automático. Também dá para baixar só ele em **Baixar banco (.db)**.
+- Tem um backup próprio, separado do backup de configuração: Configurações › **Geral** › painel **Backup e restauração** › **Backup do banco local** (seção 14). Também dá para baixar só o arquivo em **Baixar banco (.db)**.
 - Não apaga registros antigos sozinho. Crie um Job com Executar SQL: `DELETE FROM producao WHERE quando < datetime('now','localtime','-90 days')`.
 
 #### Formulário "Nova tabela"
@@ -2286,6 +2290,14 @@ Abrir: **Serviços** › **Impressão** › **Nova impressora**.
 - Com **Conexão** = Dispositivo cadastrado (serial/USB-COM, socket): aparece **Dispositivo** (lista: escolha um item); some **IP ou nome[:porta]**
 - Botões: **Testar conexão**, **Salvar**
 
+#### Janela "Limites da fila" de impressão
+
+Abrir: **Serviços** › **Impressão** › **Fila de impressão** › **Limites da fila** (só owner).
+
+- **Máximo de trabalhos esperando** (obrigatório; padrão: `1000`)
+- **Máximo de memória (MB)** (obrigatório; padrão: `200`)
+- Botões: **Salvar**
+
 #### Editor de etiqueta
 
 Abrir: **Serviços** › **Impressão** › **Nova etiqueta**, dar um **Nome** e clicar em **Criar**.
@@ -2370,6 +2382,9 @@ Abrir: **Serviços** › **Visão** › **Novo modelo**. Clique em **Escolher o 
 
 - O modo fica em Configurações › Geral › painel **Modo de operação** › **Trocar**. Um Controller só troca de modo restaurando os padrões de fábrica.
 - Vincular: no Edge, informe o endereço do Controller e o **código de vínculo**; no Controller, em **Edges**, um owner aprova depois de conferir o código.
+- **Backup de um Edge pelo Controller**: a configuração em **Controller** › **Serviços** › **Backup dos Edges** e o banco local em **Backup do banco local dos Edges**, onde os Edges são marcados um a um (um Edge aprovado depois não entra sozinho). Os arquivos aparecem em **Backups guardados**, na tela de cada Edge.
+- O backup de um Edge pode ser restaurado em outro Edge, por exemplo para trocar um computador com defeito. Quem recebe mantém o próprio nome, identidade e vínculo. Confira antes de ligar os dispositivos: se o Edge de origem continuar funcionando, os dois podem comandar os mesmos equipamentos.
+- **Nomes sem repetição**: o Controller recusa um nome já usado por outra instância e sugere um livre, como `Linha1-2`. Maiúsculas e espaços não contam. Instâncias que já tinham o mesmo nome mostram **Nome repetido** na lista, com o botão **Renomear**.
 - Portas entre eles: 5443/TCP, e 5444/UDP para a descoberta. A descoberta só funciona na mesma rede local.
 - **Failover**: cadastre o outro DataHawk em Dispositivos › DataHawk. Cada projeto dele vira um ponto que fica falso quando para ou quando a conexão cai. Use um trigger com **borda de descida** e o bloco **Comandar DataHawk**. Para não reagir a uma atualização, confira se o ponto **Atualizando** está falso.
 - O outro DataHawk mostra projetos, triggers e o estado dele, não as tags dele. Para compartilhar valores entre DataHawks, use MQTT ou TCP.
@@ -2418,8 +2433,10 @@ Treina modelos com fotos da própria pessoa. Não coleta tags nem roda automaç�
 
 ## 14. Backup, atualização e diagnóstico
 
-- **Exportar backup** (owner): gera um arquivo cifrado `.dhbak` com dispositivos, variáveis, projetos, usuários e configurações. O Banco local vai junto se a caixa **Incluir o banco local (menu Banco local)** estiver marcada. Não leva apêndices, logs nem a rede do sistema. Sem a senha não dá para restaurar.
+- **Exportar backup** (owner): gera um arquivo cifrado `.dhbak` com dispositivos, variáveis, projetos, usuários e configurações. O Banco local não vai junto: ele tem o próprio backup. Não leva apêndices, logs nem a rede do sistema. Sem a senha não dá para restaurar. Arquivos feitos até a 1.0.18 que levam o banco local continuam restauráveis.
 - **Backup automático**: diário, semanal ou a cada N horas, numa pasta do servidor.
+- **Backup do banco local** (owner): gera um arquivo cifrado `.dhldb`, com agenda, pasta e senha próprias em **Configurar**. Em **Ver**, na mesma linha, ficam os arquivos guardados, **Exportar** e **Restaurar de um arquivo**. Restaurar troca todo o conteúdo do banco local, sem reiniciar o DataHawk; o banco de antes fica em `backup/local-before-restore.db`.
+- **Backups salvos** mostra os arquivos em árvore: a instância e, dentro dela, as datas. Várias instâncias podem usar a mesma pasta.
 - **Restaurar** traz tudo pausado: inicie dispositivos e projetos depois de conferir.
 - **Exportar projeto** (`.dhproject`, owner) leva um projeto com tudo o que ele usa. As automações chegam pausadas e a IHM sem publicar.
 - **Atualizações**: Configurações › aba **Geral** › painel **Atualizações**. Funciona sem internet com **Enviar pacote**. O serviço reinicia e volta sozinho à versão anterior se a nova não subir.
@@ -2439,7 +2456,6 @@ Abrir: **Configurações** › **Geral** › painel **Backup e restauração** �
 
 - **Senha do arquivo (mínimo 8 caracteres)** (obrigatório; senha)
 - **Confirme a senha** (obrigatório; senha)
-- **Incluir o banco local (menu Banco local)** (caixa, vem marcada)
 - **Incluir a identidade da instalação (UUID, modo e certificado)** (caixa, vem marcada)
 - Botões: **Exportar**
 
@@ -2461,11 +2477,36 @@ Abrir: mesmo painel › **Configurar**.
 - **Pasta de destino (no servidor)** (obrigatório)
 - **Manter** (padrão: `14`)
 - **Senha dos arquivos (mínimo 8 caracteres)** (senha)
-- **Incluir o banco local (menu Banco local)** (caixa, vem marcada)
 - **Incluir a identidade da instalação (UUID, modo e certificado)** (caixa, vem marcada)
 - Com **Frequência** = Toda semana: aparece **Dia** (opções: domingo | segunda-feira | terça-feira | quarta-feira | quinta-feira | sexta-feira | sábado; padrão: domingo)
 - Com **Frequência** = A cada N horas: aparece **A cada (horas)** (padrão: `24`); some **Horário (do servidor)**
 - Botões: **Executar agora**, **Salvar**
+
+#### Janela "Backup do banco local"
+
+Abrir: mesmo painel › linha **Backup do banco local** › **Configurar**.
+
+- **Fazer backup automaticamente** (caixa, vem desmarcada)
+- **Frequência** (opções: Todo dia | Toda semana | A cada N horas; padrão: Todo dia)
+- **Horário (do servidor)** (padrão: `02:00`)
+- **Pasta de destino (no servidor)** (obrigatório)
+- **Manter** (padrão: `14`)
+- **Senha dos arquivos (mínimo 8 caracteres)** (senha)
+- Com **Frequência** = Toda semana: aparece **Dia** (opções: domingo | segunda-feira | terça-feira | quarta-feira | quinta-feira | sexta-feira | sábado; padrão: domingo)
+- Com **Frequência** = A cada N horas: aparece **A cada (horas)** (padrão: `24`); some **Horário (do servidor)**
+- Botões: **Executar agora**, **Salvar**
+
+#### Janelas "Exportar banco local" e "Restaurar banco local"
+
+Abrir: mesma linha › **Ver** › **Exportar** ou **Restaurar de um arquivo**.
+
+- **Senha do arquivo (mínimo 8 caracteres)** (obrigatório; senha)
+- **Confirme a senha** (obrigatório; senha)
+- Botões: **Exportar**
+
+- **Arquivo de backup** (obrigatório; arquivo)
+- **Senha do arquivo** (obrigatório; senha)
+- Botões: **Restaurar**
 
 #### Janela "Modo de operação"
 
@@ -2516,6 +2557,12 @@ Só para owner e sem volta: oriente a exportar um backup antes e confirme se é 
 | Imagem capturada por uma câmera | 10 minutos na memória |
 | Arquivo de modelo de IA | 1 GB |
 | Ajustes no bloco Preparar imagem | 20 |
+| Fila de impressão | 1.000 trabalhos ou 200 MB, ajustável em **Limites da fila**. Com ela cheia, a impressão nova é recusada e a saída `error` do bloco diz o motivo |
+| Mensagem MQTT (dispositivo e broker interno) | 5 MB por mensagem e 100 MB no total, ajustáveis por um owner |
+| Bloco C# preso | Com 5 execuções que não param, o bloco fica **Bloqueado** até salvar o código corrigido ou reiniciar |
+| `State` de um bloco C# | Aviso a partir de 50 MB |
+| Cliente do TCP servidor que não lê os dados | Desconectado depois de 5 segundos |
+| Arquivos de log | 14 dias e 1 GB no total; os mais antigos são apagados |
 
 Não há limite fixo de dispositivos nem de tags; o tempo de resposta do CLP costuma limitar antes. O DataHawk não é de tempo real: não use para controle rápido (abaixo de 100 ms) nem malha PID crítica. Isso fica no CLP.
 
