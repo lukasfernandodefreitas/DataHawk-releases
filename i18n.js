@@ -9,13 +9,6 @@ const TEXTS = {
     "sub": "DataHawk is an industrial gateway. It reads PLCs, cameras and other equipment, automates tasks and delivers the data to whoever needs it.",
     "ctaInstall": "Install now",
     "ctaRelease": "Latest release",
-    "flowAria": "PLCs, scales and cameras send data to DataHawk, which delivers it to operator screens, databases and email.",
-    "fPlc": "PLCs",
-    "fScale": "Scales",
-    "fMeter": "Cameras",
-    "fHmi": "Screens",
-    "fDb": "Databases",
-    "fMail": "Email",
     "layersH": "From the machine to the decision",
     "layersP": "It runs as a service on Windows or Linux, is configured in the browser and keeps working without internet.",
     "collect": "Collect",
@@ -114,7 +107,9 @@ const TEXTS = {
     "mTrainer": "Trains AI models with photos from the line. It works linked to a Controller.",
     "topoH": "See what each DataHawk uses",
     "topoP": "The Controller draws a map with the PLCs, databases, folders, printers and APIs of every instance. What several of them share appears only once, and failures stand out.",
-    "topoAlt": "Network topology map with a Controller, four lines, their PLCs and the servers they share, with failures in red"
+    "topoAlt": "Network topology map with a Controller, four lines, their PLCs and the servers they share, with failures in red",
+    "train": "Train",
+    "trainLayerP": "AI models made with photos from your line, to find objects or classify each photo."
   },
   "pt-BR": {
     "metaDesc": "Gateway industrial para Windows e Linux: lê CLPs, câmeras e equipamentos, automatiza sem programar, inspeciona peças por imagem, mostra telas de operação e entrega os dados a bancos, APIs e MQTT.",
@@ -125,13 +120,6 @@ const TEXTS = {
     "sub": "O DataHawk é um gateway industrial. Ele lê CLPs, câmeras e outros equipamentos, automatiza tarefas e entrega os dados a quem precisa.",
     "ctaInstall": "Instalar agora",
     "ctaRelease": "Última versão",
-    "flowAria": "CLPs, balanças e câmeras enviam dados ao DataHawk, que os entrega a telas de operação, bancos de dados e email.",
-    "fPlc": "CLPs",
-    "fScale": "Balanças",
-    "fMeter": "Câmeras",
-    "fHmi": "Telas",
-    "fDb": "Bancos",
-    "fMail": "Email",
     "layersH": "Da máquina à decisão",
     "layersP": "Roda como serviço no Windows ou no Linux, é configurado pelo navegador e continua funcionando sem internet.",
     "collect": "Coletar",
@@ -230,7 +218,9 @@ const TEXTS = {
     "mTrainer": "Treina modelos de IA com fotos da linha. Funciona vinculado a um Controller.",
     "topoH": "Veja o que cada DataHawk usa",
     "topoP": "O Controller desenha um mapa com os CLPs, bancos, pastas, impressoras e APIs de cada instância. O que várias usam aparece uma vez só, e as falhas ficam em destaque.",
-    "topoAlt": "Mapa da topologia de rede com um Controller, quatro linhas, os CLPs delas e os servidores em comum, com as falhas em vermelho"
+    "topoAlt": "Mapa da topologia de rede com um Controller, quatro linhas, os CLPs delas e os servidores em comum, com as falhas em vermelho",
+    "train": "Treinar",
+    "trainLayerP": "Modelos de IA criados com fotos da sua linha, para achar objetos ou classificar cada foto."
   },
   "es": {
     "metaDesc": "Gateway industrial para Windows y Linux: lee PLC, cámaras y equipos, automatiza sin programar, inspecciona piezas por imagen, muestra pantallas de operación y entrega los datos a bases de datos, API y MQTT.",
@@ -241,13 +231,6 @@ const TEXTS = {
     "sub": "DataHawk es un gateway industrial. Lee PLC, cámaras y otros equipos, automatiza tareas y entrega los datos a quien los necesita.",
     "ctaInstall": "Instalar ahora",
     "ctaRelease": "Última versión",
-    "flowAria": "Los PLC, las básculas y las cámaras envían datos a DataHawk, que los entrega a pantallas de operación, bases de datos y correo.",
-    "fPlc": "PLC",
-    "fScale": "Básculas",
-    "fMeter": "Cámaras",
-    "fHmi": "Pantallas",
-    "fDb": "Bases de datos",
-    "fMail": "Correo",
     "layersH": "De la máquina a la decisión",
     "layersP": "Funciona como servicio en Windows o Linux, se configura desde el navegador y sigue funcionando sin internet.",
     "collect": "Recopilar",
@@ -346,7 +329,9 @@ const TEXTS = {
     "mTrainer": "Entrena modelos de IA con fotos de la línea. Funciona vinculado a un Controller.",
     "topoH": "Vea qué usa cada DataHawk",
     "topoP": "El Controller dibuja un mapa con los PLC, bases de datos, carpetas, impresoras y API de cada instancia. Lo que varias comparten aparece una sola vez, y los fallos quedan destacados.",
-    "topoAlt": "Mapa de la topología de red con un Controller, cuatro líneas, sus PLC y los servidores compartidos, con los fallos en rojo"
+    "topoAlt": "Mapa de la topología de red con un Controller, cuatro líneas, sus PLC y los servidores compartidos, con los fallos en rojo",
+    "train": "Entrenar",
+    "trainLayerP": "Modelos de IA creados con fotos de su línea, para encontrar objetos o clasificar cada foto."
   },
   "it": {
     "metaDesc": "Gateway industriale per Windows e Linux: legge PLC, telecamere e apparecchiature, automatizza senza programmare, ispeziona i pezzi tramite immagini, mostra schermate operatore e consegna i dati a database, API e MQTT.",
@@ -357,13 +342,6 @@ const TEXTS = {
     "sub": "DataHawk è un gateway industriale. Legge PLC, telecamere e altre apparecchiature, automatizza le attività e consegna i dati a chi ne ha bisogno.",
     "ctaInstall": "Installa ora",
     "ctaRelease": "Ultima versione",
-    "flowAria": "PLC, bilance e telecamere inviano dati a DataHawk, che li consegna a schermate operatore, database ed email.",
-    "fPlc": "PLC",
-    "fScale": "Bilance",
-    "fMeter": "Telecamere",
-    "fHmi": "Schermate",
-    "fDb": "Database",
-    "fMail": "Email",
     "layersH": "Dalla macchina alla decisione",
     "layersP": "Funziona come servizio su Windows o Linux, si configura dal browser e continua a funzionare senza internet.",
     "collect": "Raccogliere",
@@ -462,6 +440,8 @@ const TEXTS = {
     "mTrainer": "Addestra modelli di IA con le foto della linea. Funziona collegato a un Controller.",
     "topoH": "Guarda cosa usa ogni DataHawk",
     "topoP": "Il Controller disegna una mappa con PLC, database, cartelle, stampanti e API di ogni istanza. Ciò che più istanze condividono appare una sola volta e i guasti sono in evidenza.",
-    "topoAlt": "Mappa della topologia di rete con un Controller, quattro linee, i loro PLC e i server condivisi, con i guasti in rosso"
+    "topoAlt": "Mappa della topologia di rete con un Controller, quattro linee, i loro PLC e i server condivisi, con i guasti in rosso",
+    "train": "Addestrare",
+    "trainLayerP": "Modelli di IA creati con le foto della tua linea, per trovare oggetti o classificare ogni foto."
   }
 };

@@ -28,7 +28,7 @@ nav a:hover{color:var(--accent)}
 .langs button:hover{color:var(--ink)}
 .langs button[aria-pressed=true]{color:var(--accent);background:var(--panel)}
 
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:48px;padding-block:56px 72px}
+.hero{padding-block:clamp(56px,9vw,120px) clamp(24px,4vw,48px)}
 .lead{font-size:clamp(20px,2.2vw,26px);line-height:1.35;color:var(--soft);margin-top:24px;max-width:24em}
 .sub{color:var(--muted);margin-top:16px;max-width:34em}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
@@ -36,12 +36,6 @@ nav a:hover{color:var(--accent)}
 .btn:hover{border-color:var(--accent)}
 .btn.main{background:var(--accent);border-color:var(--accent);color:#0B0D10}
 .btn.main:hover{background:#FFE05C}
-.flow{width:100%;max-width:600px;margin-inline:auto}
-.flow text{fill:var(--soft);font:500 21px Inter,Arial,sans-serif;text-anchor:middle}
-.flow .wire{fill:none;stroke:var(--accent);stroke-width:3}
-.flow .node{fill:var(--bg);stroke:var(--line);stroke-width:2.5}
-.flow .bird{color:var(--accent)}
-.flow .glyph{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
 section{padding-block:clamp(56px,8vw,96px)}
 section h2+p{color:var(--muted);margin-top:14px;max-width:44em}
@@ -116,7 +110,6 @@ footer p{max-width:46em}
 
 @media(max-width:940px){
  .ai{grid-template-columns:minmax(0,1fr);gap:48px}
- .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-block:40px 56px}
  nav{display:none}
  .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
  .os,.ex,.after,.shots,.shots+.shots{grid-template-columns:minmax(0,1fr)}
@@ -135,6 +128,7 @@ footer p{max-width:46em}
  .steps h4{margin-top:4px}
  .layers .dot{grid-row:span 2}
  .layers h3{align-self:end}.layers p{align-self:start}
+ .layers::before{bottom:70px}
  .card{padding:20px}
  .modes{gap:32px 20px}
  table thead{display:none}
@@ -142,7 +136,7 @@ footer p{max-width:46em}
  table td{display:block;border:0;padding:2px 0}
 }
 @media(max-width:400px){.modes{grid-template-columns:minmax(0,1fr)}.wrap{width:calc(100% - 32px)}.brand span{display:none}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pulse{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 main{overflow-x:clip}
 /* Scroll animation. site.js adds .motion only when the visitor accepts motion; without it everything is simply visible. */
