@@ -52,6 +52,9 @@ section h2+p{color:var(--muted);margin-top:14px;max-width:44em}
 .shots+.shots{margin-top:56px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 .shots img{width:100%;height:auto;border:2px solid var(--line);border-radius:14px}
 .shots p{color:var(--muted);margin-top:10px}
+.shots figure{margin:0;min-width:0}
+.shots figcaption{margin-top:10px;color:var(--muted);font-size:14px}
+.shots figcaption a{color:inherit}
 .modes+.shots{margin-top:72px}
 .small{font-size:15px;color:var(--muted)}
 .shots~.small{margin-top:32px;max-width:62em}
