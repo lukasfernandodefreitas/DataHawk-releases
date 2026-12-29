@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.21. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.22. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -863,7 +863,7 @@ Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che
 
 **In base a valori**: osserva un tag o una variabile.
 - **Osserva (tag o variabile)**, **Condizione** e **Riferimento** (valore fisso, tag o variabile).
-- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta). **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**. Con questa opzione, **Ripeti ogni (ms)** non vale più.
+- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta). **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**. Con questa opzione, **Ripeti ogni (ms)** non vale più.
 - Evento: scatta a ogni occorrenza, confrontando con l'ultima lettura.
 - **Verifica ogni (ms)**: da 20 ms a 60 s, predefinito 100 ms. Un impulso più corto dello scan rate del tag o di questo controllo può andare perso.
 
@@ -902,12 +902,12 @@ In **Osserva (tag o variabile)** e in **Riferimento**, prima scegliere il tipo (
 - **Mantieni per (ms)** (predefinito: `0`)
 - **Ripeti ogni (ms)** (predefinito: `0`)
 - **Verifica ogni (ms)** (predefinito: `100`)
-- **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente** (casella, non selezionata per impostazione predefinita)
+- **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera** (casella, non selezionata per impostazione predefinita)
 - **Tempo massimo di un'esecuzione (ms)** (predefinito: `30000`)
 - **Avvia attivo** (casella, selezionata per impostazione predefinita)
 - Con **Condizione** = "= 1 vero (≠ 0)" o "= 0 falso (= 0)": scompare **Riferimento**
-- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**
-- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**
+- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**
+- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**
 - Pulsanti: **Scegli tag…**, **Crea e apri l'editor**
 
 ##### Job (pianificato)
@@ -961,12 +961,12 @@ Uscite del nodo **Trigger**, per tipo:
 | In base a valori | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Job (pianificato) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Messaggio MQTT | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
-| Su richiesta | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| Su richiesta | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `item`, `index`, `time`, `finished` |
 | Avviso | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` è il numero dell'attivazione. `item` e `index` hanno un valore solo quando il comando è arrivato da un elemento di elenco. In Job (pianificato), `value` è l'orario previsto.
 
-`started` esce una volta, all'inizio del trigger, prima della prima attivazione. `finished` esce una volta, alla fine, dopo l'ultima ripetizione e con tutto già eseguito. Nessuna delle due esce a ogni ripetizione. Usare `started` per azzerare le variabili e `finished` per agire sul risultato. Un blocco collegato a `finished` può usare anche i valori dell'ultima attivazione. Fermare o modificare il trigger a metà non esegue `finished`.
+`started` esce una volta, all'inizio del trigger, prima della prima attivazione. `finished` esce una volta, alla fine, dopo l'ultima ripetizione e con tutto già eseguito. Con **Ripeti ogni (ms)**, nessuna delle due esce a ogni ripetizione. Con l'opzione di ripetere al termine, ogni ripetizione è un'esecuzione completa, con entrambe. Usare `started` per azzerare le variabili e `finished` per agire sul risultato. Un blocco collegato a `finished` può usare anche i valori dell'ultima attivazione. Fermare o modificare il trigger a metà non esegue `finished`.
 
 Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta valgono solo quelle di confronto, non quelle di evento):
 
@@ -1009,7 +1009,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.21**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.22**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1852,7 +1852,7 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 
 #### Pannello dell'elemento "Valore"
 
-- **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Nome** (predefinito: `valore1`); **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
 - **Aspetto**: **Unità**; **Decimali**; **Dimensione del testo** (predefinito: `28`); **Colore** (predefinito: `#E6E8EB`); **Allineamento del testo** (opzioni: Sinistra | Centro | Destra; predefinito: Centro); **Grassetto** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#1C2129`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 
 #### Pannello dell'elemento "Pulsante"
@@ -1863,17 +1863,19 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 - Con **Azione** = Impulso: appare **Valore dell'impulso** (es.: `1`); **Valore dopo** (es.: `0`); **Durata dell'impulso (ms)** (es.: `500`); scompare **Valore da scrivere**
 - Con **Azione** = Somma al valore attuale: appare **Valore da sommare (negativo sottrae)** (predefinito: `1`); **Minimo**; **Massimo**; scompare **Valore da scrivere**
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); **Valore inviato all'automazione (facoltativo)**; scompare **Scrive in**, **Valore da scrivere**
-- **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
+- **Nome** (predefinito: `pulsante1`); **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
 - **Aspetto**: **Testo** (predefinito: `Pulsante`); **Testo da acceso**; **Dimensione del testo** (predefinito: `20`); **Colore** (predefinito: `#FFFFFF`); **Grassetto** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#2563EB`); **Colore da acceso** (predefinito: `#15803D`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `10`)
 
 #### Pannello dell'elemento "Interruttore"
 
+- **Nome** (predefinito: `interruttore1`)
 - **Comando**: **Azione** (opzioni: Accendi e spegni | Esegui un'automazione; predefinito: Accendi e spegni); **Scrive in** (opzioni: Tag | Variabile locale); **Valore per accendere** (predefinito: `1`); **Valore per spegnere** (predefinito: `0`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?); **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
 - **Aspetto**: **Testo** (predefinito: `Interruttore`); **Dimensione del testo** (predefinito: `18`); **Colore** (predefinito: `#E6E8EB`); **Colore da acceso** (predefinito: `#22C55E`); **Colore da spento** (predefinito: `#4B5563`); **Sfondo** (predefinito: nessun colore); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); scompare **Scrive in**, **Valore per accendere**, **Valore per spegnere**
 
 #### Pannello dell'elemento "Selettore"
 
+- **Nome** (predefinito: `selettore1`)
 - **Comando**: **Azione** (opzioni: Scrivi l'opzione scelta | Esegui un'automazione; predefinito: Scrivi l'opzione scelta); **Scrive in** (opzioni: Tag | Variabile locale); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?); **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
 - **Opzioni**: **Valore** (predefinito: `1`); **Testo** (predefinito: `Opzione 1`); colore (`#RRGGBB`)
 - **Aspetto**: **Orientamento** (opzioni: Orizzontale | Verticale; predefinito: Orizzontale); **Dimensione del testo** (predefinito: `16`); **Colore della schermata aperta** (predefinito: `#2563EB`); **Angoli arrotondati** (predefinito: `8`)
@@ -1881,31 +1883,33 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 
 #### Pannello dell'elemento "Campo numerico"
 
+- **Nome** (predefinito: `campoNumerico1`)
 - **Comando**: **Azione** (opzioni: Scrivi il valore inserito | Esegui un'automazione; predefinito: Scrivi il valore inserito); **Scrive in** (opzioni: Tag | Variabile locale); **Minimo**; **Massimo**; **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?); **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
 - **Aspetto**: **Titolo**; **Unità**; **Decimali**; **Dimensione del testo** (predefinito: `20`); **Colore** (predefinito: `#E6E8EB`); **Sfondo** (predefinito: `#0B0D10`); **Bordo** (predefinito: `#4B5563`); **Angoli arrotondati** (predefinito: `8`)
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); scompare **Scrive in**
 
 #### Pannello dell'elemento "Icona"
 
-- **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Nome** (predefinito: `icona1`); **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
 - **Automazioni (vale la prima che corrisponde)**: **Valore da** (opzioni: La stessa dell'elemento | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa dell'elemento); **Condizione** (opzioni: > maggiore di | ≥ maggiore o uguale | < minore di | ≤ minore o uguale | = uguale a | ≠ diverso da | ∈ tra (intervallo) | ∉ fuori intervallo | = 1 vero (≠ 0) | = 0 falso (= 0) | ⊃ contiene il testo; predefinito: = 1 vero (≠ 0)); **Effetto** (opzioni: Colore fisso | Lampeggia tra i colori | Gira; predefinito: Colore fisso); **Colore** (predefinito: `#22C55E`)
 - **Aspetto**: **Titolo**; **Colore** (predefinito: `#E6E8EB`); **Rotazione (gradi)** (predefinito: `0`); **Sfondo** (predefinito: nessun colore); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 - Con **Effetto** = Lampeggia tra i colori: appare **1º colore** (predefinito: `#22c55e`); **2º colore** (predefinito: `#10141a`); **3º colore (facoltativo)** (predefinito: `#10141a`); **Velocità** (opzioni: Lenta | Normale | Veloce; predefinito: Normale)
 
 #### Pannello dell'elemento "Andamento"
 
+- **Nome** (predefinito: `andamento1`)
 - **Valori**: **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno); **Testo**; **Unità**; colore (`#RRGGBB`)
 - **Aspetto**: **Titolo**; **Periodo mostrato (secondi)** (predefinito: `120`); **Minimo**; **Massimo**; **Unità**; **Decimali**; **Mostra legenda** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#1C2129`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 
 #### Pannello dell'elemento "Grafico a colonne"
 
-- **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Nome** (predefinito: `graficoAColonne1`); **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
 - **Valori**: **Valore da** (opzioni: La stessa dell'elemento | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa dell'elemento); **Testo**; **Unità**; colore (`#RRGGBB`)
 - **Aspetto**: **Titolo**; **Unità**; **Decimali**; **Minimo**; **Massimo**; **Colonna del nome**; **Colonna del valore**; **Mostra il valore** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#1C2129`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 
 #### Pannello dell'elemento "Tabella"
 
-- **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Nome** (predefinito: `tabella1`); **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
 - **Aspetto**: **Titolo**; **Colonne (vuoto = tutte)** (es.: `name:Name, total:Total`); **Dimensione del testo** (predefinito: `14`); **Decimali**; **Colore** (predefinito: `#E6E8EB`); **Righe alternate** (casella, selezionata per impostazione predefinita); **Massimo di elementi** (predefinito: `100`); **Mostra a pagine** (casella, non selezionata per impostazione predefinita); **Sfondo** (predefinito: `#1C2129`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 - Con **Mostra a pagine** = selezionata: appare **Elementi per pagina** (predefinito: `10`); **Altezza dei pulsanti di pagina (px)** (predefinito: `44`)
 
@@ -1914,12 +1918,13 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 - **Eventi › Al tocco dell'elemento**: **Azione** (opzioni: Nessuno | Esegui un'automazione | Scrivi un valore; predefinito: Nessuno)
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); **Valore inviato all'automazione (facoltativo)** (es.: `{id}`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?)
 - Con **Azione** = Scrivi un valore: appare **Scrive in** (opzioni: Tag | Variabile locale); **Valore da scrivere** (predefinito: `1`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?)
-- **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Nome** (predefinito: `elencoConLayoutPersonalizzato1`); **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
 - **Aspetto**: **Titolo**; **Layout dell'elemento** (elenco: scegliere un elemento); **Campo che identifica l'elemento**; **Orientamento** (opzioni: Verticale | Orizzontale; predefinito: Verticale); **Elementi affiancati** (predefinito: `1`); **Adatta gli elementi alla dimensione dell'elenco** (casella, selezionata per impostazione predefinita); **Spazio tra gli elementi** (predefinito: `8`); **Massimo di elementi** (predefinito: `200`); **Mostra a pagine** (casella, non selezionata per impostazione predefinita); **Testo quando l'elenco è vuoto** (predefinito: `Nessuna riga`); **Sfondo** (predefinito: nessun colore); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 - Con **Mostra a pagine** = selezionata: appare **Elementi per pagina** (predefinito: `10`); **Altezza dei pulsanti di pagina (px)** (predefinito: `44`)
 
 #### Pannello dell'elemento "Pulsante di navigazione"
 
+- **Nome** (predefinito: `pulsanteDiNavigazione1`)
 - **Aspetto**: **Testo** (predefinito: `Pulsante di navigazione`); **Azione** (opzioni: Apri una schermata | Apri una schermata come finestra | Torna indietro | Vai alla schermata principale | Chiudi la finestra; predefinito: Apri una schermata); **Schermata** (elenco: scegliere un elemento); **Dimensione del testo** (predefinito: `18`); **Colore** (predefinito: `#0B0D10`); **Grassetto** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#FACC15`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 
 #### Pannello della schermata (niente di selezionato)
@@ -1930,7 +1935,7 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 - **Schermata comune, dietro a tutte le altre** (casella, non selezionata per impostazione predefinita)
 - **Larghezza** (predefinito: `1920`)
 - **Altezza** (predefinito: `1080`)
-- Pulsanti: **Nessun colore**
+- Pulsanti: **Proprietà**, **Eventi**, **Nessun colore**
 
 ### Regole
 
@@ -1940,21 +1945,25 @@ Nell'area **Regole** di un elemento: quando la condizione vale, cambia il colore
 
 L'elemento **Telecamera** mostra dal vivo una telecamera già registrata in Dispositivi. Opzioni: la telecamera, il titolo, l'adattamento, lo sfondo, il bordo e **Massimo di immagini al secondo (vuoto = tutte)**. Chi è davanti al pannello vede la telecamera senza accedere: pubblicare l'HMI rende visibili solo le telecamere presenti nelle sue schermate. Senza una nuova immagine per 3 secondi, l'ultima resta attenuata, con il motivo in sovrimpressione.
 
-- **Telecamera** (elenco: scegliere un elemento)
+- **Nome** (predefinito: `telecamera1`); **Telecamera** (elenco: scegliere un elemento)
 - **Aspetto**: **Titolo**; **Adattamento** (opzioni: Immagine intera | Riempi, ritagliando | Estendi; predefinito: Immagine intera); **Massimo di immagini al secondo (vuoto = tutte)**; **Sfondo** (predefinito: `#0B0D10`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 
 ### Ancoraggio
 
-Con un elemento selezionato, la scheda **Proprietà** ha **Ancoraggio**. Su un monitor con altre proporzioni, l'elemento ancorato mantiene la distanza dai bordi selezionati; con due bordi opposti, si allunga. Senza ancoraggio, segue il centro.
+Con un elemento selezionato, la scheda **Proprietà** ha **Aggancio** e **Ancoraggio**, come Dock e Anchor di Windows Forms. L'aggancio attacca l'elemento al bordo scelto e occupa tutto il lato; **Riempi** usa lo spazio che resta. Quello più indietro si aggancia per primo (**Porta in secondo piano**). L'ancoraggio non sposta l'elemento: su un monitor con altre proporzioni, l'elemento ancorato mantiene la distanza dai bordi selezionati; con due bordi opposti, si allunga. Senza ancoraggio, segue il centro.
 
 ### Eventi
 
-Con un elemento selezionato, la scheda **Eventi** collega un'azione a ogni evento: **Clic**, **Doppio clic**, **Premere**, **Rilasciare** e **Valore modificato**. Ogni elemento mostra solo gli eventi che ha; il pulsante di navigazione non ne ha. Le azioni sono le stesse dei comandi (sezione seguente).
+Con un elemento selezionato, la scheda **Eventi** collega un'azione a ogni evento: **Clic**, **Doppio clic**, **Premere**, **Rilasciare** e **Valore modificato**. Ogni elemento mostra solo gli eventi che ha. Le azioni sono le stesse dei comandi (sezione seguente).
 
 - Il comando del **Pulsante** e quello dell'elemento di **Elenco con layout personalizzato** si trovano anch'essi nella scheda **Eventi**.
 - Il secondo clic di un doppio clic esegue solo **Doppio clic**; il primo esegue anche **Clic**.
 - **Valore modificato** avviene dopo l'invio del valore inserito nel pannello. Una modifica che arriva dal PLC non conta.
 - Se la connessione cade con il dito sullo schermo, **Rilasciare** può non avvenire. Per accendere qualcosa solo mentre è premuto, usare il pulsante con **Solo mentre è premuto**, che si spegne da solo.
+- Altri eventi: **Pressione prolungata**, **Il mouse entra**, **Il mouse esce**, **Acceso**, **Spento**, **Inizio della digitazione**, **Fine della digitazione**, **Elenco aperto**, **Elenco chiuso**, **Clic su una riga** e **Doppio clic su un elemento**. Quelli di riga esistono in tabelle ed elenchi, e `{campo}` nel valore invia quel campo della riga.
+- Con nulla di selezionato, la stessa scheda ha gli eventi della schermata: **Schermata aperta**, **Schermata in primo piano**, **Schermata non più in primo piano** e **Schermata chiusa**.
+- Il **+** accanto a un evento crea in questo progetto un trigger di tipo **Su richiesta** con il nome dell'elemento e dell'evento (`pulsante1_Click`) e collega i due. Il **Nome** dell'elemento è in **Proprietà**.
+- Il progetto HMI ha la scheda **Trigger**, con tutti i tipi di trigger. Valgono appena salvati; le schermate, solo dopo la pubblicazione.
 
 ### Dati
 
@@ -1991,7 +2000,7 @@ Gli elementi del gruppo Comandi scrivono in un tag o variabile, o avviano un'aut
 
 - **Scrivi un valore**, **Inverti (acceso/spento)**, **Impulso** (da 50 ms a 60 s), **Somma al valore attuale**, **Scrivi il valore inserito** (con minimo e massimo), **Scrivi l'opzione scelta**, **Accendi e spegni**.
 - **Solo mentre è premuto**: accende alla pressione e spegne al rilascio. Se il pannello si chiude o perde la rete, DataHawk spegne entro circa 2 secondi. Non è una funzione di sicurezza.
-- **Esegui un'automazione**: scegliere un trigger di tipo **Su richiesta**. Il nodo Trigger riceve il valore, il pannello, la schermata e l'elemento. Se l'automazione fallisce, il pannello mostra l'errore. Un nuovo tocco mentre è in esecuzione viene rifiutato.
+- **Esegui un'automazione**: scegliere un trigger di tipo **Su richiesta**. Il nodo Trigger riceve il valore, il pannello, la schermata, l'elemento e l'evento. Se l'automazione fallisce, il pannello mostra l'errore. Un nuovo tocco mentre è in esecuzione viene rifiutato.
 - **Domanda prima di inviare (facoltativa)**: chiede conferma all'operatore.
 - Bloccare nella schermata non basta: ciò che non deve accadere va impedito nel PLC.
 - **Comandi** (nel progetto) conserva il registro degli ultimi 90 giorni.
@@ -2437,6 +2446,7 @@ Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli
 - **Invia agli Edge** (solo owner) sceglie la versione di ogni Edge. Le automazioni iniziano a usarla senza modifiche. Un Edge spento la riceve quando torna.
 - In quella finestra, scegliere la versione nella riga di ogni Edge (o **Non usare**, o **Tutti sulla v3**) e fare clic su **Applica**. Avvisa quando la versione non ha una classe cercata da un'automazione dell'Edge. Stati: **Installato**, **In attesa dell'Edge**, **Download in corso**, **Non installato** (usare **Invia di nuovo**), **Ripristinato sull'Edge** e **In rimozione**.
 - Facendo clic sul modello si aprono le versioni: **Usa questa versione sul Controller**, **Elimina versione** e **Nome e classi**.
+- **Elimina modello** nel Controller rimuove il modello dagli Edge e lo elimina in un solo passaggio. Se è in qualche Edge, solo l'owner può eliminarlo. Con un Edge spento, il modello resta come **In eliminazione** e scompare quando l'Edge torna. Se un'automazione di un Edge usa il modello, anche disattivata, l'eliminazione viene rifiutata e la schermata indica l'Edge e l'automazione.
 - Si può tornare alla versione precedente qui o nell'Edge stesso, in Servizi › Visione.
 
 ### Topologia della rete

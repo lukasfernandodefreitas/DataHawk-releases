@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.21. Language of the screen names: English.
+DataHawk version described: 1.0.22. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -863,7 +863,7 @@ The **Record** of the project shows manual runs, errors and what the Log block w
 
 **Based on values**: watches a tag or variable.
 - **Watch (tag or variable)**, **Condition** and **Reference** (fixed value, tag or variable).
-- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once). **Repeat after finishing: the next repetition starts as soon as the previous one ends**. With it, **Repeat every (ms)** no longer applies.
+- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once). **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**. With it, **Repeat every (ms)** no longer applies.
 - Event: fires at every occurrence, comparing with the last reading.
 - **Check every (ms)**: from 20 ms to 60 s, default 100 ms. A pulse shorter than the scan rate of the tag or than this check can be missed.
 
@@ -902,12 +902,12 @@ In **Watch (tag or variable)** and in **Reference**, first choose the type (**Fi
 - **Hold for (ms)** (default: `0`)
 - **Repeat every (ms)** (default: `0`)
 - **Check every (ms)** (default: `100`)
-- **Repeat after finishing: the next repetition starts as soon as the previous one ends** (checkbox, unchecked by default)
+- **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true** (checkbox, unchecked by default)
 - **Maximum time of a run (ms)** (default: `30000`)
 - **Start active** (checkbox, checked by default)
 - With **Condition** = "= 1 true (≠ 0)" or "= 0 false (= 0)": hides **Reference**
-- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: the next repetition starts as soon as the previous one ends**
-- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: the next repetition starts as soon as the previous one ends**
+- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**
+- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**
 - Buttons: **Choose tag…**, **Create and open the editor**
 
 ##### Job (scheduled)
@@ -961,12 +961,12 @@ Outputs of the **Trigger** node, by type:
 | Based on values | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Job (scheduled) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | MQTT message | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
-| On demand | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| On demand | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `item`, `index`, `time`, `finished` |
 | Alert | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` is the number of the firing. `item` and `index` only have a value when the command came from a list item. In Job (scheduled), `value` is the scheduled time.
 
-`started` comes out once, at the start of the trigger, before the first firing. `finished` comes out once, at the end, after the last repetition and with everything already executed. Neither comes out at each repetition. Use `started` to reset variables and `finished` to act on the result. A block wired to `finished` can also use values from the last firing. Stopping or changing the trigger midway does not run `finished`.
+`started` comes out once, at the start of the trigger, before the first firing. `finished` comes out once, at the end, after the last repetition and with everything already executed. With **Repeat every (ms)**, neither comes out at each repetition. With the option to repeat after finishing, each repetition is a complete run, with both. Use `started` to reset variables and `finished` to act on the result. A block wired to `finished` can also use values from the last firing. Stopping or changing the trigger midway does not run `finished`.
 
 Conditions of the "Based on values" trigger and of the Compare block (in Compare only the comparison ones apply, not the event ones):
 
@@ -1009,7 +1009,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.21**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.22**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1852,7 +1852,7 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "Value"
 
-- **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Name** (default: `value1`); **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Appearance**: **Unit**; **Decimal places**; **Text size** (default: `28`); **Color** (default: `#E6E8EB`); **Text alignment** (options: Left | Center | Right; default: Center); **Bold** (checkbox, checked by default); **Background** (default: `#1C2129`); **Border** (default: no color); **Rounded corners** (default: `8`)
 
 #### Panel of the element "Button"
@@ -1863,17 +1863,19 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 - With **Action** = Pulse: shows **Value of the pulse** (e.g. `1`); **Value afterwards** (e.g. `0`); **Pulse time (ms)** (e.g. `500`); hides **Value to write**
 - With **Action** = Add to the current value: shows **Value to add (negative subtracts)** (default: `1`); **Minimum**; **Maximum**; hides **Value to write**
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)**; hides **Writes to**, **Value to write**
-- **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
+- **Name** (default: `button1`); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Text** (default: `Button`); **Text when on**; **Text size** (default: `20`); **Color** (default: `#FFFFFF`); **Bold** (checkbox, checked by default); **Background** (default: `#2563EB`); **Color when on** (default: `#15803D`); **Border** (default: no color); **Rounded corners** (default: `10`)
 
 #### Panel of the element "Switch"
 
+- **Name** (default: `switch1`)
 - **Command**: **Action** (options: Turn on and off | Run an automation; default: Turn on and off); **Writes to** (options: Tag | Local variable); **Value for on** (default: `1`); **Value for off** (default: `0`); **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Text** (default: `Switch`); **Text size** (default: `18`); **Color** (default: `#E6E8EB`); **Color when on** (default: `#22C55E`); **Color when off** (default: `#4B5563`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); hides **Writes to**, **Value for on**, **Value for off**
 
 #### Panel of the element "Selector"
 
+- **Name** (default: `selector1`)
 - **Command**: **Action** (options: Write the chosen option | Run an automation; default: Write the chosen option); **Writes to** (options: Tag | Local variable); **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Options**: **Value** (default: `1`); **Text** (default: `Option 1`); color (`#RRGGBB`)
 - **Appearance**: **Orientation** (options: Horizontal | Vertical; default: Horizontal); **Text size** (default: `16`); **Color of the open screen** (default: `#2563EB`); **Rounded corners** (default: `8`)
@@ -1881,31 +1883,33 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "Number field"
 
+- **Name** (default: `numberField1`)
 - **Command**: **Action** (options: Write the entered value | Run an automation; default: Write the entered value); **Writes to** (options: Tag | Local variable); **Minimum**; **Maximum**; **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Title**; **Unit**; **Decimal places**; **Text size** (default: `20`); **Color** (default: `#E6E8EB`); **Background** (default: `#0B0D10`); **Border** (default: `#4B5563`); **Rounded corners** (default: `8`)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); hides **Writes to**
 
 #### Panel of the element "Icon"
 
-- **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Name** (default: `icon1`); **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Automations (the first one that matches applies)**: **Value from** (options: Same as the element | Tag | Local variable | Data of this HMI; default: Same as the element); **Condition** (options: > greater than | ≥ greater than or equal to | < less than | ≤ less than or equal to | = equal to | ≠ not equal to | ∈ between (range) | ∉ outside the range | = 1 true (≠ 0) | = 0 false (= 0) | ⊃ contains the text; default: = 1 true (≠ 0)); **Effect** (options: Fixed color | Blink between colors | Spin; default: Fixed color); **Color** (default: `#22C55E`)
 - **Appearance**: **Title**; **Color** (default: `#E6E8EB`); **Rotation (degrees)** (default: `0`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Effect** = Blink between colors: shows **1st color** (default: `#22c55e`); **2nd color** (default: `#10141a`); **3rd color (optional)** (default: `#10141a`); **Speed** (options: Slow | Normal | Fast; default: Normal)
 
 #### Panel of the element "Trend"
 
+- **Name** (default: `trend1`)
 - **Values**: **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None); **Text**; **Unit**; color (`#RRGGBB`)
 - **Appearance**: **Title**; **Period shown (seconds)** (default: `120`); **Minimum**; **Maximum**; **Unit**; **Decimal places**; **Show legend** (checkbox, checked by default); **Background** (default: `#1C2129`); **Border** (default: no color); **Rounded corners** (default: `8`)
 
 #### Panel of the element "Column chart"
 
-- **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Name** (default: `columnChart1`); **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Values**: **Value from** (options: Same as the element | Tag | Local variable | Data of this HMI; default: Same as the element); **Text**; **Unit**; color (`#RRGGBB`)
 - **Appearance**: **Title**; **Unit**; **Decimal places**; **Minimum**; **Maximum**; **Name column**; **Value column**; **Show the value** (checkbox, checked by default); **Background** (default: `#1C2129`); **Border** (default: no color); **Rounded corners** (default: `8`)
 
 #### Panel of the element "Table"
 
-- **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Name** (default: `table1`); **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Appearance**: **Title**; **Columns (empty = all)** (e.g. `name:Name, total:Total`); **Text size** (default: `14`); **Decimal places**; **Color** (default: `#E6E8EB`); **Striped rows** (checkbox, checked by default); **Maximum items** (default: `100`); **Show in pages** (checkbox, unchecked by default); **Background** (default: `#1C2129`); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Show in pages** = checked: shows **Items per page** (default: `10`); **Height of the page buttons (px)** (default: `44`)
 
@@ -1914,12 +1918,13 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 - **Events › When an item is touched**: **Action** (options: None | Run an automation | Write a value; default: None)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)** (e.g. `{id}`); **Question before sending (optional)** (E.g.: Start the line?)
 - With **Action** = Write a value: shows **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?)
-- **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Name** (default: `listWithYourOwnLayout1`); **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Appearance**: **Title**; **Item layout** (list: choose an item); **Field that identifies the item**; **Orientation** (options: Vertical | Horizontal; default: Vertical); **Items side by side** (default: `1`); **Fit the items to the list** (checkbox, checked by default); **Space between items** (default: `8`); **Maximum items** (default: `200`); **Show in pages** (checkbox, unchecked by default); **Text when the list is empty** (default: `No rows`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Show in pages** = checked: shows **Items per page** (default: `10`); **Height of the page buttons (px)** (default: `44`)
 
 #### Panel of the element "Navigation button"
 
+- **Name** (default: `navigationButton1`)
 - **Appearance**: **Text** (default: `Navigation button`); **Action** (options: Open a screen | Open a screen as a window | Go back | Go to the main screen | Close the window; default: Open a screen); **Screen** (list: choose an item); **Text size** (default: `18`); **Color** (default: `#0B0D10`); **Bold** (checkbox, checked by default); **Background** (default: `#FACC15`); **Border** (default: no color); **Rounded corners** (default: `8`)
 
 #### Panel of the screen (nothing selected)
@@ -1930,7 +1935,7 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 - **Common screen, behind all the others** (checkbox, unchecked by default)
 - **Width** (default: `1920`)
 - **Height** (default: `1080`)
-- Buttons: **No color**
+- Buttons: **Properties**, **Events**, **No color**
 
 ### Rules
 
@@ -1940,21 +1945,25 @@ In the **Rules** area of an element: when the condition holds, it changes the co
 
 The element **Camera** shows live a camera already registered in Devices. Options: the camera, the title, the fit, the background, the border and **Maximum images per second (empty = all)**. Whoever is in front of the panel sees the camera without logging in: publishing the HMI releases only the cameras that are on its screens. With no new image for 3 seconds, the last one is dimmed, with the reason over it.
 
-- **Camera** (list: choose an item)
+- **Name** (default: `camera1`); **Camera** (list: choose an item)
 - **Appearance**: **Title**; **Fit** (options: Whole image | Fill, cropping | Stretch; default: Whole image); **Maximum images per second (empty = all)**; **Background** (default: `#0B0D10`); **Border** (default: no color); **Rounded corners** (default: `8`)
 
 ### Anchoring
 
-With an element selected, the tab **Properties** has **Anchor**. On a monitor with another aspect ratio, the anchored element keeps its distance to the marked edges; with two opposite edges, it stretches. Without an anchor, it follows the center.
+With an element selected, the tab **Properties** has **Dock** and **Anchor**, like Dock and Anchor in Windows Forms. Docking sticks the element to the chosen edge and takes the whole side; **Fill** uses the space that is left. The element furthest back docks first (**Send to back**). Anchoring does not move the element: on a monitor with another aspect ratio, the anchored element keeps its distance to the marked edges; with two opposite edges, it stretches. Without an anchor, it follows the center.
 
 ### Events
 
-With an element selected, the tab **Events** links an action to each event: **Click**, **Double click**, **Press**, **Release** and **Value changed**. Each element shows only the events it has; the navigation button has none. The actions are the same as in the commands (section below).
+With an element selected, the tab **Events** links an action to each event: **Click**, **Double click**, **Press**, **Release** and **Value changed**. Each element shows only the events it has. The actions are the same as in the commands (section below).
 
 - The command of the **Button** and the one of the item in **List with your own layout** are also in the tab **Events**.
 - The second click of a double click runs only **Double click**; the first one also runs **Click**.
 - **Value changed** happens after the value entered on the panel is sent. A change that comes from the PLC does not count.
 - If the connection drops with the finger on the screen, **Release** may not happen. To turn something on only while pressed, use the button with **Only while pressed**, which turns off by itself.
+- Other events: **Long press**, **Mouse enters**, **Mouse leaves**, **Turned on**, **Turned off**, **Started typing**, **Finished typing**, **List opened**, **List closed**, **Click on a row** and **Double click on an item**. The row events exist in tables and lists, and `{field}` in the value sends that field of the row.
+- With nothing selected, the same tab has the events of the screen: **Screen opened**, **Screen came to the front**, **Screen left the front** and **Screen closed**.
+- The **+** beside an event creates in this project a trigger of type **On demand** named after the element and the event (`button1_Click`) and links the two. The **Name** of the element is in **Properties**.
+- The HMI project has the tab **Triggers**, with every type of trigger. They take effect as soon as they are saved; the screens, only after publishing.
 
 ### Data
 
@@ -1991,7 +2000,7 @@ The elements of the Commands group write to a tag or variable, or fire an automa
 
 - **Write a value**, **Invert (on/off)**, **Pulse** (50 ms to 60 s), **Add to the current value**, **Write the entered value** (with minimum and maximum), **Write the chosen option**, **Turn on and off**.
 - **Only while pressed**: turns on when pressed and off when released. If the panel closes or loses the network, DataHawk turns it off within about 2 seconds. It is not a safety function.
-- **Run an automation**: choose a trigger of type **On demand**. The Trigger node receives the value, the panel, the screen and the element. If the automation fails, the panel shows the error. Pressing again while it is running is refused.
+- **Run an automation**: choose a trigger of type **On demand**. The Trigger node receives the value, the panel, the screen, the element and the event. If the automation fails, the panel shows the error. Pressing again while it is running is refused.
 - **Question before sending (optional)**: asks the operator for confirmation.
 - Blocking on the screen is not enough: what must not happen has to be prevented in the PLC.
 - **Commands** (in the project) keeps the record of the last 90 days.
@@ -2437,6 +2446,7 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 - **Send to Edges** (owner only) chooses the version of each Edge. The automations start using it without editing. An Edge that is off receives it when it comes back.
 - In that window, choose the version on the row of each Edge (or **Do not use**, or **All on v3**) and click **Apply**. It warns when the version lacks a class that an automation on the Edge looks for. States: **Installed**, **Waiting for the Edge**, **Downloading**, **Not installed** (use **Send again**), **Went back on the Edge** and **Being removed**.
 - Clicking the model opens its versions: **Use this version on the Controller**, **Delete version** and **Name and classes**.
+- **Delete model** on the Controller removes the model from the Edges and deletes it in one step. If it is on any Edge, only the owner can delete it. With an Edge off, the model stays as **Being deleted** and disappears when the Edge comes back. If an automation on an Edge uses the model, even a disabled one, the deletion is refused and the screen says which Edge and automation.
 - You can go back to the previous version here or on the Edge itself, in Services › Vision.
 
 ### Network topology

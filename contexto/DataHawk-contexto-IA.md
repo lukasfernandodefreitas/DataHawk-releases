@@ -1,6 +1,6 @@
 # Contexto do DataHawk para assistentes de IA
 
-Versão do DataHawk descrita: 1.0.21. Idioma dos nomes de tela: português do Brasil.
+Versão do DataHawk descrita: 1.0.22. Idioma dos nomes de tela: português do Brasil.
 
 Este arquivo foi escrito para uma IA (ChatGPT, Claude, Gemini, Copilot ou outra). Quem o anexou quer ajuda para instalar, configurar, montar automações ou desenhar telas no DataHawk.
 
@@ -863,7 +863,7 @@ O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Regi
 
 **Baseado em valores**: observa uma tag ou variável.
 - **Observar (tag ou variável)**, **Condição** e **Referência** (valor fixo, tag ou variável).
-- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez). **Repetir após finalizar** repete sem intervalo: a próxima repetição começa assim que a anterior termina, e **Repetir a cada (ms)** deixa de valer.
+- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez). **Repetir após finalizar** executa o trigger inteiro, de `started` a `finished`, e só então confere a condição: se ainda valer, executa tudo de novo. **Repetir a cada (ms)** deixa de valer.
 - Evento: dispara a cada ocorrência, comparando com a última leitura.
 - **Verificar a cada (ms)**: de 20 ms a 60 s, padrão 100 ms. Um pulso mais curto que o scan rate da tag ou que essa verificação pode ser perdido.
 
@@ -902,12 +902,12 @@ Em **Observar (tag ou variável)** e em **Referência**, primeiro se escolhe o t
 - **Manter por (ms)** (padrão: `0`)
 - **Repetir a cada (ms)** (padrão: `0`)
 - **Verificar a cada (ms)** (padrão: `100`)
-- **Repetir após finalizar: a próxima repetição começa assim que a anterior termina** (caixa, vem desmarcada)
+- **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer** (caixa, vem desmarcada)
 - **Tempo máximo de uma execução (ms)** (padrão: `30000`)
 - **Iniciar ativo** (caixa, vem marcada)
 - Com **Condição** = "= 1 verdadeiro (≠ 0)" ou "= 0 falso (= 0)": some **Referência**
-- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: a próxima repetição começa assim que a anterior termina**
-- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: a próxima repetição começa assim que a anterior termina**
+- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer**
+- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer**
 - Botões: **Escolher tag…**, **Criar e abrir o editor**
 
 ##### Job (agendado)
@@ -961,12 +961,12 @@ Saídas do nó **Gatilho**, conforme o tipo:
 | Baseado em valores | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Job (agendado) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Mensagem MQTT | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
-| Sob demanda | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| Sob demanda | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `item`, `index`, `time`, `finished` |
 | Alerta | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` é o número do disparo. `item` e `index` só têm valor quando o comando veio de um item de lista. No Job, `value` é o horário agendado.
 
-`started` sai uma vez, no início do trigger, antes do primeiro disparo. `finished` sai uma vez, no fim, depois da última repetição e com tudo já executado. Nenhuma das duas sai a cada repetição. Use `started` para zerar variáveis e `finished` para agir com o resultado. Um bloco ligado em `finished` pode usar também valores do último disparo. Parar ou alterar o trigger no meio não executa o `finished`.
+`started` sai uma vez, no início do trigger, antes do primeiro disparo. `finished` sai uma vez, no fim, depois da última repetição e com tudo já executado. Com **Repetir a cada (ms)**, nenhuma das duas sai a cada repetição. Com **Repetir após finalizar**, cada repetição é uma execução completa, com as duas. Use `started` para zerar variáveis e `finished` para agir com o resultado. Um bloco ligado em `finished` pode usar também valores do último disparo. Parar ou alterar o trigger no meio não executa o `finished`.
 
 Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar valem só as de comparação, não as de evento):
 
@@ -1009,7 +1009,7 @@ Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar val
 
 - O bloco fica marcado com erro, o que depende das saídas dele não executa, o trigger soma um erro e a mensagem vai para o Registro. Os ramos independentes continuam.
 - A saída `error` leva a mensagem nas falhas que o bloco trata: leitura de tag ou variável sem valor bom, status HTTP fora de 2xx, SOAP Fault, impressão, email, procedure, campo de JSON que não existe, Ler MQTT sem mensagem e blocos C#.
-- **Limitação da versão 1.0.21**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
+- **Limitação da versão 1.0.22**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
 - Para reagir com segurança a uma falha desses blocos, marque antes e confirme depois: escreva `true` numa variável `Falha_Gravacao`; ligue `ok` dela em ⏵ do bloco que pode falhar; ligue `ok` do bloco em ⏵ de outro Escrever variável que grava `false`. Se a variável ficar `true`, falhou. Num trigger "Baseado em valores" sobre ela, use **Manter por** com um tempo maior que o da operação.
 
 ### Fórmula
@@ -1852,7 +1852,7 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 
 #### Painel do elemento "Valor"
 
-- **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Nome** (padrão: `valor1`); **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
 - **Aparência**: **Unidade**; **Casas decimais**; **Tamanho do texto** (padrão: `28`); **Cor** (padrão: `#E6E8EB`); **Alinhamento do texto** (opções: Esquerda | Centro | Direita; padrão: Centro); **Negrito** (caixa, vem marcada); **Fundo** (padrão: `#1C2129`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 
 #### Painel do elemento "Botão"
@@ -1863,17 +1863,19 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 - Com **Ação** = Pulso: aparece **Valor do pulso** (ex.: `1`); **Valor depois** (ex.: `0`); **Tempo do pulso (ms)** (ex.: `500`); some **Valor a escrever**
 - Com **Ação** = Somar ao valor atual: aparece **Valor a somar (negativo diminui)** (padrão: `1`); **Mínimo**; **Máximo**; some **Valor a escrever**
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); **Valor enviado para a automação (opcional)**; some **Escreve em**, **Valor a escrever**
-- **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
+- **Nome** (padrão: `botao1`); **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
 - **Aparência**: **Texto** (padrão: `Botão`); **Texto ligado**; **Tamanho do texto** (padrão: `20`); **Cor** (padrão: `#FFFFFF`); **Negrito** (caixa, vem marcada); **Fundo** (padrão: `#2563EB`); **Cor ligado** (padrão: `#15803D`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `10`)
 
 #### Painel do elemento "Chave"
 
+- **Nome** (padrão: `chave1`)
 - **Comando**: **Ação** (opções: Ligar e desligar | Disparar uma automação; padrão: Ligar e desligar); **Escreve em** (opções: Tag | Variável local); **Valor para ligar** (padrão: `1`); **Valor para desligar** (padrão: `0`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?); **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
 - **Aparência**: **Texto** (padrão: `Chave`); **Tamanho do texto** (padrão: `18`); **Cor** (padrão: `#E6E8EB`); **Cor ligado** (padrão: `#22C55E`); **Cor desligado** (padrão: `#4B5563`); **Fundo** (padrão: sem cor); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); some **Escreve em**, **Valor para ligar**, **Valor para desligar**
 
 #### Painel do elemento "Seletor"
 
+- **Nome** (padrão: `seletor1`)
 - **Comando**: **Ação** (opções: Escrever a opção escolhida | Disparar uma automação; padrão: Escrever a opção escolhida); **Escreve em** (opções: Tag | Variável local); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?); **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
 - **Opções**: **Valor** (padrão: `1`); **Texto** (padrão: `Opção 1`); cor (`#RRGGBB`)
 - **Aparência**: **Orientação** (opções: Horizontal | Vertical; padrão: Horizontal); **Tamanho do texto** (padrão: `16`); **Cor da tela aberta** (padrão: `#2563EB`); **Cantos arredondados** (padrão: `8`)
@@ -1881,31 +1883,33 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 
 #### Painel do elemento "Campo numérico"
 
+- **Nome** (padrão: `campoNumerico1`)
 - **Comando**: **Ação** (opções: Escrever o valor informado | Disparar uma automação; padrão: Escrever o valor informado); **Escreve em** (opções: Tag | Variável local); **Mínimo**; **Máximo**; **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?); **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
 - **Aparência**: **Título**; **Unidade**; **Casas decimais**; **Tamanho do texto** (padrão: `20`); **Cor** (padrão: `#E6E8EB`); **Fundo** (padrão: `#0B0D10`); **Borda** (padrão: `#4B5563`); **Cantos arredondados** (padrão: `8`)
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); some **Escreve em**
 
 #### Painel do elemento "Ícone"
 
-- **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Nome** (padrão: `icone1`); **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
 - **Automações (vale a primeira que atender)**: **Valor de** (opções: A mesma do elemento | Tag | Variável local | Dados desta IHM; padrão: A mesma do elemento); **Condição** (opções: > maior que | ≥ maior ou igual | < menor que | ≤ menor ou igual | = igual a | ≠ diferente de | ∈ entre (faixa) | ∉ fora da faixa | = 1 verdadeiro (≠ 0) | = 0 falso (= 0) | ⊃ contém o texto; padrão: = 1 verdadeiro (≠ 0)); **Efeito** (opções: Cor fixa | Piscar entre cores | Girar; padrão: Cor fixa); **Cor** (padrão: `#22C55E`)
 - **Aparência**: **Título**; **Cor** (padrão: `#E6E8EB`); **Rotação (graus)** (padrão: `0`); **Fundo** (padrão: sem cor); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 - Com **Efeito** = Piscar entre cores: aparece **1ª cor** (padrão: `#22c55e`); **2ª cor** (padrão: `#10141a`); **3ª cor (opcional)** (padrão: `#10141a`); **Velocidade** (opções: Lenta | Normal | Rápida; padrão: Normal)
 
 #### Painel do elemento "Tendência"
 
+- **Nome** (padrão: `tendencia1`)
 - **Valores**: **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum); **Texto**; **Unidade**; cor (`#RRGGBB`)
 - **Aparência**: **Título**; **Período mostrado (segundos)** (padrão: `120`); **Mínimo**; **Máximo**; **Unidade**; **Casas decimais**; **Mostrar legenda** (caixa, vem marcada); **Fundo** (padrão: `#1C2129`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 
 #### Painel do elemento "Gráfico de colunas"
 
-- **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Nome** (padrão: `graficoDeColunas1`); **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
 - **Valores**: **Valor de** (opções: A mesma do elemento | Tag | Variável local | Dados desta IHM; padrão: A mesma do elemento); **Texto**; **Unidade**; cor (`#RRGGBB`)
 - **Aparência**: **Título**; **Unidade**; **Casas decimais**; **Mínimo**; **Máximo**; **Coluna do nome**; **Coluna do valor**; **Mostrar o valor** (caixa, vem marcada); **Fundo** (padrão: `#1C2129`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 
 #### Painel do elemento "Tabela"
 
-- **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Nome** (padrão: `tabela1`); **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
 - **Aparência**: **Título**; **Colunas (vazio = todas)** (ex.: `name:Name, total:Total`); **Tamanho do texto** (padrão: `14`); **Casas decimais**; **Cor** (padrão: `#E6E8EB`); **Linhas alternadas** (caixa, vem marcada); **Máximo de itens** (padrão: `100`); **Mostrar em páginas** (caixa, vem desmarcada); **Fundo** (padrão: `#1C2129`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 - Com **Mostrar em páginas** = marcada: aparece **Itens por página** (padrão: `10`); **Altura dos botões de página (px)** (padrão: `44`)
 
@@ -1914,12 +1918,13 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 - **Eventos › Ao tocar no item**: **Ação** (opções: Nenhum | Disparar uma automação | Escrever um valor; padrão: Nenhum)
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); **Valor enviado para a automação (opcional)** (ex.: `{id}`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?)
 - Com **Ação** = Escrever um valor: aparece **Escreve em** (opções: Tag | Variável local); **Valor a escrever** (padrão: `1`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?)
-- **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Nome** (padrão: `listaComLayoutProprio1`); **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
 - **Aparência**: **Título**; **Layout do item** (lista: escolha um item); **Campo que identifica o item**; **Orientação** (opções: Vertical | Horizontal; padrão: Vertical); **Itens lado a lado** (padrão: `1`); **Ajustar os itens ao tamanho da lista** (caixa, vem marcada); **Espaço entre os itens** (padrão: `8`); **Máximo de itens** (padrão: `200`); **Mostrar em páginas** (caixa, vem desmarcada); **Texto com a lista vazia** (padrão: `Nenhuma linha`); **Fundo** (padrão: sem cor); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 - Com **Mostrar em páginas** = marcada: aparece **Itens por página** (padrão: `10`); **Altura dos botões de página (px)** (padrão: `44`)
 
 #### Painel do elemento "Botão de navegação"
 
+- **Nome** (padrão: `botaoDeNavegacao1`)
 - **Aparência**: **Texto** (padrão: `Botão de navegação`); **Ação** (opções: Abrir uma tela | Abrir uma tela como janela | Voltar | Ir para a tela principal | Fechar a janela; padrão: Abrir uma tela); **Tela** (lista: escolha um item); **Tamanho do texto** (padrão: `18`); **Cor** (padrão: `#0B0D10`); **Negrito** (caixa, vem marcada); **Fundo** (padrão: `#FACC15`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 
 #### Painel da tela (nada selecionado)
@@ -1930,7 +1935,7 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 - **Tela comum, atrás de todas as outras** (caixa, vem desmarcada)
 - **Largura** (padrão: `1920`)
 - **Altura** (padrão: `1080`)
-- Botões: **Sem cor**
+- Botões: **Propriedades**, **Eventos**, **Sem cor**
 
 ### Regras
 
@@ -1940,21 +1945,25 @@ Na área **Regras** de um elemento: quando a condição vale, muda a cor, o fund
 
 O elemento **Câmera** mostra ao vivo uma câmera já cadastrada em Dispositivos. Opções: a câmera, o título, o ajuste, o fundo, a borda e **Máximo de imagens por segundo (vazio = todas)**. Quem está na frente do painel vê a câmera sem fazer login: publicar a IHM libera só as câmeras que estão nas telas dela. Sem imagem nova por 3 segundos, a última fica apagada, com o motivo por cima.
 
-- **Câmera** (lista: escolha um item)
+- **Nome** (padrão: `camera1`); **Câmera** (lista: escolha um item)
 - **Aparência**: **Título**; **Ajuste** (opções: Imagem inteira | Preencher, cortando | Esticar; padrão: Imagem inteira); **Máximo de imagens por segundo (vazio = todas)**; **Fundo** (padrão: `#0B0D10`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 
 ### Ancoragem
 
-Com um elemento selecionado, a aba **Propriedades** tem **Ancoragem**. Num monitor de outra proporção, o elemento ancorado mantém a distância até as bordas marcadas; com duas bordas opostas, ele estica. Sem âncora, acompanha o centro.
+Com um elemento selecionado, a aba **Propriedades** tem **Encaixe** e **Ancoragem**, como o Dock e o Anchor do Windows Forms. O encaixe cola o elemento na borda escolhida e ocupa o lado inteiro; **Preencher** usa o espaço que sobrar. Quem está mais atrás encaixa primeiro (**Enviar para trás**). A ancoragem não move o elemento: num monitor de outra proporção, o elemento ancorado mantém a distância até as bordas marcadas; com duas bordas opostas, ele estica. Sem âncora, acompanha o centro.
 
 ### Eventos
 
-Com um elemento selecionado, a aba **Eventos** liga uma ação a cada evento: **Clicar**, **Duplo clique**, **Pressionar**, **Soltar** e **Valor alterado**. Cada elemento mostra só os eventos que tem; o botão de navegação não tem nenhum. As ações são as mesmas dos comandos (seção abaixo).
+Com um elemento selecionado, a aba **Eventos** liga uma ação a cada evento: **Clicar**, **Duplo clique**, **Pressionar**, **Soltar** e **Valor alterado**. Cada elemento mostra só os eventos que tem. As ações são as mesmas dos comandos (seção abaixo).
 
 - O comando do **Botão** e o do item de **Lista com layout próprio** também ficam na aba **Eventos**.
 - O segundo clique de um duplo clique executa só **Duplo clique**; o primeiro executa também **Clicar**.
 - **Valor alterado** acontece depois que o valor informado no painel é enviado. Mudança que vem do CLP não conta.
 - Se a conexão cair com o dedo na tela, **Soltar** pode não acontecer. Para ligar algo só enquanto pressionado, use o botão com **Só enquanto pressionado**, que desliga sozinho.
+- Outros eventos: **Manter pressionado**, **Mouse entrou**, **Mouse saiu**, **Ligou**, **Desligou**, **Começou a digitar**, **Terminou de digitar**, **Lista aberta**, **Lista fechada**, **Clicar numa linha** e **Duplo clique num item**. Os de linha existem em tabelas e listas, e `{campo}` no valor envia aquele campo da linha.
+- Com nada selecionado, a mesma aba tem os eventos da tela: **Tela aberta**, **Tela veio para a frente**, **Tela saiu da frente** e **Tela fechada**.
+- O **+** ao lado de um evento cria neste projeto um trigger **Sob demanda** com o nome do elemento e do evento (`botao1_Click`) e liga os dois. O **Nome** do elemento fica em **Propriedades**.
+- O projeto de IHM tem a aba **Triggers**, com todos os tipos de trigger. Eles valem assim que são salvos; as telas, só depois de publicar.
 
 ### Dados
 
@@ -1991,7 +2000,7 @@ Os elementos do grupo Comandos escrevem numa tag ou variável, ou disparam uma a
 
 - **Escrever um valor**, **Inverter (liga/desliga)**, **Pulso** (50 ms a 60 s), **Somar ao valor atual**, **Escrever o valor informado** (com mínimo e máximo), **Escrever a opção escolhida**, **Ligar e desligar**.
 - **Só enquanto pressionado**: liga ao apertar e desliga ao soltar. Se o painel fechar ou perder a rede, o DataHawk desliga em até cerca de 2 segundos. Não serve como função de segurança.
-- **Disparar uma automação**: escolha um trigger do tipo **Sob demanda**. O bloco Gatilho recebe o valor, o painel, a tela e o elemento. Se a automação falhar, o painel mostra o erro. Apertar de novo com ela em execução é recusado.
+- **Disparar uma automação**: escolha um trigger do tipo **Sob demanda**. O bloco Gatilho recebe o valor, o painel, a tela, o elemento e o evento. Se a automação falhar, o painel mostra o erro. Apertar de novo com ela em execução é recusado.
 - **Pergunta antes de enviar (opcional)**: pede confirmação ao operador.
 - Bloquear na tela não basta: o que não pode acontecer precisa ser impedido no CLP.
 - **Comandos** (no projeto) guarda o registro dos últimos 90 dias.
@@ -2437,6 +2446,7 @@ Abrir: **Serviços** › **Visão** › **Novo modelo**. Clique em **Escolher o 
 - **Enviar aos Edges** (só owner) escolhe a versão de cada Edge. As automações passam a usá-la sem edição. Um Edge desligado recebe quando voltar.
 - Nessa janela, escolha a versão na linha de cada Edge (ou **Não usar**, ou **Todos na v3**) e clique em **Aplicar**. Ela avisa quando a versão não tem uma classe que uma automação do Edge procura. Estados: **Instalado**, **Aguardando o Edge**, **Baixando**, **Não instalado** (use **Enviar de novo**), **Voltou no próprio Edge** e **Sendo retirado**.
 - Clicar no modelo abre as versões: **Usar esta versão no Controller**, **Excluir versão** e **Nome e classes**.
+- **Excluir modelo** no Controller retira o modelo dos Edges e o apaga em uma etapa. Se ele estiver em algum Edge, só o owner exclui. Com um Edge desligado, o modelo fica como **Sendo excluído** e some quando o Edge voltar. Se uma automação de um Edge usa o modelo, mesmo desativada, a exclusão é recusada e a tela diz em qual Edge e automação.
 - Dá para voltar à versão anterior por aqui ou no próprio Edge, em Serviços › Visão.
 
 ### Topologia da rede
