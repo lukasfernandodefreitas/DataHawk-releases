@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.19. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.21. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -59,7 +59,7 @@ DataHawk è un gateway industriale (IIoT). Funziona come servizio su Windows o L
 | Fare qualcosa a un'ora stabilita | Trigger "Job (pianificato)" |
 | Fare qualcosa ripetutamente, velocemente | Trigger "Sempre (intervallo fisso)" |
 | Reagire a un messaggio MQTT | Trigger "Messaggio MQTT" |
-| Un pulsante sulla schermata che fa più cose | Trigger "Pulsante HMI" e un pulsante con "Esegui un'automazione" |
+| Un pulsante sulla schermata che fa più cose | Trigger "Su richiesta" e un pulsante con "Esegui un'automazione" |
 | Un pulsante che scrive solo un valore | Pulsante dell'HMI con "Scrivi un valore", senza automazione |
 | Mostrare dati su un monitor | Progetti: progetto di tipo HMI |
 | Conservare registrazioni senza un server di database | Database locale |
@@ -154,7 +154,7 @@ La barra laterale mostra icone; il nome appare al passaggio del mouse.
 | Log | Log del sistema, con filtri e download |
 | Impostazioni | Schede **Generale**, **Rete** e **Componenti aggiuntivi**. Aggiornamenti, Modalità operativa e Backup e ripristino sono pannelli della scheda **Generale** |
 
-In alto si trovano lo stato della connessione (**In diretta**, **Riconnessione**, **Non connesso**), l'icona **Attività** (operazioni lunghe in secondo piano) e il menu dell'utente.
+In alto si trovano il nome dell'istanza (sopra il nome della pagina), lo stato della connessione (**In diretta**, **Riconnessione**, **Non connesso**), l'icona **Attività** (operazioni lunghe in secondo piano) e il menu dell'utente.
 
 Email e broker MQTT si trovano in **Controller › Servizi**, anche in un'installazione Standalone.
 
@@ -725,7 +725,7 @@ Aprire: scheda **Utenti** del broker › pulsante **Utente**.
 
 ### Telecamere
 
-Una telecamera fornisce immagini ai blocchi di visione delle automazioni. DataHawk non registra video: ogni immagine acquisita resta in memoria fino a 10 minuti. Una foto viene conservata solo se un owner ne attiva l'invio a un Trainer (sezione 13). La telecamera non appare nemmeno nelle schermate dell'HMI.
+Una telecamera fornisce immagini ai blocchi di visione delle automazioni. DataHawk non registra video: ogni immagine acquisita resta in memoria fino a 10 minuti. Una foto viene conservata solo se un owner ne attiva l'invio a un Trainer (sezione 13). Per mostrare l'immagine dal vivo in una schermata dell'HMI, usare l'elemento **Telecamera** (sezione 10).
 
 - **Telecamera IP**: video RTSP. L'indirizzo cambia secondo il produttore ed è nel manuale della telecamera; il formato è `rtsp://<ip>:554/<percorso>`. Digitare utente e password nei campi appositi, non nell'indirizzo.
 - **USB**: collegata al computer dove gira DataHawk, non al computer del browser. Su Linux, l'utente del servizio deve essere nel gruppo `video`.
@@ -828,7 +828,7 @@ Per creare:
 7. **Attiva ora** esegue una volta, anche con il trigger fermo. Le scritture avvengono davvero.
 8. Dopo l'esecuzione, ogni uscita mostra l'ultimo valore e ogni blocco mostra se è stato eseguito, se è fallito o se non è stato eseguito.
 
-Scorciatoie: Canc rimuove, Ctrl+D duplica, Ctrl+S salva. Copiare e incollare un blocco (tasto destro) funziona tra trigger.
+Scorciatoie: Canc rimuove, Ctrl+D duplica, Ctrl+S salva, Ctrl+Z annulla e Ctrl+Y (o Ctrl+Shift+Z) ripete, fino a 100 passi. Ci sono anche i pulsanti ↶ e ↷ nell'angolo dell'area di disegno. La cronologia termina quando si cambia trigger. Copiare e incollare un blocco (tasto destro) funziona tra trigger.
 
 ### Come trovare ogni blocco nella tavolozza
 
@@ -855,7 +855,7 @@ Aprire: **Progetti** › **Nuovo progetto**.
 
 Per modificare, esportare o eliminare, usare le icone in cima al progetto aperto. **Attiva** e **Sospendi** si trovano accanto.
 
-Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che ha scritto il blocco Registra. L'elenco dei trigger mostra **Esecuzioni**, **Errori**, **Ignorate**, **Ultima esecuzione** e **Durata**.
+Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che ha scritto il blocco Registra. L'elenco dei trigger mostra **Esecuzioni**, **Errori**, **Ignorate**, **Ultima esecuzione**, **Tempo attivazione** (l'ultima esecuzione) e **Tempo totale** (dall'inizio alla fine del trigger, con tutte le ripetizioni).
 
 ### Tipi di trigger
 
@@ -863,7 +863,7 @@ Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che
 
 **In base a valori**: osserva un tag o una variabile.
 - **Osserva (tag o variabile)**, **Condizione** e **Riferimento** (valore fisso, tag o variabile).
-- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta).
+- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta). **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**. Con questa opzione, **Ripeti ogni (ms)** non vale più.
 - Evento: scatta a ogni occorrenza, confrontando con l'ultima lettura.
 - **Verifica ogni (ms)**: da 20 ms a 60 s, predefinito 100 ms. Un impulso più corto dello scan rate del tag o di questo controllo può andare perso.
 
@@ -874,7 +874,7 @@ Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che
 
 **Messaggio MQTT**: viene eseguito una volta per messaggio del topic, in ordine. Fino a 1000 messaggi attendono in coda. **Estrazione del valore (vuoto = messaggio intero)** accetta le regole della sezione 5 (esempio: `json:temp`).
 
-**Pulsante HMI**: attivato da un comando di una schermata. Il collegamento si fa nell'elemento dell'HMI.
+**Su richiesta**: viene eseguito solo quando è chiamato, da un comando di una schermata HMI (il collegamento si fa nell'elemento dell'HMI) o dal blocco **Esegui automazione** di un altro trigger.
 
 **Avviso**: solo in un Gateway Controller con il database storico. Viene eseguito quando un avviso inizia o finisce.
 
@@ -902,11 +902,12 @@ In **Osserva (tag o variabile)** e in **Riferimento**, prima scegliere il tipo (
 - **Mantieni per (ms)** (predefinito: `0`)
 - **Ripeti ogni (ms)** (predefinito: `0`)
 - **Verifica ogni (ms)** (predefinito: `100`)
+- **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente** (casella, non selezionata per impostazione predefinita)
 - **Tempo massimo di un'esecuzione (ms)** (predefinito: `30000`)
 - **Avvia attivo** (casella, selezionata per impostazione predefinita)
 - Con **Condizione** = "= 1 vero (≠ 0)" o "= 0 falso (= 0)": scompare **Riferimento**
-- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**
-- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**
+- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**
+- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: la ripetizione successiva inizia appena finisce la precedente**
 - Pulsanti: **Scegli tag…**, **Crea e apri l'editor**
 
 ##### Job (pianificato)
@@ -939,9 +940,9 @@ Aprire: progetto › **Nuovo trigger** › **Tipo di attivazione** = **Messaggio
 - **Avvia attivo** (casella, selezionata per impostazione predefinita)
 - Pulsanti: **Crea e apri l'editor**
 
-##### Pulsante HMI
+##### Su richiesta
 
-Aprire: progetto › **Nuovo trigger** › **Tipo di attivazione** = **Pulsante HMI**.
+Aprire: progetto › **Nuovo trigger** › **Tipo di attivazione** = **Su richiesta**.
 
 - **Nome** (obbligatorio; Es.: Calcolo dell'obiettivo ogni 5 s)
 - **Tempo massimo di un'esecuzione (ms)** (predefinito: `30000`)
@@ -956,14 +957,16 @@ Uscite del nodo **Trigger**, per tipo:
 
 | Tipo di attivazione | Uscite del nodo Trigger |
 |---|---|
-| Sempre (intervallo fisso) | `firing`, `time` |
-| In base a valori | `firing`, `value`, `previous`, `time` |
-| Job (pianificato) | `firing`, `value`, `previous`, `time` |
-| Messaggio MQTT | `firing`, `value`, `topic`, `previous`, `time` |
-| Pulsante HMI | `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time` |
-| Avviso | `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time` |
+| Sempre (intervallo fisso) | `started`, `firing`, `time`, `finished` |
+| In base a valori | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| Job (pianificato) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| Messaggio MQTT | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
+| Su richiesta | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| Avviso | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` è il numero dell'attivazione. `item` e `index` hanno un valore solo quando il comando è arrivato da un elemento di elenco. In Job (pianificato), `value` è l'orario previsto.
+
+`started` esce una volta, all'inizio del trigger, prima della prima attivazione. `finished` esce una volta, alla fine, dopo l'ultima ripetizione e con tutto già eseguito. Nessuna delle due esce a ogni ripetizione. Usare `started` per azzerare le variabili e `finished` per agire sul risultato. Un blocco collegato a `finished` può usare anche i valori dell'ultima attivazione. Fermare o modificare il trigger a metà non esegue `finished`.
 
 Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta valgono solo quelle di confronto, non quelle di evento):
 
@@ -1006,7 +1009,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.19**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.21**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1551,6 +1554,14 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 - Pannello:
   - **Tempo (ms)** (predefinito: `1000`)
 
+#### Esegui automazione
+- Ingressi: `value`, `trigger`
+- Uscite: `ok`, `error`
+- Cosa fa: Chiama un trigger di tipo "Su richiesta", di questo o di un altro progetto. Ciò che entra in "value" esce dal "value" del suo nodo Trigger. Se è fermo o ancora in esecuzione, o se fallisce mentre questo blocco attende, l'errore esce da "error".
+- Pannello:
+  - **Automazione** (elenco: scegliere un elemento)
+  - **Attendi che finisca prima di proseguire** (casella, selezionata per impostazione predefinita)
+
 #### Registra
 - Ingressi: `value`
 - Uscite: `ok`
@@ -1579,12 +1590,13 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 ### Blocchi di visione
 
 - Sono cinque: **Acquisisci immagine** scatta la foto; **Prepara immagine** tratta la foto senza IA prima dell'ispezione; **Ispeziona immagine** ispeziona senza IA; **Analizza immagine** usa un modello di IA; **Salva foto per addestramento** manda una copia al Trainer. Vengono eseguiti a ogni attivazione, una foto alla volta: in un'automazione non c'è analisi continua del video né inseguimento di oggetti in movimento.
+- L'immagine si può preparare anche dentro **Ispeziona immagine** e **Analizza immagine**, nella scheda **Prepara immagine** della finestra di regolazione. Vale solo per quel blocco, e l'uscita `image` resta la foto originale. Usare il blocco **Prepara immagine** quando più blocchi hanno bisogno della stessa immagine preparata.
 - **Prepara immagine**, **Ispeziona immagine** e **Analizza immagine** scattano la propria foto quando l'ingresso `image` non è collegato. Per usare la stessa foto in due blocchi, collegare `image` di **Acquisisci immagine** a entrambi.
 - `image` è un riferimento valido solo dentro DataHawk per 10 minuti: non si può salvare in un file o nel database, inviare per email o mostrare nell'HMI.
 - Non trovare nulla non è un errore: `found` esce falso, `count` esce 0 e `ok` esce vero. Una telecamera spenta è un errore ed esce da `error`.
 - Ogni ispezione richiede luce costante e telecamera fissa; il resto dipende dal tipo (tabella sotto). I nomi dei colori in `colors` e `items` sono in inglese in tutte le lingue: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
 - `colors` è un JSON come `{"red":2,"green":0}`. Per usare il totale di un colore, collegare `colors` a **Leggi JSON** con il campo `red`.
-- `items` è un elenco JSON. In **Conta e misura oggetti**, ogni elemento ha `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` o `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `hex` e, dopo la calibrazione, `diameterMm`. Nel rilevamento con IA, ha `class`, `confidence`, `x`, `y`, `width` e `height`.
+- `items` è un elenco JSON. In **Conta e misura oggetti**, ogni elemento ha `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` o `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (quanto dell'oggetto è riempito, da 0 a 100), `hex` e, dopo la calibrazione, `diameterMm`. Nel rilevamento con IA, ha `class`, `confidence`, `x`, `y`, `width` e `height`.
 - **Analizza immagine** con un modello di classificazione ha le uscite `found`, `class`, `confidence`, `scores`, `image`, `ok` ed `error`. `confidence` va da 0 a 1.
 - **Salva foto per addestramento**: funziona solo in un Edge collegato a un Trainer, con la telecamera attivata in Servizi › Visione › **Foto per addestramento**. L'automazione non aspetta l'invio. Con **Solo quando il modello era incerto** appare l'ingresso `confidence`: collegarvi l'uscita `confidence` o `items` di **Analizza immagine**. `saved` dice se la foto è entrata in coda e `reason` perché no: `certain` (il modello era sicuro), `interval` (ancora entro l'intervallo), `cameraOff` (telecamera disattivata per l'addestramento), `noTrainer` (senza Trainer) o `moved` (foto ritagliata o ruotata in **Prepara immagine** quando si può inviare solo una parte dell'immagine della telecamera). Non salvare non è un errore.
 
@@ -1604,13 +1616,18 @@ Il blocco nuovo parte senza tipo: fare clic su **Scegli cosa ispezionare**. Il t
 
 Un blocco creato fino alla 1.0.17 continua a contare oggetti, con le vecchie uscite (`found`, `count`, `colors`, `items`). Non legge testo stampato (OCR). Per fare due ispezioni sulla stessa foto, usare due blocchi.
 
+Gli oggetti si possono separare dallo sfondo in due modi, in **Separare dallo sfondo**: **Per luminosità** (predefinito) o **Per colore**, per vernice macchiata, incompleta o sporca. Per colore, il blocco segna i punti del colore scelto e cerca dove si concentrano.
+
 In JSON: `shapes` è il totale di ogni forma, `codes` contiene `text`, `format` (come `EAN_13` o `QR_CODE`), `x` e `y` di ogni codice, `items` di **Confronta con un pezzo buono** contiene `x`, `y`, `width` e `height` di ogni differenza e `distances` la distanza tra un bordo e il successivo. `angle` è in gradi, positivo in senso orario.
 
 #### Finestra "Regola con l'immagine"
 
 Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **Analizza immagine** › **Regola con l'immagine**. Mostra il risultato sopra l'immagine durante la regolazione. **Nuova immagine** scatta un'altra foto, **Scegli una foto** usa un file e **Applica** porta le regolazioni nel blocco; poi salvare l'automazione. **Dal vivo** scatta e analizza foto senza sosta o a ogni intervallo, e conta quelle approvate e respinte, solo mentre la finestra è aperta.
 
+- In **Ispeziona immagine** e in **Analizza immagine** la finestra ha due schede: **Prepara immagine**, con le stesse regolazioni del blocco omonimo (facoltativa), e **Ispeziona** o **Analizza**, che è quella che si apre per prima. Il risultato appare subito. Cambiare la preparazione scarta il pezzo buono o la posizione giusta salvata: se l'immagine di riferimento è ancora nella finestra, viene rifatta da sola; altrimenti salvarla di nuovo.
 - Conta e misura oggetti: **Forma**, **Colori**, **Diametro**, **Sfondo**, **Quantità**, **Fori in ogni pezzo**, **Millimetri**.
+- Conta e misura oggetti con **Separare dallo sfondo** su **Per colore**: fare clic sul colore nell'immagine o selezionare il nome in **Colori**; **Prendi dall'immagine** aggiunge un altro colore. **Variazione di colore accettata** appare quando c'è un colore prelevato dall'immagine. **Densità minima** (predefinito 30%) è quanto dell'oggetto deve essere riempito dal colore. **Unisci punti fino a** (predefinito 8 px): aumentarlo se un oggetto viene diviso in più parti; ridurlo se due vicini diventano uno solo. I punti del colore appaiono in verde.
+- **Righello** (solo in **Ispeziona immagine**): trascinare da un'estremità all'altra dell'oggetto per conoscerne la dimensione; Shift mantiene la linea dritta. Con la misura nota in **Dimensione reale (mm)**, **Calibra** imposta i millimetri. **Cerca oggetti di questa dimensione** compila il diametro minimo e massimo. La linea non viene salvata nel blocco.
 - Colore o luce in un'area: **Un colore**, **Una luce accesa**, **Variazione di colore accettata**, **Luminosità minima**, **C'è**, **Non c'è**, **Occupa almeno questa parte dell'area**.
 - Codice a barre o QR Code: **Cosa leggere**, **Il codice**, **È uguale a**, **Inizia con**, **Contiene**. Tipi: **Codice a barre**, **QR Code**, **Data Matrix** e **PDF417, Aztec**; senza nulla di selezionato, li legge tutti. Con **Il codice** vuoto, approva qualsiasi codice. Il valore dell'ingresso `expected` sostituisce quello digitato; se è collegato e arriva vuoto, l'ispezione è respinta.
 - Confronta con un pezzo buono: **Usa questa immagine come pezzo buono**, **Sensibilità**, **Ignora più piccoli di**, **Differenza fino a**.
@@ -1623,7 +1640,7 @@ Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **A
 - Preparare: **Aggiungi regolazione** aggiunge una regolazione; vengono eseguite dall'alto in basso, fino a 20, e la foto originale non cambia. Regolazioni:
   - **Uniforma la luce**: Toglie ombre e un lato più chiaro dell'altro.
   - **Luminosità e contrasto**: Per foto scure, spente o troppo chiare.
-  - **Togli o mantieni un colore**: Toglie lo sfondo nero, per esempio, o lascia solo i pezzi rossi.
+  - **Togli o mantieni colori**: Toglie lo sfondo nero, per esempio, o lascia solo i pezzi rossi.
   - **Toni di grigio**: Toglie il colore. Un solo canale può evidenziare una stampa o una macchia.
   - **Solo bianco e nero**: Separa il chiaro dallo scuro, senza vie di mezzo.
   - **Togli il rumore**: Leviga la grana delle foto con poca luce, senza perdere i bordi.
@@ -1632,7 +1649,7 @@ Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **A
   - **Inverti**: Il chiaro diventa scuro e lo scuro chiaro, come un negativo.
   - **Ritaglia**: Tiene solo una parte della foto.
   - **Ruota**: Per una telecamera montata di lato o capovolta.
-- Campi delle regolazioni: **Uniforma la luce** ha **Intensità** e **Dimensione delle ombre**. **Togli o mantieni un colore** ha **Togli** o **Tieni solo questo**, **Prendi dall'immagine**, **Variazione di colore accettata** e **Riempi con**: con il bianco, scegliere lo sfondo chiaro in **Ispeziona immagine**; con il nero, quello scuro. **Solo bianco e nero** ha **Automatico** o **Manuale** (con **Diventa bianco sopra**) e **Scambia nero e bianco**. **Ritaglia** usa **Disegna sull'immagine**. Ogni regolazione ha **Disattiva**, **Sposta su**, **Sposta giù** e **Rimuovi**; **Prima** e **Dopo** confrontano il risultato.
+- Campi delle regolazioni: **Uniforma la luce** ha **Intensità** e **Dimensione delle ombre**. **Togli o mantieni colori** ha **Togli** o **Tieni solo questi**, **Prendi dall'immagine**, **Variazione di colore accettata** e **Riempi con**: con il bianco, scegliere lo sfondo chiaro in **Ispeziona immagine**; con il nero, quello scuro. **Solo bianco e nero** ha **Automatico** o **Manuale** (con **Diventa bianco sopra**) e **Scambia nero e bianco**. **Ritaglia** usa **Disegna sull'immagine**. Ogni regolazione ha **Disattiva**, **Sposta su**, **Sposta giù** e **Rimuovi**; **Prima** e **Dopo** confrontano il risultato.
 - Dopo aver ritagliato o ruotato, rifare posizioni, aree e calibrazione dei blocchi successivi. Collegare l'uscita `image` di **Prepara immagine** all'ingresso `image` del blocco successivo.
 - Per misurare in millimetri: in **Conta e misura oggetti**, fare clic su un oggetto di dimensione nota, digitare la misura reale e fare clic su **Calibra**; in **Misura una distanza**, usare **Distanza reale (mm)**. Vale solo con la telecamera fissa e gli oggetti sempre alla stessa distanza.
 
@@ -1840,13 +1857,14 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 
 #### Pannello dell'elemento "Pulsante"
 
-- **Comando**: **Azione** (opzioni: Scrivi un valore | Inverti (acceso/spento) | Solo mentre è premuto | Impulso | Somma al valore attuale | Esegui un'automazione; predefinito: Scrivi un valore); **Scrive in** (opzioni: Tag | Variabile locale); **Valore da scrivere** (predefinito: `1`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?); **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
-- **Aspetto**: **Testo** (predefinito: `Pulsante`); **Testo da acceso**; **Dimensione del testo** (predefinito: `20`); **Colore** (predefinito: `#FFFFFF`); **Grassetto** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#2563EB`); **Colore da acceso** (predefinito: `#15803D`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `10`)
+- **Eventi › Clic**: **Azione** (opzioni: Scrivi un valore | Inverti (acceso/spento) | Solo mentre è premuto | Impulso | Somma al valore attuale | Esegui un'automazione; predefinito: Scrivi un valore); **Scrive in** (opzioni: Tag | Variabile locale); **Valore da scrivere** (predefinito: `1`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?)
 - Con **Azione** = Inverti (acceso/spento): appare **Valore per accendere** (es.: `1`); **Valore per spegnere** (es.: `0`); scompare **Valore da scrivere**
 - Con **Azione** = Solo mentre è premuto: appare **Valore premuto** (es.: `1`); **Valore al rilascio** (es.: `0`); scompare **Valore da scrivere**, **Domanda prima di inviare (facoltativa)**
 - Con **Azione** = Impulso: appare **Valore dell'impulso** (es.: `1`); **Valore dopo** (es.: `0`); **Durata dell'impulso (ms)** (es.: `500`); scompare **Valore da scrivere**
 - Con **Azione** = Somma al valore attuale: appare **Valore da sommare (negativo sottrae)** (predefinito: `1`); **Minimo**; **Massimo**; scompare **Valore da scrivere**
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); **Valore inviato all'automazione (facoltativo)**; scompare **Scrive in**, **Valore da scrivere**
+- **Mostra lo stato di** (opzioni: La stessa del comando | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa del comando)
+- **Aspetto**: **Testo** (predefinito: `Pulsante`); **Testo da acceso**; **Dimensione del testo** (predefinito: `20`); **Colore** (predefinito: `#FFFFFF`); **Grassetto** (casella, selezionata per impostazione predefinita); **Sfondo** (predefinito: `#2563EB`); **Colore da acceso** (predefinito: `#15803D`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `10`)
 
 #### Pannello dell'elemento "Interruttore"
 
@@ -1893,11 +1911,11 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 
 #### Pannello dell'elemento "Elenco con layout personalizzato"
 
-- **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
-- **Al tocco dell'elemento**: **Azione** (opzioni: Nessuno | Esegui un'automazione | Scrivi un valore; predefinito: Nessuno)
-- **Aspetto**: **Titolo**; **Layout dell'elemento** (elenco: scegliere un elemento); **Campo che identifica l'elemento**; **Orientamento** (opzioni: Verticale | Orizzontale; predefinito: Verticale); **Elementi affiancati** (predefinito: `1`); **Adatta gli elementi alla dimensione dell'elenco** (casella, selezionata per impostazione predefinita); **Spazio tra gli elementi** (predefinito: `8`); **Massimo di elementi** (predefinito: `200`); **Mostra a pagine** (casella, non selezionata per impostazione predefinita); **Testo quando l'elenco è vuoto** (predefinito: `Nessuna riga`); **Sfondo** (predefinito: nessun colore); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
+- **Eventi › Al tocco dell'elemento**: **Azione** (opzioni: Nessuno | Esegui un'automazione | Scrivi un valore; predefinito: Nessuno)
 - Con **Azione** = Esegui un'automazione: appare **Automazione** (elenco: scegliere un elemento); **Valore inviato all'automazione (facoltativo)** (es.: `{id}`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?)
 - Con **Azione** = Scrivi un valore: appare **Scrive in** (opzioni: Tag | Variabile locale); **Valore da scrivere** (predefinito: `1`); **Domanda prima di inviare (facoltativa)** (Es.: Avviare la linea?)
+- **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Aspetto**: **Titolo**; **Layout dell'elemento** (elenco: scegliere un elemento); **Campo che identifica l'elemento**; **Orientamento** (opzioni: Verticale | Orizzontale; predefinito: Verticale); **Elementi affiancati** (predefinito: `1`); **Adatta gli elementi alla dimensione dell'elenco** (casella, selezionata per impostazione predefinita); **Spazio tra gli elementi** (predefinito: `8`); **Massimo di elementi** (predefinito: `200`); **Mostra a pagine** (casella, non selezionata per impostazione predefinita); **Testo quando l'elenco è vuoto** (predefinito: `Nessuna riga`); **Sfondo** (predefinito: nessun colore); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
 - Con **Mostra a pagine** = selezionata: appare **Elementi per pagina** (predefinito: `10`); **Altezza dei pulsanti di pagina (px)** (predefinito: `44`)
 
 #### Pannello dell'elemento "Pulsante di navigazione"
@@ -1917,6 +1935,26 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 ### Regole
 
 Nell'area **Regole** di un elemento: quando la condizione vale, cambia il colore, lo sfondo, il testo, se appare, se lampeggia o, in un comando, se è **Abilitato**. Se ne valgono più di una, vince l'ultima dell'elenco. Nell'elemento **Icona**, le automazioni funzionano al contrario: vale la **prima** che corrisponde. Mettere il guasto prima della marcia.
+
+### Telecamera nella schermata
+
+L'elemento **Telecamera** mostra dal vivo una telecamera già registrata in Dispositivi. Opzioni: la telecamera, il titolo, l'adattamento, lo sfondo, il bordo e **Massimo di immagini al secondo (vuoto = tutte)**. Chi è davanti al pannello vede la telecamera senza accedere: pubblicare l'HMI rende visibili solo le telecamere presenti nelle sue schermate. Senza una nuova immagine per 3 secondi, l'ultima resta attenuata, con il motivo in sovrimpressione.
+
+- **Telecamera** (elenco: scegliere un elemento)
+- **Aspetto**: **Titolo**; **Adattamento** (opzioni: Immagine intera | Riempi, ritagliando | Estendi; predefinito: Immagine intera); **Massimo di immagini al secondo (vuoto = tutte)**; **Sfondo** (predefinito: `#0B0D10`); **Bordo** (predefinito: nessun colore); **Angoli arrotondati** (predefinito: `8`)
+
+### Ancoraggio
+
+Con un elemento selezionato, la scheda **Proprietà** ha **Ancoraggio**. Su un monitor con altre proporzioni, l'elemento ancorato mantiene la distanza dai bordi selezionati; con due bordi opposti, si allunga. Senza ancoraggio, segue il centro.
+
+### Eventi
+
+Con un elemento selezionato, la scheda **Eventi** collega un'azione a ogni evento: **Clic**, **Doppio clic**, **Premere**, **Rilasciare** e **Valore modificato**. Ogni elemento mostra solo gli eventi che ha; il pulsante di navigazione non ne ha. Le azioni sono le stesse dei comandi (sezione seguente).
+
+- Il comando del **Pulsante** e quello dell'elemento di **Elenco con layout personalizzato** si trovano anch'essi nella scheda **Eventi**.
+- Il secondo clic di un doppio clic esegue solo **Doppio clic**; il primo esegue anche **Clic**.
+- **Valore modificato** avviene dopo l'invio del valore inserito nel pannello. Una modifica che arriva dal PLC non conta.
+- Se la connessione cade con il dito sullo schermo, **Rilasciare** può non avvenire. Per accendere qualcosa solo mentre è premuto, usare il pulsante con **Solo mentre è premuto**, che si spegne da solo.
 
 ### Dati
 
@@ -1953,7 +1991,7 @@ Gli elementi del gruppo Comandi scrivono in un tag o variabile, o avviano un'aut
 
 - **Scrivi un valore**, **Inverti (acceso/spento)**, **Impulso** (da 50 ms a 60 s), **Somma al valore attuale**, **Scrivi il valore inserito** (con minimo e massimo), **Scrivi l'opzione scelta**, **Accendi e spegni**.
 - **Solo mentre è premuto**: accende alla pressione e spegne al rilascio. Se il pannello si chiude o perde la rete, DataHawk spegne entro circa 2 secondi. Non è una funzione di sicurezza.
-- **Esegui un'automazione**: scegliere un trigger di tipo **Pulsante HMI**. Il nodo Trigger riceve il valore, il pannello, la schermata e l'elemento. Se l'automazione fallisce, il pannello mostra l'errore. Un nuovo tocco mentre è in esecuzione viene rifiutato.
+- **Esegui un'automazione**: scegliere un trigger di tipo **Su richiesta**. Il nodo Trigger riceve il valore, il pannello, la schermata e l'elemento. Se l'automazione fallisce, il pannello mostra l'errore. Un nuovo tocco mentre è in esecuzione viene rifiutato.
 - **Domanda prima di inviare (facoltativa)**: chiede conferma all'operatore.
 - Bloccare nella schermata non basta: ciò che non deve accadere va impedito nel PLC.
 - **Comandi** (nel progetto) conserva il registro degli ultimi 90 giorni.
@@ -1967,7 +2005,7 @@ Ripete un disegno per ogni riga dei dati.
 3. Indicare il **Campo che identifica l'elemento** (esempio: `id`).
 4. In **Al tocco dell'elemento**, scrivere un valore o avviare un'automazione. L'automazione riceve `item` (JSON, usare Leggi JSON) e `index` (inizia da 0).
 
-Non entrano nel layout dell'elemento: Elenco con layout personalizzato, Elenco allarmi, Lettore di codici.
+Non entrano nel layout dell'elemento: Elenco con layout personalizzato, Elenco allarmi, Lettore di codici, Telecamera.
 
 ### Dove si apre l'HMI
 
@@ -1998,6 +2036,7 @@ Aprire: progetto HMI › **Pannelli** › **Nuovo pannello**.
 
 - **Testo**. Opzioni: Testo; Dimensione del testo; Colore; Allineamento del testo (Sinistra, Centro, Destra); Grassetto; Sfondo; Bordo; Angoli arrotondati.
 - **Immagine**. Opzioni: Immagine; Adattamento (Immagine intera, Riempi, ritagliando, Estendi); Sfondo; Bordo; Angoli arrotondati.
+- **Telecamera**. Opzioni: Titolo; Adattamento (Immagine intera, Riempi, ritagliando, Estendi); Massimo di immagini al secondo (vuoto = tutte); Sfondo; Bordo; Angoli arrotondati.
 - **Icona**. Mostra: un valore. Elementi: automazioni di colore ed effetto. Opzioni: Icona; Titolo; Colore; Spessore; Rotazione (gradi); Sfondo; Bordo; Angoli arrotondati.
 - **Data e ora**. Opzioni: Mostra (Data e ora, Data, Ora); Mostra i secondi; Dimensione del testo; Colore; Allineamento del testo (Sinistra, Centro, Destra); Grassetto; Sfondo; Bordo; Angoli arrotondati.
 - **Riquadro**. Opzioni: Titolo; Dimensione del testo; Colore; Sfondo; Bordo; Angoli arrotondati.
@@ -2354,7 +2393,8 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 
 **Servizi** › **Visione** (Admin e owner). Contiene la libreria dei **Modelli di IA** e il **Componente video** delle telecamere RTSP e USB.
 
-- I blocchi analizzano con file **ONNX**, fino a 1 GB. DataHawk non include alcun modello pronto all'uso: addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto altrove. Formati accettati: YOLOX, RF-DETR, RT-DETR, RTMDet, YOLO e classificatori di immagini.
+- I blocchi analizzano con file **ONNX**, fino a 1 GB. DataHawk non include alcun modello pronto all'uso: addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto altrove. Formati accettati: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificatori di immagini, a 32 o 16 bit. I modelli YOLO di segmentazione e di posa si usano solo con i riquadri. Non sono accettati: `.pt` e `.pth` (esportare prima in ONNX) e riquadri ruotati (OBB).
+- **YOLO-World** cerca ciò che la persona scrive. In **Che cosa cercare, uno per riga, in inglese**, scrivere descrizioni brevi, come `red cap`; per usare un altro nome nelle automazioni, `tappo = red cap`. Le parole si possono cambiare in seguito. La prima volta il computer ha bisogno di internet per scaricare 130 MB da huggingface.co; poi il modello funziona senza internet.
 - Dopo l'invio, controllare ciò che è stato riconosciuto e compilare **Nomi delle classi, uno per riga**, nello stesso ordine dell'addestramento.
 - L'icona **Prova con una foto** mostra ciò che il modello trova, prima di usarlo in un'automazione.
 - Licenza: i modelli di Ultralytics (YOLOv8, YOLO11 e altri) sono AGPL o commerciali. Consigliare alla persona di controllare la licenza prima dell'uso in azienda.
@@ -2440,6 +2480,7 @@ Addestra modelli con le foto della persona stessa. Non raccoglie tag e non esegu
 - **Ripristina** riporta tutto in pausa: avviare dispositivi e progetti dopo aver controllato.
 - **Esporta progetto** (`.dhproject`, owner) porta un progetto con tutto ciò che usa. Le automazioni arrivano in pausa e l'HMI non pubblicata.
 - **Aggiornamenti**: Impostazioni › scheda **Generale** › pannello **Aggiornamenti**. Funziona senza internet con **Carica pacchetto**. Il servizio si riavvia e torna da solo alla versione precedente se la nuova non parte.
+- **Scaricare e applicare**: quando c'è una versione nuova, fare clic su **Scarica**. Il download avviene in secondo piano, con l'avanzamento nel pannello e in **Attività**, e DataHawk resta in uso. Poi **Applica** installa e riavvia il servizio. Solo durante l'installazione le schermate di configurazione restano bloccate, per tutti gli utenti; l'installazione non inizia con un backup in corso. In un'istanza collegata a un Controller, il pulsante è **Richiedi approvazione**, anch'esso in secondo piano. L'aggiornamento dalla 1.0.20 alla 1.0.21 blocca ancora la schermata durante il download: il nuovo comportamento vale dall'aggiornamento successivo.
 - **Rete**: il cambio di IP va confermato entro 120 secondi, altrimenti si annulla da solo.
 
 #### Pannelli della scheda Generale di Impostazioni
@@ -2591,7 +2632,8 @@ Non c'è un limite fisso di dispositivi né di tag; di solito limita prima il te
 | Non si trovano email o broker | Sono in Controller › Servizi |
 | La telecamera RTSP o USB non si collega | Il componente video è installato in Servizi › Visione? Poi: indirizzo, utente, password e, per USB, se un altro programma sta usando la telecamera |
 | L'ispezione conta male | Luce o riflessi che cambiano, sfondo poco uniforme, **Sfondo** sbagliato o dimensione minima e massima. Usare **Regola con l'immagine** |
-| L'ispezione sbaglia per ombre, riflessi o sfondo scuro | Blocco **Prepara immagine** prima, con **Uniforma la luce** o **Togli o mantieni un colore** |
+| L'ispezione sbaglia per ombre, riflessi o sfondo scuro | Blocco **Prepara immagine** prima, con **Uniforma la luce** o **Togli o mantieni colori** |
+| La vernice incompleta, macchiata o sporca non viene contata | In **Conta e misura oggetti**, **Separare dallo sfondo** › **Per colore**. Poi regolare **Densità minima** e **Unisci punti fino a** |
 | Il codice a barre non viene letto | Fuoco, luce e dimensione: la barra più sottile richiede 2 pixel nell'immagine. Avvicinare la telecamera o aumentare la risoluzione |
 | L'Edge non invia foto al Trainer | L'Edge è collegato al Trainer in Controller › Servizi › Trainer? La telecamera è attivata in **Foto per addestramento**? La porta 5443 del Trainer è aperta? Vedere `reason` del blocco |
 
@@ -2633,7 +2675,7 @@ Pezzi veloci: l'impulso deve durare più dello scan rate del tag. Se è più cor
 ### 17.4 Pulsante dell'HMI che scrive una ricetta in più tag
 
 1. Tabella `ricette (id, nome, velocita, temperatura)` nel database locale.
-2. Automazione con trigger **Pulsante HMI**.
+2. Automazione con trigger **Su richiesta**.
 3. **Interroga database locale**: `SELECT velocita, temperatura FROM ricette WHERE id = @id`, colonne `velocita, temperatura`.
 4. **Se**: `condition` = `found`.
 5. **Scrivi più tag**: i due tag del PLC.

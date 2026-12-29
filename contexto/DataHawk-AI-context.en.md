@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.19. Language of the screen names: English.
+DataHawk version described: 1.0.21. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -59,7 +59,7 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 | To do something at a set time | Trigger "Job (scheduled)" |
 | To do something repeatedly, fast | Trigger "Always (fixed interval)" |
 | To react to an MQTT message | Trigger "MQTT message" |
-| A button on the screen that does several things | Trigger "HMI button" and a button with "Run an automation" |
+| A button on the screen that does several things | Trigger "On demand" and a button with "Run an automation" |
 | A button that only writes a value | HMI button with "Write a value", without an automation |
 | To show data on a monitor | Projects: project of type HMI |
 | To keep records without a database server | Local database |
@@ -154,7 +154,7 @@ The side bar shows icons; the name appears on hover.
 | Logs | System log, with filters and download |
 | Settings | Tabs **General**, **Network** and **Add-ons**. Updates, Operating mode and Backup and restore are panels of the **General** tab |
 
-At the top are the connection state (**Live**, **Reconnecting**, **Offline**), the **Tasks** icon (long background operations) and the user menu.
+At the top are the instance name (above the page name), the connection state (**Live**, **Reconnecting**, **Offline**), the **Tasks** icon (long background operations) and the user menu.
 
 Email and the MQTT broker are in **Controller › Services**, even in a Standalone installation.
 
@@ -725,7 +725,7 @@ Open: tab **Users** of the broker › button **User**.
 
 ### Cameras
 
-A camera gives images to the vision blocks of the automations. DataHawk does not record video: each captured image stays in memory for up to 10 minutes. A photo is only kept if an owner turns on sending it to a Trainer (section 13). The camera does not appear on the HMI screens either.
+A camera gives images to the vision blocks of the automations. DataHawk does not record video: each captured image stays in memory for up to 10 minutes. A photo is only kept if an owner turns on sending it to a Trainer (section 13). To show the live image on an HMI screen, use the element **Camera** (section 10).
 
 - **IP camera**: RTSP video. The address changes with the manufacturer and is in the camera manual; the format is `rtsp://<ip>:554/<path>`. Type the user and password in their own fields, not in the address.
 - **USB**: connected to the computer where DataHawk runs, not to the computer with the browser. On Linux, the service user must be in the `video` group.
@@ -828,7 +828,7 @@ To create:
 7. **Fire now** runs it once, even with the trigger stopped. Writes really happen.
 8. After it runs, each output shows the last value and each block shows whether it ran, failed or did not run.
 
-Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves. Copying and pasting a block (right button) works between triggers.
+Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves, Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, up to 100 steps. There are also the buttons ↶ and ↷ in the corner of the drawing area. The history ends when another trigger is opened. Copying and pasting a block (right button) works between triggers.
 
 ### How to find each block in the palette
 
@@ -855,7 +855,7 @@ Open: **Projects** › **New project**.
 
 To edit, export or delete, use the icons at the top of the open project. **Activate** and **Pause** are next to them.
 
-The **Record** of the project shows manual runs, errors and what the Log block wrote. The trigger list shows **Runs**, **Errors**, **Skipped**, **Last run** and **Duration**.
+The **Record** of the project shows manual runs, errors and what the Log block wrote. The trigger list shows **Runs**, **Errors**, **Skipped**, **Last run**, **Firing time** (the last run) and **Total time** (from the start to the end of the trigger, with all the repetitions).
 
 ### Trigger types
 
@@ -863,7 +863,7 @@ The **Record** of the project shows manual runs, errors and what the Log block w
 
 **Based on values**: watches a tag or variable.
 - **Watch (tag or variable)**, **Condition** and **Reference** (fixed value, tag or variable).
-- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once).
+- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once). **Repeat after finishing: the next repetition starts as soon as the previous one ends**. With it, **Repeat every (ms)** no longer applies.
 - Event: fires at every occurrence, comparing with the last reading.
 - **Check every (ms)**: from 20 ms to 60 s, default 100 ms. A pulse shorter than the scan rate of the tag or than this check can be missed.
 
@@ -874,7 +874,7 @@ The **Record** of the project shows manual runs, errors and what the Log block w
 
 **MQTT message**: runs once per message of the topic, in order. Up to 1000 messages wait in the queue. **Value extraction (empty = whole message)** accepts the rules of section 5 (example: `json:temp`).
 
-**HMI button**: fired by a command on a screen. The link is made in the HMI element.
+**On demand**: runs only when it is called, by a command on an HMI screen (the link is made in the HMI element) or by the **Run automation** block of another trigger.
 
 **Alert**: only in a Gateway Controller with the history database. Runs when an alert starts or ends.
 
@@ -902,11 +902,12 @@ In **Watch (tag or variable)** and in **Reference**, first choose the type (**Fi
 - **Hold for (ms)** (default: `0`)
 - **Repeat every (ms)** (default: `0`)
 - **Check every (ms)** (default: `100`)
+- **Repeat after finishing: the next repetition starts as soon as the previous one ends** (checkbox, unchecked by default)
 - **Maximum time of a run (ms)** (default: `30000`)
 - **Start active** (checkbox, checked by default)
 - With **Condition** = "= 1 true (≠ 0)" or "= 0 false (= 0)": hides **Reference**
-- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**
-- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**
+- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: the next repetition starts as soon as the previous one ends**
+- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: the next repetition starts as soon as the previous one ends**
 - Buttons: **Choose tag…**, **Create and open the editor**
 
 ##### Job (scheduled)
@@ -939,9 +940,9 @@ Open: project › **New trigger** › **Trigger type** = **MQTT message**.
 - **Start active** (checkbox, checked by default)
 - Buttons: **Create and open the editor**
 
-##### HMI button
+##### On demand
 
-Open: project › **New trigger** › **Trigger type** = **HMI button**.
+Open: project › **New trigger** › **Trigger type** = **On demand**.
 
 - **Name** (required; E.g.: Target calculation every 5 s)
 - **Maximum time of a run (ms)** (default: `30000`)
@@ -956,14 +957,16 @@ Outputs of the **Trigger** node, by type:
 
 | Trigger type | Outputs of the Trigger node |
 |---|---|
-| Always (fixed interval) | `firing`, `time` |
-| Based on values | `firing`, `value`, `previous`, `time` |
-| Job (scheduled) | `firing`, `value`, `previous`, `time` |
-| MQTT message | `firing`, `value`, `topic`, `previous`, `time` |
-| HMI button | `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time` |
-| Alert | `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time` |
+| Always (fixed interval) | `started`, `firing`, `time`, `finished` |
+| Based on values | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| Job (scheduled) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| MQTT message | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
+| On demand | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| Alert | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` is the number of the firing. `item` and `index` only have a value when the command came from a list item. In Job (scheduled), `value` is the scheduled time.
+
+`started` comes out once, at the start of the trigger, before the first firing. `finished` comes out once, at the end, after the last repetition and with everything already executed. Neither comes out at each repetition. Use `started` to reset variables and `finished` to act on the result. A block wired to `finished` can also use values from the last firing. Stopping or changing the trigger midway does not run `finished`.
 
 Conditions of the "Based on values" trigger and of the Compare block (in Compare only the comparison ones apply, not the event ones):
 
@@ -1006,7 +1009,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.19**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.21**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1551,6 +1554,14 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - Panel:
   - **Time (ms)** (default: `1000`)
 
+#### Run automation
+- Inputs: `value`, `trigger`
+- Outputs: `ok`, `error`
+- What it does: Calls an "On demand" trigger, of this or another project. What goes into "value" comes out of the "value" of its Trigger node. If it is stopped or still running, or if it fails while this block waits, the error comes out of "error".
+- Panel:
+  - **Automation** (list: choose an item)
+  - **Wait for it to finish before going on** (checkbox, checked by default)
+
 #### Log
 - Inputs: `value`
 - Outputs: `ok`
@@ -1579,12 +1590,13 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 ### Vision blocks
 
 - There are five: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI; **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. They run per trigger, one photo at a time: an automation has no continuous video analysis and no tracking of moving objects.
+- The image can also be prepared inside **Inspect image** and **Analyze image**, in the **Prepare image** tab of the adjustment window. It applies only to that block, and the `image` output is still the original photo. Use the **Prepare image** block when several blocks need the same prepared image.
 - **Prepare image**, **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
 - `image` is a reference that is only valid inside DataHawk for 10 minutes: it cannot be saved to a file or database, sent by email or shown on the HMI.
 - Finding nothing is not an error: `found` is false, `count` is 0 and `ok` is true. A camera that is off is an error and comes out in `error`.
 - Every inspection needs constant light and a fixed camera; what else it needs depends on the type (table below). The color names in `colors` and `items` are in English in every language: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
 - `colors` is a JSON such as `{"red":2,"green":0}`. To use the total of one color, wire `colors` to **Read JSON** with the field `red`.
-- `items` is a JSON list. In **Count and measure objects**, each item has `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` or `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `hex` and, once calibrated, `diameterMm`. In AI detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
+- `items` is a JSON list. In **Count and measure objects**, each item has `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` or `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (how much of the object is filled, from 0 to 100), `hex` and, once calibrated, `diameterMm`. In AI detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
 - **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
 - **Keep photo for training**: only works on an Edge linked to a Trainer, with the camera turned on in Services › Vision › **Photos for training**. The automation does not wait for the sending. With **Only when the model was unsure**, the input `confidence` appears: wire to it the output `confidence` or `items` of **Analyze image**. `saved` tells whether the photo entered the queue and `reason` why not: `certain` (the model was sure), `interval` (still within the interval), `cameraOff` (camera turned off for training), `noTrainer` (no Trainer) or `moved` (photo cropped or rotated in **Prepare image** when only part of the camera image may be sent). Not saving is not an error.
 
@@ -1604,13 +1616,18 @@ A new block starts without a type: click **Choose what to inspect**. The type de
 
 A block created up to 1.0.17 keeps counting objects, with the old outputs (`found`, `count`, `colors`, `items`). It does not read printed text (OCR). To do two inspections on the same photo, use two blocks.
 
+Objects can be separated from the background in two ways, in **Separate from the background**: **By brightness** (default) or **By color**, for stained, patchy or dirty paint. By color, the block marks the points of the chosen color and looks for where they concentrate.
+
 In JSON: `shapes` is the total of each shape, `codes` has `text`, `format` (such as `EAN_13` or `QR_CODE`), `x` and `y` of each code, `items` of **Compare with a good part** has `x`, `y`, `width` and `height` of each difference and `distances` the distance from one edge to the next. `angle` is in degrees, positive clockwise.
 
 #### Window "Adjust with the image"
 
 Open: select the block **Prepare image**, **Inspect image** or **Analyze image** › **Adjust with the image**. It shows the result over the image while you adjust. **New image** takes another photo, **Choose a photo** uses a file and **Apply** takes the settings to the block; then save the automation. **Live** takes and analyzes photos nonstop or at an interval, and counts passed and failed ones, only while the window is open.
 
+- In **Inspect image** and **Analyze image** the window has two tabs: **Prepare image**, with the same adjustments as the block of the same name (optional), and **Inspect** or **Analyze**, which is the one that opens first. The result appears right away. Changing the preparation discards the saved good part or right position: if the reference image is still in the window, it is redone automatically; otherwise, save it again.
 - Count and measure objects: **Shape**, **Colors**, **Diameter**, **Background**, **Quantity**, **Holes in each part**, **Millimeters**.
+- Count and measure objects with **Separate from the background** set to **By color**: click the color in the image or select its name in **Colors**; **Pick on the image** adds one more color. **Color variation accepted** appears when there is a color picked in the image. **Minimum density** (default 30%) is how much of the object must be filled with the color. **Join points up to** (default 8 px): increase it if one object is split into several; decrease it if two neighbors become one. The points of the color appear in green.
+- **Ruler** (only in **Inspect image**): drag from one end of the object to the other to know its size; Shift keeps the line straight. With the known measure in **Real size (mm)**, **Calibrate** sets the millimeters. **Look for objects of this size** fills in the minimum and maximum diameter. The line is not saved in the block.
 - Color or light in an area: **A color**, **A light on**, **Color variation accepted**, **How bright (minimum)**, **It is there**, **It is not there**, **Fills at least this much of the area**.
 - Barcode or QR Code: **What to read**, **The code**, **Is equal to**, **Starts with**, **Contains**. Types: **Barcode**, **QR Code**, **Data Matrix** and **PDF417, Aztec**; with nothing selected, it reads all of them. With **The code** empty, any code passes. The value of the input `expected` replaces the typed one; if it is wired and arrives empty, the inspection fails.
 - Compare with a good part: **Use this image as the good part**, **Sensitivity**, **Ignore smaller than**, **Difference up to**.
@@ -1623,7 +1640,7 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
 - Prepare: **Add adjustment** adds an adjustment; they are done from top to bottom, up to 20, and the original photo does not change. Adjustments:
   - **Even out the light**: Takes out shadows and one side brighter than the other.
   - **Brightness and contrast**: For photos that are dark, washed out or too bright.
-  - **Remove or keep a color**: Takes out the black background, for example, or leaves only the red parts.
+  - **Remove or keep colors**: Takes out the black background, for example, or leaves only the red parts.
   - **Shades of gray**: Takes the color out. One color channel can highlight a print or a stain.
   - **Only black and white**: Separates light from dark, with nothing in between.
   - **Remove noise**: Smooths the grain of photos taken in little light, keeping the edges.
@@ -1632,7 +1649,7 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
   - **Invert**: Light becomes dark and dark becomes light, like a negative.
   - **Crop**: Keeps only one part of the photo.
   - **Rotate**: For a camera installed sideways or upside down.
-- Fields of the adjustments: **Even out the light** has **Strength** and **Size of the shadows**. **Remove or keep a color** has **Remove it** or **Keep only it**, **Pick on the image**, **Accepted color variation** and **Fill with**: with white, choose the light background in **Inspect image**; with black, the dark one. **Only black and white** has **Automatic** or **Manual** (with **Turns white above**) and **Swap black and white**. **Crop** uses **Draw on the image**. Each adjustment has **Turn off**, **Move up**, **Move down** and **Remove**; **Before** and **After** compare the result.
+- Fields of the adjustments: **Even out the light** has **Strength** and **Size of the shadows**. **Remove or keep colors** has **Remove them** or **Keep only them**, **Pick on the image**, **Accepted color variation** and **Fill with**: with white, choose the light background in **Inspect image**; with black, the dark one. **Only black and white** has **Automatic** or **Manual** (with **Turns white above**) and **Swap black and white**. **Crop** uses **Draw on the image**. Each adjustment has **Turn off**, **Move up**, **Move down** and **Remove**; **Before** and **After** compare the result.
 - After cropping or rotating, redo the positions, areas and calibration of the following blocks. Wire the output `image` of **Prepare image** to the input `image` of the next block.
 - To measure in millimeters: in **Count and measure objects**, click an object of known size, type the real measure and click **Calibrate**; in **Measure a distance**, use **Real distance (mm)**. It is only valid with a fixed camera and the objects always at the same distance.
 
@@ -1840,13 +1857,14 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "Button"
 
-- **Command**: **Action** (options: Write a value | Invert (on/off) | Only while pressed | Pulse | Add to the current value | Run an automation; default: Write a value); **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
-- **Appearance**: **Text** (default: `Button`); **Text when on**; **Text size** (default: `20`); **Color** (default: `#FFFFFF`); **Bold** (checkbox, checked by default); **Background** (default: `#2563EB`); **Color when on** (default: `#15803D`); **Border** (default: no color); **Rounded corners** (default: `10`)
+- **Events › Click**: **Action** (options: Write a value | Invert (on/off) | Only while pressed | Pulse | Add to the current value | Run an automation; default: Write a value); **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?)
 - With **Action** = Invert (on/off): shows **Value for on** (e.g. `1`); **Value for off** (e.g. `0`); hides **Value to write**
 - With **Action** = Only while pressed: shows **Value while pressed** (e.g. `1`); **Value when released** (e.g. `0`); hides **Value to write**, **Question before sending (optional)**
 - With **Action** = Pulse: shows **Value of the pulse** (e.g. `1`); **Value afterwards** (e.g. `0`); **Pulse time (ms)** (e.g. `500`); hides **Value to write**
 - With **Action** = Add to the current value: shows **Value to add (negative subtracts)** (default: `1`); **Minimum**; **Maximum**; hides **Value to write**
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)**; hides **Writes to**, **Value to write**
+- **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
+- **Appearance**: **Text** (default: `Button`); **Text when on**; **Text size** (default: `20`); **Color** (default: `#FFFFFF`); **Bold** (checkbox, checked by default); **Background** (default: `#2563EB`); **Color when on** (default: `#15803D`); **Border** (default: no color); **Rounded corners** (default: `10`)
 
 #### Panel of the element "Switch"
 
@@ -1893,11 +1911,11 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "List with your own layout"
 
-- **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
-- **When an item is touched**: **Action** (options: None | Run an automation | Write a value; default: None)
-- **Appearance**: **Title**; **Item layout** (list: choose an item); **Field that identifies the item**; **Orientation** (options: Vertical | Horizontal; default: Vertical); **Items side by side** (default: `1`); **Fit the items to the list** (checkbox, checked by default); **Space between items** (default: `8`); **Maximum items** (default: `200`); **Show in pages** (checkbox, unchecked by default); **Text when the list is empty** (default: `No rows`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
+- **Events › When an item is touched**: **Action** (options: None | Run an automation | Write a value; default: None)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)** (e.g. `{id}`); **Question before sending (optional)** (E.g.: Start the line?)
 - With **Action** = Write a value: shows **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?)
+- **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Appearance**: **Title**; **Item layout** (list: choose an item); **Field that identifies the item**; **Orientation** (options: Vertical | Horizontal; default: Vertical); **Items side by side** (default: `1`); **Fit the items to the list** (checkbox, checked by default); **Space between items** (default: `8`); **Maximum items** (default: `200`); **Show in pages** (checkbox, unchecked by default); **Text when the list is empty** (default: `No rows`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Show in pages** = checked: shows **Items per page** (default: `10`); **Height of the page buttons (px)** (default: `44`)
 
 #### Panel of the element "Navigation button"
@@ -1917,6 +1935,26 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 ### Rules
 
 In the **Rules** area of an element: when the condition holds, it changes the color, the background, the text, whether it appears, whether it blinks or, in a command, whether it is **Enabled**. If several hold, the last one in the list wins. In the element **Icon**, the automations work the other way around: the **first** one that matches counts. Put the fault before the running state.
+
+### Camera on the screen
+
+The element **Camera** shows live a camera already registered in Devices. Options: the camera, the title, the fit, the background, the border and **Maximum images per second (empty = all)**. Whoever is in front of the panel sees the camera without logging in: publishing the HMI releases only the cameras that are on its screens. With no new image for 3 seconds, the last one is dimmed, with the reason over it.
+
+- **Camera** (list: choose an item)
+- **Appearance**: **Title**; **Fit** (options: Whole image | Fill, cropping | Stretch; default: Whole image); **Maximum images per second (empty = all)**; **Background** (default: `#0B0D10`); **Border** (default: no color); **Rounded corners** (default: `8`)
+
+### Anchoring
+
+With an element selected, the tab **Properties** has **Anchor**. On a monitor with another aspect ratio, the anchored element keeps its distance to the marked edges; with two opposite edges, it stretches. Without an anchor, it follows the center.
+
+### Events
+
+With an element selected, the tab **Events** links an action to each event: **Click**, **Double click**, **Press**, **Release** and **Value changed**. Each element shows only the events it has; the navigation button has none. The actions are the same as in the commands (section below).
+
+- The command of the **Button** and the one of the item in **List with your own layout** are also in the tab **Events**.
+- The second click of a double click runs only **Double click**; the first one also runs **Click**.
+- **Value changed** happens after the value entered on the panel is sent. A change that comes from the PLC does not count.
+- If the connection drops with the finger on the screen, **Release** may not happen. To turn something on only while pressed, use the button with **Only while pressed**, which turns off by itself.
 
 ### Data
 
@@ -1953,7 +1991,7 @@ The elements of the Commands group write to a tag or variable, or fire an automa
 
 - **Write a value**, **Invert (on/off)**, **Pulse** (50 ms to 60 s), **Add to the current value**, **Write the entered value** (with minimum and maximum), **Write the chosen option**, **Turn on and off**.
 - **Only while pressed**: turns on when pressed and off when released. If the panel closes or loses the network, DataHawk turns it off within about 2 seconds. It is not a safety function.
-- **Run an automation**: choose a trigger of type **HMI button**. The Trigger node receives the value, the panel, the screen and the element. If the automation fails, the panel shows the error. Pressing again while it is running is refused.
+- **Run an automation**: choose a trigger of type **On demand**. The Trigger node receives the value, the panel, the screen and the element. If the automation fails, the panel shows the error. Pressing again while it is running is refused.
 - **Question before sending (optional)**: asks the operator for confirmation.
 - Blocking on the screen is not enough: what must not happen has to be prevented in the PLC.
 - **Commands** (in the project) keeps the record of the last 90 days.
@@ -1967,7 +2005,7 @@ It repeats a drawing for each row of the data.
 3. Enter the **Field that identifies the item** (example: `id`).
 4. In **When an item is touched**, write a value or fire an automation. The automation receives `item` (JSON, use Read JSON) and `index` (starts at 0).
 
-These do not go in an item layout: List with your own layout, Alarm list, Code reader.
+These do not go in an item layout: List with your own layout, Alarm list, Code reader, Camera.
 
 ### Where the HMI opens
 
@@ -1998,6 +2036,7 @@ Open: HMI project › **Panels** › **New panel**.
 
 - **Text**. Options: Text; Text size; Color; Text alignment (Left, Center, Right); Bold; Background; Border; Rounded corners.
 - **Image**. Options: Image; Fit (Whole image, Fill, cropping, Stretch); Background; Border; Rounded corners.
+- **Camera**. Options: Title; Fit (Whole image, Fill, cropping, Stretch); Maximum images per second (empty = all); Background; Border; Rounded corners.
 - **Icon**. Shows: a value. Items: color and effect automations. Options: Icon; Title; Color; Thickness; Rotation (degrees); Background; Border; Rounded corners.
 - **Date and time**. Options: Show (Date and time, Date, Time); Show seconds; Text size; Color; Text alignment (Left, Center, Right); Bold; Background; Border; Rounded corners.
 - **Panel**. Options: Title; Text size; Color; Background; Border; Rounded corners.
@@ -2354,7 +2393,8 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 **Services** › **Vision** (Admin and owner). It has the library of **AI models** and the **Video component** of the RTSP and USB cameras.
 
-- The blocks analyze with **ONNX** files, up to 1 GB. DataHawk does not include any ready-to-use model: train one on a **Trainer** instance (section 13) or send one made elsewhere. Accepted formats: YOLOX, RF-DETR, RT-DETR, RTMDet, YOLO and image classifiers.
+- The blocks analyze with **ONNX** files, up to 1 GB. DataHawk does not include any ready-to-use model: train one on a **Trainer** instance (section 13) or send one made elsewhere. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
+- **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. The first time, the computer needs internet to download 130 MB from huggingface.co; after that, the model works without internet.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
 - License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
@@ -2440,6 +2480,7 @@ It trains models with the person's own photos. It does not collect tags or run a
 - **Restore** brings everything paused: start devices and projects after checking.
 - **Export project** (`.dhproject`, owner) takes a project with everything it uses. The automations arrive paused and the HMI unpublished.
 - **Updates**: Settings › tab **General** › panel **Updates**. It works without internet with **Upload package**. The service restarts and goes back to the previous version by itself if the new one does not start.
+- **Download and apply**: when there is a new version, click **Download**. The download runs in the background, with the progress in the panel and in **Tasks**, and DataHawk stays in use. Then **Apply** installs it and restarts the service. Only during the installation are the configuration screens blocked, for all users; the installation does not start while a backup is in progress. On an instance linked to a Controller, the button is **Request approval**, also in the background. The update from 1.0.20 to 1.0.21 still blocks the screen during the download: the new behavior applies from the following update on.
 - **Network**: the IP change must be confirmed within 120 seconds, otherwise it is undone by itself.
 
 #### Panels of the General tab of Settings
@@ -2591,7 +2632,8 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | Cannot find email or broker | They are in Controller › Services |
 | RTSP or USB camera does not connect | Is the video component installed in Services › Vision? Then: address, user, password and, for USB, whether another program is using the camera |
 | The inspection counts wrong | Changing light or reflections, background that is not plain, wrong **Background**, or minimum and maximum size. Use **Adjust with the image** |
-| The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep a color** |
+| The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep colors** |
+| Patchy, stained or dirty paint is not counted | In **Count and measure objects**, **Separate from the background** › **By color**. Then adjust **Minimum density** and **Join points up to** |
 | The bar code is not read | Focus, light and size: the thinnest bar needs 2 pixels in the image. Move the camera closer or raise the resolution |
 | The Edge does not send photos to the Trainer | Is the Edge linked to the Trainer in Controller › Services › Trainer? Is the camera turned on in **Photos for training**? Is port 5443 of the Trainer open? Check `reason` of the block |
 
@@ -2633,7 +2675,7 @@ Fast parts: the pulse must last longer than the scan rate of the tag. If it is s
 ### 17.4 HMI button that writes a recipe to several tags
 
 1. Table `recipes (id, name, speed, temperature)` in the local database.
-2. Automation with the **HMI button** trigger.
+2. Automation with the **On demand** trigger.
 3. **Query local database**: `SELECT speed, temperature FROM recipes WHERE id = @id`, columns `speed, temperature`.
 4. **If**: `condition` = `found`.
 5. **Write several tags**: the two PLC tags.

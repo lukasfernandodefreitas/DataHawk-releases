@@ -1,6 +1,6 @@
 # Contexto do DataHawk para assistentes de IA
 
-Versão do DataHawk descrita: 1.0.19. Idioma dos nomes de tela: português do Brasil.
+Versão do DataHawk descrita: 1.0.21. Idioma dos nomes de tela: português do Brasil.
 
 Este arquivo foi escrito para uma IA (ChatGPT, Claude, Gemini, Copilot ou outra). Quem o anexou quer ajuda para instalar, configurar, montar automações ou desenhar telas no DataHawk.
 
@@ -59,7 +59,7 @@ O DataHawk é um gateway industrial (IIoT). Ele roda como serviço no Windows ou
 | Fazer algo num horário | Trigger "Job (agendado)" |
 | Fazer algo repetido, rápido | Trigger "Sempre (intervalo fixo)" |
 | Reagir a uma mensagem MQTT | Trigger "Mensagem MQTT" |
-| Um botão na tela que faz várias coisas | Trigger "Botão da IHM" e um botão com "Disparar uma automação" |
+| Um botão na tela que faz várias coisas | Trigger "Sob demanda" e um botão com "Disparar uma automação" |
 | Um botão que só escreve um valor | Botão da IHM com "Escrever um valor", sem automação |
 | Mostrar dados num monitor | Projetos: projeto do tipo IHM |
 | Guardar registros sem ter servidor de banco | Banco local |
@@ -154,7 +154,7 @@ A barra lateral mostra ícones; o nome aparece ao passar o mouse.
 | Logs | Registro do sistema, com filtros e download |
 | Configurações | Abas **Geral**, **Rede** e **Apêndices**. Atualizações, Modo de operação e Backup e restauração são painéis da aba **Geral** |
 
-No topo ficam o estado da conexão (**Ao vivo**, **Reconectando**, **Sem conexão**), o ícone **Tarefas** (operações longas em segundo plano) e o menu do usuário.
+No topo ficam o nome da instância (acima do nome da página), o estado da conexão (**Ao vivo**, **Reconectando**, **Sem conexão**), o ícone **Tarefas** (operações longas em segundo plano) e o menu do usuário.
 
 Email e Broker MQTT ficam em **Controller › Serviços**, mesmo numa instalação Standalone.
 
@@ -725,7 +725,7 @@ Abrir: aba **Usuários** do broker › botão **Usuário**.
 
 ### Câmeras
 
-Uma câmera entrega imagens para os blocos de visão das automações. O DataHawk não grava vídeo: cada imagem capturada fica na memória por até 10 minutos. Uma foto só é guardada se um owner ligar o envio dela para um Trainer (seção 13). A câmera também não aparece nas telas da IHM.
+Uma câmera entrega imagens para os blocos de visão das automações. O DataHawk não grava vídeo: cada imagem capturada fica na memória por até 10 minutos. Uma foto só é guardada se um owner ligar o envio dela para um Trainer (seção 13). Para mostrar a imagem ao vivo numa tela da IHM, use o elemento **Câmera** (seção 10).
 
 - **Câmera IP**: vídeo RTSP. O endereço muda por fabricante e está no manual da câmera; o formato é `rtsp://<ip>:554/<caminho>`. Digite usuário e senha nos campos próprios, não no endereço.
 - **USB**: ligada ao computador onde o DataHawk roda, não ao computador do navegador. No Linux, o usuário do serviço precisa estar no grupo `video`.
@@ -828,7 +828,7 @@ Para criar:
 7. **Disparar agora** executa uma vez, mesmo com o trigger parado. Escritas acontecem de verdade.
 8. Depois de executar, cada saída mostra o último valor e cada bloco mostra se executou, deu erro ou não executou.
 
-Atalhos: Del remove, Ctrl+D duplica, Ctrl+S salva. **Copiar bloco** e **Colar bloco** (botão direito) funcionam entre triggers.
+Atalhos: Del remove, Ctrl+D duplica, Ctrl+S salva, Ctrl+Z desfaz e Ctrl+Y (ou Ctrl+Shift+Z) refaz, até 100 passos. Há também os botões ↶ e ↷ no canto da área de desenho. O histórico termina ao trocar de trigger. **Copiar bloco** e **Colar bloco** (botão direito) funcionam entre triggers.
 
 ### Como achar cada bloco na paleta
 
@@ -855,7 +855,7 @@ Abrir: **Projetos** › **Novo projeto**.
 
 Para editar, exportar ou excluir, use os ícones no alto do projeto aberto. **Ativar** e **Pausar** ficam ao lado.
 
-O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Registrar escreveu. A lista de triggers mostra **Execuções**, **Erros**, **Ignoradas**, **Última execução** e **Duração**.
+O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Registrar escreveu. A lista de triggers mostra **Execuções**, **Erros**, **Ignoradas**, **Última execução**, **Tempo do disparo** (a última execução) e **Tempo total** (do início ao fim do trigger, com todas as repetições).
 
 ### Tipos de disparo
 
@@ -863,7 +863,7 @@ O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Regi
 
 **Baseado em valores**: observa uma tag ou variável.
 - **Observar (tag ou variável)**, **Condição** e **Referência** (valor fixo, tag ou variável).
-- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez).
+- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez). **Repetir após finalizar** repete sem intervalo: a próxima repetição começa assim que a anterior termina, e **Repetir a cada (ms)** deixa de valer.
 - Evento: dispara a cada ocorrência, comparando com a última leitura.
 - **Verificar a cada (ms)**: de 20 ms a 60 s, padrão 100 ms. Um pulso mais curto que o scan rate da tag ou que essa verificação pode ser perdido.
 
@@ -874,7 +874,7 @@ O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Regi
 
 **Mensagem MQTT**: roda uma vez por mensagem do tópico, em ordem. Até 1000 mensagens esperam na fila. **Extração do valor** aceita as regras da seção 5 (exemplo: `json:temp`).
 
-**Botão da IHM**: disparado por um comando de uma tela. A ligação é feita no elemento da IHM.
+**Sob demanda**: só executa quando é chamado, por um comando de uma tela de IHM (a ligação é feita no elemento da IHM) ou pelo bloco **Executar automação** de outro trigger.
 
 **Alerta**: só num Gateway Controller com banco de histórico. Roda quando um alerta começa ou termina.
 
@@ -902,11 +902,12 @@ Em **Observar (tag ou variável)** e em **Referência**, primeiro se escolhe o t
 - **Manter por (ms)** (padrão: `0`)
 - **Repetir a cada (ms)** (padrão: `0`)
 - **Verificar a cada (ms)** (padrão: `100`)
+- **Repetir após finalizar: a próxima repetição começa assim que a anterior termina** (caixa, vem desmarcada)
 - **Tempo máximo de uma execução (ms)** (padrão: `30000`)
 - **Iniciar ativo** (caixa, vem marcada)
 - Com **Condição** = "= 1 verdadeiro (≠ 0)" ou "= 0 falso (= 0)": some **Referência**
-- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**
-- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**
+- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: a próxima repetição começa assim que a anterior termina**
+- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: a próxima repetição começa assim que a anterior termina**
 - Botões: **Escolher tag…**, **Criar e abrir o editor**
 
 ##### Job (agendado)
@@ -939,9 +940,9 @@ Abrir: projeto › **Novo trigger** › **Tipo de disparo** = **Mensagem MQTT**.
 - **Iniciar ativo** (caixa, vem marcada)
 - Botões: **Criar e abrir o editor**
 
-##### Botão da IHM
+##### Sob demanda
 
-Abrir: projeto › **Novo trigger** › **Tipo de disparo** = **Botão da IHM**.
+Abrir: projeto › **Novo trigger** › **Tipo de disparo** = **Sob demanda**.
 
 - **Nome** (obrigatório; Ex.: Cálculo de meta a cada 5 s)
 - **Tempo máximo de uma execução (ms)** (padrão: `30000`)
@@ -956,14 +957,16 @@ Saídas do nó **Gatilho**, conforme o tipo:
 
 | Tipo de disparo | Saídas do nó Gatilho |
 |---|---|
-| Sempre (intervalo fixo) | `firing`, `time` |
-| Baseado em valores | `firing`, `value`, `previous`, `time` |
-| Job (agendado) | `firing`, `value`, `previous`, `time` |
-| Mensagem MQTT | `firing`, `value`, `topic`, `previous`, `time` |
-| Botão da IHM | `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time` |
-| Alerta | `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time` |
+| Sempre (intervalo fixo) | `started`, `firing`, `time`, `finished` |
+| Baseado em valores | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| Job (agendado) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
+| Mensagem MQTT | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
+| Sob demanda | `started`, `firing`, `value`, `panel`, `screen`, `element`, `item`, `index`, `time`, `finished` |
+| Alerta | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` é o número do disparo. `item` e `index` só têm valor quando o comando veio de um item de lista. No Job, `value` é o horário agendado.
+
+`started` sai uma vez, no início do trigger, antes do primeiro disparo. `finished` sai uma vez, no fim, depois da última repetição e com tudo já executado. Nenhuma das duas sai a cada repetição. Use `started` para zerar variáveis e `finished` para agir com o resultado. Um bloco ligado em `finished` pode usar também valores do último disparo. Parar ou alterar o trigger no meio não executa o `finished`.
 
 Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar valem só as de comparação, não as de evento):
 
@@ -1006,7 +1009,7 @@ Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar val
 
 - O bloco fica marcado com erro, o que depende das saídas dele não executa, o trigger soma um erro e a mensagem vai para o Registro. Os ramos independentes continuam.
 - A saída `error` leva a mensagem nas falhas que o bloco trata: leitura de tag ou variável sem valor bom, status HTTP fora de 2xx, SOAP Fault, impressão, email, procedure, campo de JSON que não existe, Ler MQTT sem mensagem e blocos C#.
-- **Limitação da versão 1.0.19**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
+- **Limitação da versão 1.0.21**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
 - Para reagir com segurança a uma falha desses blocos, marque antes e confirme depois: escreva `true` numa variável `Falha_Gravacao`; ligue `ok` dela em ⏵ do bloco que pode falhar; ligue `ok` do bloco em ⏵ de outro Escrever variável que grava `false`. Se a variável ficar `true`, falhou. Num trigger "Baseado em valores" sobre ela, use **Manter por** com um tempo maior que o da operação.
 
 ### Fórmula
@@ -1551,6 +1554,14 @@ Em cada bloco, `trigger` é a entrada ⏵. "Painel" são os campos que aparecem 
 - Painel:
   - **Tempo (ms)** (padrão: `1000`)
 
+#### Executar automação
+- Entradas: `value`, `trigger`
+- Saídas: `ok`, `error`
+- O que faz: Chama um trigger do tipo "Sob demanda", deste ou de outro projeto. O que entrar em "value" sai no "value" do gatilho dele. Se ele estiver parado ou ainda em execução, ou se falhar enquanto este bloco espera, sai o erro em "error".
+- Painel:
+  - **Automação** (lista: escolha um item)
+  - **Esperar ela terminar antes de seguir** (caixa, vem marcada)
+
 #### Registrar
 - Entradas: `value`
 - Saídas: `ok`
@@ -1579,12 +1590,13 @@ Em cada bloco, `trigger` é a entrada ⏵. "Painel" são os campos que aparecem 
 ### Blocos de visão
 
 - São cinco: **Capturar imagem** tira a foto; **Preparar imagem** trata a foto sem IA antes da inspeção; **Inspecionar imagem** inspeciona sem IA; **Analisar imagem** usa um modelo de IA; **Guardar foto para treino** manda uma cópia ao Trainer. Rodam por disparo, uma foto por vez: numa automação não há análise contínua do vídeo nem rastreio de objetos em movimento.
+- O preparo da imagem também pode ser feito dentro do **Inspecionar imagem** e do **Analisar imagem**, na aba **Preparar imagem** da janela de ajuste. Vale só para aquele bloco, e a saída `image` continua sendo a foto original. Use o bloco **Preparar imagem** quando vários blocos precisam da mesma imagem preparada.
 - **Preparar imagem**, **Inspecionar imagem** e **Analisar imagem** tiram a própria foto quando a entrada `image` não está ligada. Para usar a mesma foto em dois blocos, ligue `image` de **Capturar imagem** nos dois.
 - `image` é uma referência que só vale dentro do DataHawk por 10 minutos: não dá para gravar em arquivo nem no banco, enviar por email ou mostrar na IHM.
 - Não achar nada não é erro: `found` sai falso, `count` sai 0 e `ok` sai verdadeiro. Câmera desligada é erro e sai por `error`.
 - Toda inspeção precisa de luz constante e câmera fixa; o que mais ela precisa muda com o tipo (tabela abaixo). Os nomes de cor em `colors` e `items` são em inglês em todos os idiomas: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `black`.
 - `colors` é um JSON como `{"red":2,"green":0}`. Para usar o total de uma cor, ligue `colors` em **Ler JSON** com o campo `red`.
-- `items` é uma lista JSON. Em **Contar e medir objetos**, cada item tem `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` ou `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `hex` e, com a calibração feita, `diameterMm`. Na detecção por IA, tem `class`, `confidence`, `x`, `y`, `width` e `height`.
+- `items` é uma lista JSON. Em **Contar e medir objetos**, cada item tem `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` ou `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (quanto do objeto está preenchido, de 0 a 100), `hex` e, com a calibração feita, `diameterMm`. Na detecção por IA, tem `class`, `confidence`, `x`, `y`, `width` e `height`.
 - **Analisar imagem** com um modelo de classificação tem as saídas `found`, `class`, `confidence`, `scores`, `image`, `ok` e `error`. `confidence` vai de 0 a 1.
 - **Guardar foto para treino**: só funciona num Edge ligado a um Trainer, com a câmera ligada em Serviços › Visão › **Fotos para treino**. A automação não espera o envio. Com **Só quando o modelo teve dúvida**, aparece a entrada `confidence`: ligue nela a saída `confidence` ou `items` de **Analisar imagem**. `saved` diz se a foto entrou na fila e `reason` por que não: `certain` (o modelo tinha certeza), `interval` (ainda dentro do intervalo), `cameraOff` (câmera desligada para treino), `noTrainer` (sem Trainer) ou `moved` (foto recortada ou girada no **Preparar imagem** quando só uma parte da câmera pode ser enviada). Não guardar não é erro.
 
@@ -1604,13 +1616,18 @@ O bloco novo começa sem tipo: clique em **Escolha o que inspecionar**. O tipo d
 
 Um bloco criado até a 1.0.17 continua contando objetos, com as saídas antigas (`found`, `count`, `colors`, `items`). Não lê texto impresso (OCR). Para fazer duas inspeções na mesma foto, use dois blocos.
 
+Os objetos podem ser separados do fundo de dois jeitos, em **Separar do fundo**: **Pelo brilho** (padrão) ou **Pela cor**, para tinta manchada, falhada ou suja. Pela cor, o bloco marca os pontos da cor escolhida e procura onde eles se concentram.
+
 Em JSON: `shapes` é o total de cada forma, `codes` traz `text`, `format` (como `EAN_13` ou `QR_CODE`), `x` e `y` de cada código, `items` de **Comparar com uma peça boa** traz `x`, `y`, `width` e `height` de cada diferença e `distances` a distância entre uma borda e a seguinte. `angle` é em graus, positivo no sentido horário.
 
 #### Janela "Ajustar com a imagem"
 
 Abrir: selecionar o bloco **Preparar imagem**, **Inspecionar imagem** ou **Analisar imagem** › **Ajustar com a imagem**. Mostra o resultado em cima da imagem enquanto se ajusta. **Nova imagem** tira outra foto, **Escolher uma foto** usa um arquivo e **Aplicar** leva os ajustes para o bloco; depois, salve a automação. **Ao vivo** tira e analisa fotos sem parar ou a cada intervalo, e conta aprovadas e reprovadas, só enquanto a janela está aberta.
 
+- No **Inspecionar imagem** e no **Analisar imagem** a janela tem duas abas: **Preparar imagem**, com os mesmos ajustes do bloco de mesmo nome (opcional), e **Inspecionar** ou **Analisar**, que é a que abre primeiro. O resultado aparece na hora. Mudar o preparo descarta a peça boa ou a posição certa guardada: com a imagem de referência ainda na janela, ela é refeita sozinha; senão, guarde de novo.
 - Contar e medir objetos: **Forma**, **Cores**, **Diâmetro**, **Fundo**, **Quantidade**, **Furos em cada peça**, **Milímetros**.
+- Contar e medir objetos com **Separar do fundo** em **Pela cor**: clique na cor dentro da imagem ou marque o nome em **Cores**; **Pegar na imagem** inclui mais uma cor. **Variação de cor aceita** aparece quando há cor pega na imagem. **Densidade mínima** (padrão 30%) é quanto do objeto precisa estar preenchido com a cor. **Juntar pontos a até** (padrão 8 px): aumente se um objeto sair dividido em vários; diminua se dois vizinhos virarem um só. Os pontos da cor aparecem em verde.
+- **Régua** (só no **Inspecionar imagem**): arraste de uma ponta à outra do objeto para saber o tamanho; Shift deixa a linha reta. Com a medida conhecida em **Tamanho real (mm)**, **Calibrar** ajusta os milímetros. **Procurar objetos deste tamanho** preenche o diâmetro mínimo e máximo. A linha não fica guardada no bloco.
 - Cor ou luz numa área: **Uma cor**, **Uma luz acesa**, **Variação de cor aceita**, **Brilho mínimo**, **Está lá**, **Não está lá**, **Ocupa pelo menos isto da área**.
 - Código de barras ou QR Code: **O que ler**, **O código**, **É igual a**, **Começa com**, **Contém**. Tipos: **Código de barras**, **QR Code**, **Data Matrix** e **PDF417, Aztec**; sem nada marcado, lê todos. Com **O código** vazio, aprova qualquer código. O valor da entrada `expected` substitui o digitado; se ela estiver ligada e chegar vazia, reprova.
 - Comparar com uma peça boa: **Usar esta imagem como peça boa**, **Sensibilidade**, **Ignorar menores que**, **Diferença de até**.
@@ -1623,7 +1640,7 @@ Abrir: selecionar o bloco **Preparar imagem**, **Inspecionar imagem** ou **Anali
 - Preparar: **Adicionar ajuste** inclui um ajuste; são feitos de cima para baixo, até 20, e a foto original não muda. Ajustes:
   - **Uniformizar a luz**: Tira sombras e um lado mais claro que o outro.
   - **Brilho e contraste**: Para foto escura, apagada ou clara demais.
-  - **Remover ou manter uma cor**: Tira o fundo preto, por exemplo, ou deixa só as peças vermelhas.
+  - **Remover ou manter cores**: Tira o fundo preto, por exemplo, ou deixa só as peças vermelhas.
   - **Tons de cinza**: Tira a cor. Usar um canal só pode destacar uma impressão ou mancha.
   - **Só preto e branco**: Separa o claro do escuro, sem meio-termo.
   - **Tirar o ruído**: Alisa o granulado da foto com pouca luz, sem perder as bordas.
@@ -1632,7 +1649,7 @@ Abrir: selecionar o bloco **Preparar imagem**, **Inspecionar imagem** ou **Anali
   - **Inverter**: O claro vira escuro e o escuro vira claro, como um negativo.
   - **Recortar**: Fica só com uma parte da foto.
   - **Girar**: Para câmera instalada de lado ou de cabeça para baixo.
-- Campos dos ajustes: **Uniformizar a luz** tem **Força** e **Tamanho das sombras**. **Remover ou manter uma cor** tem **Remover** ou **Manter só ela**, **Pegar na imagem**, **Variação de cor aceita** e **Preencher com**: com branco, escolha o fundo claro no **Inspecionar imagem**; com preto, o escuro. **Só preto e branco** tem **Automático** ou **Manual** (com **Vira branco acima de**) e **Trocar preto por branco**. **Recortar** usa **Desenhar na imagem**. Em cada ajuste há **Desligar**, **Subir**, **Descer** e **Remover**; **Antes** e **Depois** comparam o resultado.
+- Campos dos ajustes: **Uniformizar a luz** tem **Força** e **Tamanho das sombras**. **Remover ou manter cores** tem **Remover** ou **Manter só elas**, **Pegar na imagem**, **Variação de cor aceita** e **Preencher com**: com branco, escolha o fundo claro no **Inspecionar imagem**; com preto, o escuro. **Só preto e branco** tem **Automático** ou **Manual** (com **Vira branco acima de**) e **Trocar preto por branco**. **Recortar** usa **Desenhar na imagem**. Em cada ajuste há **Desligar**, **Subir**, **Descer** e **Remover**; **Antes** e **Depois** comparam o resultado.
 - Depois de recortar ou girar, refaça posições, áreas e calibração dos blocos seguintes. Ligue a saída `image` de **Preparar imagem** na entrada `image` do próximo bloco.
 - Para medir em milímetros: em **Contar e medir objetos**, clique num objeto de tamanho conhecido, digite a medida real e clique em **Calibrar**; em **Medir uma distância**, use **Distância real (mm)**. Só vale com a câmera fixa e os objetos sempre à mesma distância.
 
@@ -1840,13 +1857,14 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 
 #### Painel do elemento "Botão"
 
-- **Comando**: **Ação** (opções: Escrever um valor | Inverter (liga/desliga) | Só enquanto pressionado | Pulso | Somar ao valor atual | Disparar uma automação; padrão: Escrever um valor); **Escreve em** (opções: Tag | Variável local); **Valor a escrever** (padrão: `1`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?); **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
-- **Aparência**: **Texto** (padrão: `Botão`); **Texto ligado**; **Tamanho do texto** (padrão: `20`); **Cor** (padrão: `#FFFFFF`); **Negrito** (caixa, vem marcada); **Fundo** (padrão: `#2563EB`); **Cor ligado** (padrão: `#15803D`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `10`)
+- **Eventos › Clicar**: **Ação** (opções: Escrever um valor | Inverter (liga/desliga) | Só enquanto pressionado | Pulso | Somar ao valor atual | Disparar uma automação; padrão: Escrever um valor); **Escreve em** (opções: Tag | Variável local); **Valor a escrever** (padrão: `1`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?)
 - Com **Ação** = Inverter (liga/desliga): aparece **Valor para ligar** (ex.: `1`); **Valor para desligar** (ex.: `0`); some **Valor a escrever**
 - Com **Ação** = Só enquanto pressionado: aparece **Valor ao pressionar** (ex.: `1`); **Valor ao soltar** (ex.: `0`); some **Valor a escrever**, **Pergunta antes de enviar (opcional)**
 - Com **Ação** = Pulso: aparece **Valor do pulso** (ex.: `1`); **Valor depois** (ex.: `0`); **Tempo do pulso (ms)** (ex.: `500`); some **Valor a escrever**
 - Com **Ação** = Somar ao valor atual: aparece **Valor a somar (negativo diminui)** (padrão: `1`); **Mínimo**; **Máximo**; some **Valor a escrever**
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); **Valor enviado para a automação (opcional)**; some **Escreve em**, **Valor a escrever**
+- **Mostrar o estado de** (opções: A mesma do comando | Tag | Variável local | Dados desta IHM; padrão: A mesma do comando)
+- **Aparência**: **Texto** (padrão: `Botão`); **Texto ligado**; **Tamanho do texto** (padrão: `20`); **Cor** (padrão: `#FFFFFF`); **Negrito** (caixa, vem marcada); **Fundo** (padrão: `#2563EB`); **Cor ligado** (padrão: `#15803D`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `10`)
 
 #### Painel do elemento "Chave"
 
@@ -1893,11 +1911,11 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 
 #### Painel do elemento "Lista com layout próprio"
 
-- **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
-- **Ao tocar no item**: **Ação** (opções: Nenhum | Disparar uma automação | Escrever um valor; padrão: Nenhum)
-- **Aparência**: **Título**; **Layout do item** (lista: escolha um item); **Campo que identifica o item**; **Orientação** (opções: Vertical | Horizontal; padrão: Vertical); **Itens lado a lado** (padrão: `1`); **Ajustar os itens ao tamanho da lista** (caixa, vem marcada); **Espaço entre os itens** (padrão: `8`); **Máximo de itens** (padrão: `200`); **Mostrar em páginas** (caixa, vem desmarcada); **Texto com a lista vazia** (padrão: `Nenhuma linha`); **Fundo** (padrão: sem cor); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
+- **Eventos › Ao tocar no item**: **Ação** (opções: Nenhum | Disparar uma automação | Escrever um valor; padrão: Nenhum)
 - Com **Ação** = Disparar uma automação: aparece **Automação** (lista: escolha um item); **Valor enviado para a automação (opcional)** (ex.: `{id}`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?)
 - Com **Ação** = Escrever um valor: aparece **Escreve em** (opções: Tag | Variável local); **Valor a escrever** (padrão: `1`); **Pergunta antes de enviar (opcional)** (Ex.: Ligar a linha?)
+- **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Aparência**: **Título**; **Layout do item** (lista: escolha um item); **Campo que identifica o item**; **Orientação** (opções: Vertical | Horizontal; padrão: Vertical); **Itens lado a lado** (padrão: `1`); **Ajustar os itens ao tamanho da lista** (caixa, vem marcada); **Espaço entre os itens** (padrão: `8`); **Máximo de itens** (padrão: `200`); **Mostrar em páginas** (caixa, vem desmarcada); **Texto com a lista vazia** (padrão: `Nenhuma linha`); **Fundo** (padrão: sem cor); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
 - Com **Mostrar em páginas** = marcada: aparece **Itens por página** (padrão: `10`); **Altura dos botões de página (px)** (padrão: `44`)
 
 #### Painel do elemento "Botão de navegação"
@@ -1917,6 +1935,26 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 ### Regras
 
 Na área **Regras** de um elemento: quando a condição vale, muda a cor, o fundo, o texto, se aparece, se pisca ou, num comando, se está **Habilitado**. Se várias valem, a última da lista vence. No elemento **Ícone**, as **Automações** funcionam ao contrário: vale a **primeira** que atender. Coloque a falha antes da marcha.
+
+### Câmera na tela
+
+O elemento **Câmera** mostra ao vivo uma câmera já cadastrada em Dispositivos. Opções: a câmera, o título, o ajuste, o fundo, a borda e **Máximo de imagens por segundo (vazio = todas)**. Quem está na frente do painel vê a câmera sem fazer login: publicar a IHM libera só as câmeras que estão nas telas dela. Sem imagem nova por 3 segundos, a última fica apagada, com o motivo por cima.
+
+- **Câmera** (lista: escolha um item)
+- **Aparência**: **Título**; **Ajuste** (opções: Imagem inteira | Preencher, cortando | Esticar; padrão: Imagem inteira); **Máximo de imagens por segundo (vazio = todas)**; **Fundo** (padrão: `#0B0D10`); **Borda** (padrão: sem cor); **Cantos arredondados** (padrão: `8`)
+
+### Ancoragem
+
+Com um elemento selecionado, a aba **Propriedades** tem **Ancoragem**. Num monitor de outra proporção, o elemento ancorado mantém a distância até as bordas marcadas; com duas bordas opostas, ele estica. Sem âncora, acompanha o centro.
+
+### Eventos
+
+Com um elemento selecionado, a aba **Eventos** liga uma ação a cada evento: **Clicar**, **Duplo clique**, **Pressionar**, **Soltar** e **Valor alterado**. Cada elemento mostra só os eventos que tem; o botão de navegação não tem nenhum. As ações são as mesmas dos comandos (seção abaixo).
+
+- O comando do **Botão** e o do item de **Lista com layout próprio** também ficam na aba **Eventos**.
+- O segundo clique de um duplo clique executa só **Duplo clique**; o primeiro executa também **Clicar**.
+- **Valor alterado** acontece depois que o valor informado no painel é enviado. Mudança que vem do CLP não conta.
+- Se a conexão cair com o dedo na tela, **Soltar** pode não acontecer. Para ligar algo só enquanto pressionado, use o botão com **Só enquanto pressionado**, que desliga sozinho.
 
 ### Dados
 
@@ -1953,7 +1991,7 @@ Os elementos do grupo Comandos escrevem numa tag ou variável, ou disparam uma a
 
 - **Escrever um valor**, **Inverter (liga/desliga)**, **Pulso** (50 ms a 60 s), **Somar ao valor atual**, **Escrever o valor informado** (com mínimo e máximo), **Escrever a opção escolhida**, **Ligar e desligar**.
 - **Só enquanto pressionado**: liga ao apertar e desliga ao soltar. Se o painel fechar ou perder a rede, o DataHawk desliga em até cerca de 2 segundos. Não serve como função de segurança.
-- **Disparar uma automação**: escolha um trigger do tipo **Botão da IHM**. O bloco Gatilho recebe o valor, o painel, a tela e o elemento. Se a automação falhar, o painel mostra o erro. Apertar de novo com ela em execução é recusado.
+- **Disparar uma automação**: escolha um trigger do tipo **Sob demanda**. O bloco Gatilho recebe o valor, o painel, a tela e o elemento. Se a automação falhar, o painel mostra o erro. Apertar de novo com ela em execução é recusado.
 - **Pergunta antes de enviar (opcional)**: pede confirmação ao operador.
 - Bloquear na tela não basta: o que não pode acontecer precisa ser impedido no CLP.
 - **Comandos** (no projeto) guarda o registro dos últimos 90 dias.
@@ -1967,7 +2005,7 @@ Repete um desenho para cada linha dos dados.
 3. Informe o **Campo que identifica o item** (exemplo: `id`).
 4. Em **Ao tocar no item**, escreva um valor ou dispare uma automação. A automação recebe `item` (JSON, use Ler JSON) e `index` (começa em 0).
 
-Não entram num layout de item: Lista com layout próprio, Lista de alarmes, Leitor de código.
+Não entram num layout de item: Lista com layout próprio, Lista de alarmes, Leitor de código, Câmera.
 
 ### Onde a IHM abre
 
@@ -1998,6 +2036,7 @@ Abrir: projeto de IHM › **Painéis** › **Novo painel**.
 
 - **Texto**. Opções: Texto; Tamanho do texto; Cor; Alinhamento do texto (Esquerda, Centro, Direita); Negrito; Fundo; Borda; Cantos arredondados.
 - **Imagem**. Opções: Imagem; Ajuste (Imagem inteira, Preencher, cortando, Esticar); Fundo; Borda; Cantos arredondados.
+- **Câmera**. Opções: Título; Ajuste (Imagem inteira, Preencher, cortando, Esticar); Máximo de imagens por segundo (vazio = todas); Fundo; Borda; Cantos arredondados.
 - **Ícone**. Mostra: um valor. Itens: automações de cor e efeito. Opções: Ícone; Título; Cor; Espessura; Rotação (graus); Fundo; Borda; Cantos arredondados.
 - **Data e hora**. Opções: Mostrar (Data e hora, Data, Hora); Mostrar segundos; Tamanho do texto; Cor; Alinhamento do texto (Esquerda, Centro, Direita); Negrito; Fundo; Borda; Cantos arredondados.
 - **Painel**. Opções: Título; Tamanho do texto; Cor; Fundo; Borda; Cantos arredondados.
@@ -2354,7 +2393,8 @@ Abrir: **Controller** › **Serviços** › **Email** › **Nova conta** (só ow
 
 **Serviços** › **Visão** (Admin e owner). Tem a biblioteca de **Modelos de IA** e o **Componente de vídeo** das câmeras RTSP e USB.
 
-- Os blocos analisam com arquivos **ONNX**, de até 1 GB. O DataHawk não traz nenhum modelo pronto para uso: treine numa instância **Trainer** (seção 13) ou envie um feito fora dele. Formatos aceitos: YOLOX, RF-DETR, RT-DETR, RTMDet, YOLO e classificadores de imagem.
+- Os blocos analisam com arquivos **ONNX**, de até 1 GB. O DataHawk não traz nenhum modelo pronto para uso: treine numa instância **Trainer** (seção 13) ou envie um feito fora dele. Formatos aceitos: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificadores de imagem, em 32 ou 16 bits. Modelos YOLO de segmentação e de pose entram só com as caixas. Não são aceitos: `.pt` e `.pth` (exporte para ONNX antes) e caixas giradas (OBB).
+- **YOLO-World** procura o que a pessoa escreve. Em **O que procurar, um por linha, em inglês**, escreva descrições curtas, como `red cap`; para usar outro nome nas automações, `tampa = red cap`. As palavras podem ser trocadas depois. Na primeira vez, o computador precisa de internet para baixar 130 MB de huggingface.co; depois, o modelo funciona sem internet.
 - Depois do envio, confira o que foi reconhecido e preencha **Nome das classes, um por linha**, na mesma ordem do treino.
 - O ícone **Testar com uma foto** mostra o que o modelo encontra, antes de usá-lo numa automação.
 - Licença: os modelos da Ultralytics (YOLOv8, YOLO11 e outros) são AGPL ou comerciais. Oriente a pessoa a conferir a licença antes de usar na empresa.
@@ -2440,6 +2480,7 @@ Treina modelos com fotos da própria pessoa. Não coleta tags nem roda automaç�
 - **Restaurar** traz tudo pausado: inicie dispositivos e projetos depois de conferir.
 - **Exportar projeto** (`.dhproject`, owner) leva um projeto com tudo o que ele usa. As automações chegam pausadas e a IHM sem publicar.
 - **Atualizações**: Configurações › aba **Geral** › painel **Atualizações**. Funciona sem internet com **Enviar pacote**. O serviço reinicia e volta sozinho à versão anterior se a nova não subir.
+- **Baixar e aplicar**: quando há versão nova, clique em **Baixar**. O download roda em segundo plano, com o andamento no painel e em **Tarefas**, e o DataHawk continua em uso. Depois, **Aplicar** instala e reinicia o serviço. Só durante a instalação as telas de configuração ficam bloqueadas, para todos os usuários; a instalação não começa com um backup em andamento. Numa instância ligada a um Controller, o botão é **Solicitar aprovação**, também em segundo plano. A atualização da 1.0.20 para a 1.0.21 ainda bloqueia a tela durante o download: o novo jeito vale a partir da atualização seguinte.
 - **Rede**: a mudança de IP precisa ser confirmada em até 120 segundos, senão volta sozinha.
 
 #### Painéis da aba Geral de Configurações
@@ -2591,7 +2632,8 @@ Não há limite fixo de dispositivos nem de tags; o tempo de resposta do CLP cos
 | Não acha email ou broker | Estão em Controller › Serviços |
 | Câmera RTSP ou USB não conecta | Componente de vídeo instalado em Serviços › Visão? Depois: endereço, usuário, senha e, na USB, se outro programa está usando a câmera |
 | A inspeção conta errado | Luz ou reflexo mudando, fundo pouco liso, **Fundo** trocado ou tamanho mínimo e máximo. Use **Ajustar com a imagem** |
-| A inspeção erra por sombra, brilho ou fundo escuro | Bloco **Preparar imagem** antes, com **Uniformizar a luz** ou **Remover ou manter uma cor** |
+| A inspeção erra por sombra, brilho ou fundo escuro | Bloco **Preparar imagem** antes, com **Uniformizar a luz** ou **Remover ou manter cores** |
+| Tinta falhada, manchada ou suja não é contada | Em **Contar e medir objetos**, **Separar do fundo** › **Pela cor**. Depois ajuste **Densidade mínima** e **Juntar pontos a até** |
 | O código de barras não é lido | Foco, luz e tamanho: a barra mais fina precisa de 2 pixels na imagem. Aproxime a câmera ou aumente a resolução |
 | O Edge não manda fotos ao Trainer | Edge ligado ao Trainer em Controller › Serviços › Trainer? Câmera ligada em **Fotos para treino**? Porta 5443 do Trainer liberada? Veja `reason` do bloco |
 
@@ -2633,7 +2675,7 @@ Peças rápidas: o pulso precisa durar mais que o scan rate da tag. Se for mais 
 ### 17.4 Botão da IHM que grava uma receita em várias tags
 
 1. Tabela `receitas (id, nome, velocidade, temperatura)` no Banco local.
-2. Automação com trigger **Botão da IHM**.
+2. Automação com trigger **Sob demanda**.
 3. **Consultar banco local**: `SELECT velocidade, temperatura FROM receitas WHERE id = @id`, colunas `velocidade, temperatura`.
 4. **Se**: `condition` = `found`.
 5. **Escrever várias tags**: as duas tags do CLP.
