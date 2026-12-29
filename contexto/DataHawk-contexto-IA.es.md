@@ -1,6 +1,6 @@
 # Contexto del DataHawk para asistentes de IA
 
-Versión del DataHawk descrita: 1.0.22. Idioma de los nombres de pantalla: español.
+Versión del DataHawk descrita: 1.0.24. Idioma de los nombres de pantalla: español.
 
 Este archivo fue escrito para una IA (ChatGPT, Claude, Gemini, Copilot u otra). La persona que lo adjuntó quiere ayuda para instalar, configurar, crear automatizaciones o diseñar pantallas en el DataHawk.
 
@@ -855,7 +855,7 @@ Abrir: **Proyectos** › **Nuevo proyecto**.
 
 Para editar, exportar o eliminar, use los iconos en la parte superior del proyecto abierto. **Activar** y **Pausar** están a su lado.
 
-El **Registro** del proyecto muestra ejecuciones manuales, errores y lo que escribió el bloque Registrar. La lista de disparadores muestra **Ejecuciones**, **Errores**, **Ignoradas**, **Última ejecución**, **Tiempo del disparo** (la última ejecución) y **Tiempo total** (del inicio al fin del disparador, con todas las repeticiones).
+El **Registro** del proyecto muestra ejecuciones manuales, errores y lo que escribió el bloque Registrar. La lista de disparadores muestra **Ejecuciones** (veces que el disparador comenzó, del inicio al fin), **Disparos** (cada repetición cuenta uno), **Errores**, **Ignoradas**, **Última ejecución**, **Tiempo del disparo** (la última ejecución) y **Tiempo total** (del inicio al fin del disparador, con todas las repeticiones).
 
 ### Tipos de disparador
 
@@ -863,7 +863,7 @@ El **Registro** del proyecto muestra ejecuciones manuales, errores y lo que escr
 
 **Basado en valores**: observa un tag o una variable.
 - **Observar (tag o variable)**, **Condición** y **Referencia** (valor fijo, tag o variable).
-- Comparación: dispara cuando pasa de falsa a verdadera. **Mantener durante (ms)** exige que siga verdadera durante ese tiempo. **Repetir cada (ms)** dispara de nuevo mientras siga verdadera (0 = una vez). **Repetir al finalizar: cuando el trigger termina por completo, se ejecuta de nuevo si la condición aún se cumple**. Con ella, **Repetir cada (ms)** deja de valer.
+- Comparación: dispara cuando pasa de falsa a verdadera. **Mantener durante (ms)** exige que siga verdadera durante ese tiempo. **Repetir cada (ms)** dispara de nuevo mientras siga verdadera (0 = una vez). **Repetir al finalizar: cuando un disparo termina, empieza el siguiente, si la condición aún se cumple**. Con ella, **Repetir cada (ms)** deja de valer.
 - Evento: dispara en cada ocurrencia, comparando con la última lectura.
 - **Comprobar cada (ms)**: de 20 ms a 60 s, predeterminado 100 ms. Un pulso más corto que el scan rate del tag o que esta verificación puede perderse.
 
@@ -902,12 +902,12 @@ En **Observar (tag o variable)** y en **Referencia**, primero elija el tipo (**V
 - **Mantener durante (ms)** (predeterminado: `0`)
 - **Repetir cada (ms)** (predeterminado: `0`)
 - **Comprobar cada (ms)** (predeterminado: `100`)
-- **Repetir al finalizar: cuando el trigger termina por completo, se ejecuta de nuevo si la condición aún se cumple** (casilla, viene desmarcada)
+- **Repetir al finalizar: cuando un disparo termina, empieza el siguiente, si la condición aún se cumple** (casilla, viene desmarcada)
 - **Tiempo máximo de una ejecución (ms)** (predeterminado: `30000`)
 - **Iniciar activo** (casilla, viene marcada)
 - Con **Condición** = "= 1 verdadero (≠ 0)" o "= 0 falso (= 0)": desaparece **Referencia**
-- Con **Condición** = Δ el valor cambió o ↑ aumentó o ↓ disminuyó o ⤒ flanco de subida (0 → 1) o ⤓ flanco de bajada (1 → 0): desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**, **Repetir al finalizar: cuando el trigger termina por completo, se ejecuta de nuevo si la condición aún se cumple**
-- Con **Condición** = |Δ| ≥ cambió más que (banda muerta): aparece **Variación mínima (banda muerta)**; desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**, **Repetir al finalizar: cuando el trigger termina por completo, se ejecuta de nuevo si la condición aún se cumple**
+- Con **Condición** = Δ el valor cambió o ↑ aumentó o ↓ disminuyó o ⤒ flanco de subida (0 → 1) o ⤓ flanco de bajada (1 → 0): desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**, **Repetir al finalizar: cuando un disparo termina, empieza el siguiente, si la condición aún se cumple**
+- Con **Condición** = |Δ| ≥ cambió más que (banda muerta): aparece **Variación mínima (banda muerta)**; desaparece **Referencia**, **Mantener durante (ms)**, **Repetir cada (ms)**, **Comprobar cada (ms)**, **Repetir al finalizar: cuando un disparo termina, empieza el siguiente, si la condición aún se cumple**
 - Botones: **Elegir tag…**, **Crear y abrir el editor**
 
 ##### Job (programado)
@@ -966,7 +966,7 @@ Salidas del nodo **Disparador**, por tipo:
 
 `firing` es el número del disparo. `item` e `index` solo tienen valor cuando el comando vino de un elemento de lista. En Job (programado), `value` es el horario previsto.
 
-`started` sale una vez, al inicio del disparador, antes del primer disparo. `finished` sale una vez, al final, después de la última repetición y con todo ya ejecutado. Con **Repetir cada (ms)**, ninguna de las dos sale en cada repetición. Con la opción de repetir al finalizar, cada repetición es una ejecución completa, con las dos. Use `started` para poner variables a cero y `finished` para actuar con el resultado. Un bloque conectado a `finished` también puede usar valores del último disparo. Detener o modificar el disparador a mitad de camino no ejecuta `finished`.
+`started` sale una vez, al inicio del disparador, antes del primer disparo. `finished` sale una vez, al final, después de la última repetición y con todo ya ejecutado. Ninguna de las dos sale en cada repetición, sea cual sea la opción de repetición: lo que se repite es `firing`. Use `started` para poner variables a cero y `finished` para actuar con el resultado. Un bloque conectado a `finished` también puede usar valores del último disparo. Detener o modificar el disparador a mitad de camino no ejecuta `finished`.
 
 Condiciones del disparador "Basado en valores" y del bloque Comparar (en Comparar solo valen las de comparación, no las de evento):
 
@@ -1009,7 +1009,7 @@ Condiciones del disparador "Basado en valores" y del bloque Comparar (en Compara
 
 - El bloque queda marcado con error, lo que depende de sus salidas no se ejecuta, el disparador cuenta un error más y el mensaje va al registro del proyecto. Las ramas independientes continúan.
 - La salida `error` lleva el mensaje en las fallas que el bloque trata: lectura de tag o variable sin valor bueno, estado HTTP distinto de 2xx, SOAP Fault, impresión, correo, procedure, campo JSON inexistente, Leer MQTT sin mensaje y bloques C#.
-- **Limitación de la versión 1.0.22**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
+- **Limitación de la versión 1.0.24**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
 - Para reaccionar con seguridad a una falla de esos bloques, marque antes y confirme después: escriba `true` en una variable `Falla_Escritura`; conecte su `ok` a ⏵ del bloque que puede fallar; conecte el `ok` de ese bloque a ⏵ de otro Escribir variable que escribe `false`. Si la variable queda en `true`, falló. En un disparador "Basado en valores" sobre ella, use **Mantener durante (ms)** con un tiempo mayor que el de la operación.
 
 ### Fórmula
@@ -1935,11 +1935,39 @@ El botón **Añadir regla** crea una regla. El color, el texto o la visibilidad 
 - **Pantalla común, detrás de todas las demás** (casilla, viene desmarcada)
 - **Ancho** (predeterminado: `1920`)
 - **Alto** (predeterminado: `1080`)
-- Botones: **Propiedades**, **Eventos**, **Sin color**
+- Botones: **Propiedades**, **Eventos**, **Sin color**, **DataHawk**, **Metálico**, **Líneas**
 
 ### Reglas
 
 En el área **Reglas** de un elemento: cuando la condición vale, cambia el color, el fondo, el texto, si aparece, si parpadea o, en un comando, si está **Habilitado**. Si valen varias, gana la última de la lista. En el elemento **Icono**, las automatizaciones funcionan al revés: vale la **primera** que coincide. Ponga la falla antes de la marcha.
+
+### Símbolos industriales, cintas y seguimiento
+
+Los grupos **Símbolos industriales** (bomba, motor, válvula, robot, tuberías...) y **Cintas y transporte** (cintas, desviador, elevador, AGV...) tienen tres aspectos: **DataHawk** (predeterminado), **Metálico** y **Líneas**. El **Aspecto** de toda la HMI está en el panel de la pantalla, sin nada seleccionado; cada símbolo puede tener el suyo. Una HMI hecha antes de la 1.0.24 aparece con el aspecto DataHawk después de la actualización.
+
+El elemento **Seguimiento** muestra productos que avanzan por una cinta. **Dónde está cada producto** define de dónde viene la posición:
+
+- **Por la posición medida**: una lista con un campo de posición, un tag solo con la posición o un tag por producto. El mínimo y el máximo indican el tramo que muestra la cinta.
+- **En fila, en el orden de la lista**: la primera fila es el producto más cercano a la salida; cuando sale de la lista, los demás avanzan.
+- **Por sensores a lo largo de la cinta**: un tag por sensor, en el orden del movimiento. Entre dos sensores la posición es estimada y el producto queda semitransparente. Un código en lugar de encendido/apagado identifica el producto.
+
+Para seguir el producto por varias cintas, conecte la misma lista en cada una, con el rango de cada una (0 a 100, 100 a 126). El color viene de un campo de la lista, con un color (`#22C55E`) o un estado traducido en **Color de cada estado** (`OK=#22C55E, NOK=#EF4444`). La forma del producto puede ser un icono o una imagen de hasta 1,4 MB, igual para todos los productos de ese elemento. El evento **Clic en una fila** lleva el producto tocado a la automatización. Sin lectura, los productos desaparecen.
+
+#### Panel del elemento "Seguimiento"
+
+- **Nombre** (predeterminado: `seguimiento1`); **Filas de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Productos con tag propio**: **Valor de** (opciones: La misma del elemento | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del elemento); **Texto**; **Unidad**; color (`#RRGGBB`)
+- **Apariencia**: **Título**; **Dónde está cada producto** (opciones: Por la posición medida | En fila, en el orden de la lista | Por sensores a lo largo de la cinta; predeterminado: Por la posición medida); **Mínimo** (predeterminado: `0`); **Máximo** (predeterminado: `100`); **Campo de la posición** (predeterminado: `position`); **Campo que identifica el ítem** (predeterminado: `id`); **Columna del nombre** (predeterminado: `id`); **Campo del color o del estado** (predeterminado: `status`); **Color de cada estado** (predeterminado: `OK=#22C55E, NOK=#EF4444`); **Tiempo del movimiento (ms, vacío = automático)**; **Trayecto** (opciones: Recta | Curva de 90°; predeterminado: Recta); **Vista** (opciones: De lado | Desde arriba; predeterminado: Desde arriba); **Sentido** (opciones: Derecha | Izquierda; predeterminado: Derecha); **Giro** (opciones: 0° | 90° | 180° | 270°; predeterminado: 0°); **Mostrar la cinta** (casilla, viene marcada); **Color** (predeterminado: `#22C55E`); **Forma** (opciones: Caja | Palé | Fardo o saco | Neumático | Tambor | Botella | Icono | Imagen; predeterminado: Caja); **Tamaño del producto** (predeterminado: `56`); **Color del producto** (predeterminado: `#C08A52`); **Máximo de ítems** (predeterminado: `100`)
+- Con **Dónde está cada producto** = En fila, en el orden de la lista: aparece **Lugares en la cinta** (predeterminado: `6`); desaparece **Mínimo**, **Máximo**, **Campo de la posición**
+- Con **Dónde está cada producto** = Por sensores a lo largo de la cinta: aparece **Quitar si no llega al próximo sensor (segundos)** (predeterminado: `10`); desaparece **Filas de**, **Mínimo**, **Máximo**, **Campo de la posición**, **Campo que identifica el ítem**, **Columna del nombre**, **Campo del color o del estado**, **Color de cada estado**, **Máximo de ítems**
+- Con **Trayecto** = Curva de 90°: aparece **Ancho de la cinta** (predeterminado: `80`); desaparece **Vista**
+- Con **Mostrar la cinta** = desmarcada: desaparece **Color**
+- Con **Forma** = Imagen: aparece **Imagen** (archivo)
+
+#### Panel del elemento "Motor" (los demás símbolos son parecidos)
+
+- **Nombre** (predeterminado: `motor1`); **Valor de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
+- **Apariencia**: **Título**; **Color encendido** (predeterminado: `#22C55E`); **Color apagado** (predeterminado: `#4B5563`); **Giro** (opciones: 0° | 90° | 180° | 270°; predeterminado: 0°); **Reflejar** (casilla, viene desmarcada)
 
 ### Cámara en la pantalla
 
@@ -2096,18 +2124,42 @@ Abrir: proyecto HMI › **Paneles** › **Nuevo panel**.
 
 #### Símbolos industriales
 
-- **Tanque**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
-- **Silo**. Muestra: un valor. Opciones: Título; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
-- **Bomba**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Motor**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Válvula**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Ventilador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Cinta transportadora**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado; Sentido (Derecha, Izquierda).
-- **Mezclador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Calentador**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Cilindro**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
-- **Tubería**. Muestra: un valor encendido/apagado. Opciones: Color encendido; Color apagado; Sentido (Derecha, Izquierda, Arriba, Abajo).
-- **Sensor**. Muestra: un valor encendido/apagado. Opciones: Título; Color encendido; Color apagado.
+- **Tanque**. Muestra: un valor. Opciones: Título; Aspecto; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
+- **Silo**. Muestra: un valor. Opciones: Título; Aspecto; Mínimo; Máximo; Unidad; Decimales; Color; Alerta por debajo de; Alerta por encima de; Mostrar el valor.
+- **Tolva**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Bomba**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Motor**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Válvula**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Ventilador**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Mezclador**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Calentador**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Cilindro**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Tubería**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Sentido (Derecha, Izquierda, Arriba, Abajo).
+- **Codo de tubería**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Grosor; Invertir el sentido; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Te de tubería**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Grosor; Invertir el sentido; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Sensor**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Robot**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Máquina**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Tablero eléctrico**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Valla de protección**. Opciones: Título; Aspecto; Color; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Estructura**. Opciones: Título; Aspecto; Tipo (Perfil, Celosía, Viga I); Color; Giro (0°, 90°, 180°, 270°); Reflejar.
+
+#### Cintas y transporte
+
+- **Seguimiento**. Muestra: una lista de filas (opcional). Elementos: valores (uno por serie). Opciones: Título; Aspecto; Dónde está cada producto (Por la posición medida, En fila, en el orden de la lista, Por sensores a lo largo de la cinta); Mínimo; Máximo; Lugares en la cinta; Quitar si no llega al próximo sensor (segundos); Campo de la posición; Campo que identifica el ítem; Columna del nombre; Campo del color o del estado; Color de cada estado; Tiempo del movimiento (ms, vacío = automático); Trayecto (Recta, Curva de 90°); Vista (De lado, Desde arriba); Ancho de la cinta; Sentido (Derecha, Izquierda); Giro (0°, 90°, 180°, 270°); Mostrar la cinta; Color; Forma (Caja, Palé, Fardo o saco, Neumático, Tambor, Botella, Icono, Imagen); Icono; Imagen; Tamaño del producto; Color del producto; Máximo de ítems.
+- **Cinta transportadora**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Vista (De lado, Desde arriba); Sentido (Derecha, Izquierda); Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°).
+- **Transportador de rodillos**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Sentido (Derecha, Izquierda); Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°).
+- **Curva de cinta**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Ancho de la cinta; Invertir el sentido; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Cinta inclinada**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Invertir el sentido; Color encendido; Color apagado; Reflejar.
+- **Desviador**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Mesa giratoria**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Elevador**. Muestra: un valor. Opciones: Título; Aspecto; Mínimo; Máximo; Mostrar la carga; Color encendido; Color.
+- **Tornillo transportador**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Sentido (Derecha, Izquierda); Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°).
+- **Rampa**. Opciones: Título; Aspecto; Color; Reflejar.
+- **Tope**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Pórtico de lectura**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado.
+- **AGV**. Muestra: un valor encendido/apagado. Opciones: Título; Aspecto; Color encendido; Color apagado; Giro (0°, 90°, 180°, 270°); Reflejar.
+- **Producto**. Opciones: Título; Aspecto; Forma (Caja, Palé, Fardo o saco, Neumático, Tambor, Botella, Icono, Imagen); Icono; Imagen; Color; Giro (0°, 90°, 180°, 270°); Reflejar.
 
 #### Comandos
 

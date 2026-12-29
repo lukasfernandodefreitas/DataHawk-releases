@@ -1,6 +1,6 @@
 # Contexto do DataHawk para assistentes de IA
 
-Versão do DataHawk descrita: 1.0.22. Idioma dos nomes de tela: português do Brasil.
+Versão do DataHawk descrita: 1.0.24. Idioma dos nomes de tela: português do Brasil.
 
 Este arquivo foi escrito para uma IA (ChatGPT, Claude, Gemini, Copilot ou outra). Quem o anexou quer ajuda para instalar, configurar, montar automações ou desenhar telas no DataHawk.
 
@@ -855,7 +855,7 @@ Abrir: **Projetos** › **Novo projeto**.
 
 Para editar, exportar ou excluir, use os ícones no alto do projeto aberto. **Ativar** e **Pausar** ficam ao lado.
 
-O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Registrar escreveu. A lista de triggers mostra **Execuções**, **Erros**, **Ignoradas**, **Última execução**, **Tempo do disparo** (a última execução) e **Tempo total** (do início ao fim do trigger, com todas as repetições).
+O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Registrar escreveu. A lista de triggers mostra **Execuções** (vezes em que o trigger começou, do início ao fim), **Disparos** (cada repetição conta um), **Erros**, **Ignoradas**, **Última execução**, **Tempo do disparo** (a última execução) e **Tempo total** (do início ao fim do trigger, com todas as repetições).
 
 ### Tipos de disparo
 
@@ -863,7 +863,7 @@ O **Registro** do projeto mostra execuções manuais, erros e o que o bloco Regi
 
 **Baseado em valores**: observa uma tag ou variável.
 - **Observar (tag ou variável)**, **Condição** e **Referência** (valor fixo, tag ou variável).
-- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez). **Repetir após finalizar** executa o trigger inteiro, de `started` a `finished`, e só então confere a condição: se ainda valer, executa tudo de novo. **Repetir a cada (ms)** deixa de valer.
+- Comparação: dispara quando passa de falsa para verdadeira. **Manter por (ms)** exige que continue verdadeira por esse tempo. **Repetir a cada (ms)** dispara de novo enquanto continuar verdadeira (0 = uma vez). **Repetir após finalizar** repete sem intervalo: quando um disparo termina, confere a condição e, se ainda valer, dispara de novo. **Repetir a cada (ms)** deixa de valer.
 - Evento: dispara a cada ocorrência, comparando com a última leitura.
 - **Verificar a cada (ms)**: de 20 ms a 60 s, padrão 100 ms. Um pulso mais curto que o scan rate da tag ou que essa verificação pode ser perdido.
 
@@ -902,12 +902,12 @@ Em **Observar (tag ou variável)** e em **Referência**, primeiro se escolhe o t
 - **Manter por (ms)** (padrão: `0`)
 - **Repetir a cada (ms)** (padrão: `0`)
 - **Verificar a cada (ms)** (padrão: `100`)
-- **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer** (caixa, vem desmarcada)
+- **Repetir após finalizar: quando um disparo termina, vem o próximo, se a condição ainda valer** (caixa, vem desmarcada)
 - **Tempo máximo de uma execução (ms)** (padrão: `30000`)
 - **Iniciar ativo** (caixa, vem marcada)
 - Com **Condição** = "= 1 verdadeiro (≠ 0)" ou "= 0 falso (= 0)": some **Referência**
-- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer**
-- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando o trigger termina por completo, executa de novo se a condição ainda valer**
+- Com **Condição** = Δ valor mudou ou ↑ aumentou ou ↓ diminuiu ou ⤒ borda de subida (0 → 1) ou ⤓ borda de descida (1 → 0): some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando um disparo termina, vem o próximo, se a condição ainda valer**
+- Com **Condição** = |Δ| ≥ mudou mais que (banda morta): aparece **Variação mínima (banda morta)**; some **Referência**, **Manter por (ms)**, **Repetir a cada (ms)**, **Verificar a cada (ms)**, **Repetir após finalizar: quando um disparo termina, vem o próximo, se a condição ainda valer**
 - Botões: **Escolher tag…**, **Criar e abrir o editor**
 
 ##### Job (agendado)
@@ -966,7 +966,7 @@ Saídas do nó **Gatilho**, conforme o tipo:
 
 `firing` é o número do disparo. `item` e `index` só têm valor quando o comando veio de um item de lista. No Job, `value` é o horário agendado.
 
-`started` sai uma vez, no início do trigger, antes do primeiro disparo. `finished` sai uma vez, no fim, depois da última repetição e com tudo já executado. Com **Repetir a cada (ms)**, nenhuma das duas sai a cada repetição. Com **Repetir após finalizar**, cada repetição é uma execução completa, com as duas. Use `started` para zerar variáveis e `finished` para agir com o resultado. Um bloco ligado em `finished` pode usar também valores do último disparo. Parar ou alterar o trigger no meio não executa o `finished`.
+`started` sai uma vez, no início do trigger, antes do primeiro disparo. `finished` sai uma vez, no fim, depois da última repetição e com tudo já executado. Nenhuma das duas sai a cada repetição, nem com **Repetir a cada (ms)** nem com **Repetir após finalizar**: o que se repete é o `firing`. Use `started` para zerar variáveis e `finished` para agir com o resultado. Um bloco ligado em `finished` pode usar também valores do último disparo. Parar ou alterar o trigger no meio não executa o `finished`.
 
 Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar valem só as de comparação, não as de evento):
 
@@ -1009,7 +1009,7 @@ Condições do trigger "Baseado em valores" e do bloco Comparar (no Comparar val
 
 - O bloco fica marcado com erro, o que depende das saídas dele não executa, o trigger soma um erro e a mensagem vai para o Registro. Os ramos independentes continuam.
 - A saída `error` leva a mensagem nas falhas que o bloco trata: leitura de tag ou variável sem valor bom, status HTTP fora de 2xx, SOAP Fault, impressão, email, procedure, campo de JSON que não existe, Ler MQTT sem mensagem e blocos C#.
-- **Limitação da versão 1.0.22**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
+- **Limitação da versão 1.0.24**: em Escrever tag, Escrever variável, Enviar (TCP/serial), Publicar MQTT, Consultar tabela, Inserir em tabela e nos três blocos do Banco local, a falha pode aparecer só no Registro, sem valor em `error`. Também numa API que não responde. O que estiver ligado em `error` pode não executar.
 - Para reagir com segurança a uma falha desses blocos, marque antes e confirme depois: escreva `true` numa variável `Falha_Gravacao`; ligue `ok` dela em ⏵ do bloco que pode falhar; ligue `ok` do bloco em ⏵ de outro Escrever variável que grava `false`. Se a variável ficar `true`, falhou. Num trigger "Baseado em valores" sobre ela, use **Manter por** com um tempo maior que o da operação.
 
 ### Fórmula
@@ -1935,11 +1935,39 @@ O botão **Adicionar regra** cria uma regra. A cor, o texto ou a visibilidade mu
 - **Tela comum, atrás de todas as outras** (caixa, vem desmarcada)
 - **Largura** (padrão: `1920`)
 - **Altura** (padrão: `1080`)
-- Botões: **Propriedades**, **Eventos**, **Sem cor**
+- Botões: **Propriedades**, **Eventos**, **Sem cor**, **DataHawk**, **Metálico**, **Linhas**
 
 ### Regras
 
 Na área **Regras** de um elemento: quando a condição vale, muda a cor, o fundo, o texto, se aparece, se pisca ou, num comando, se está **Habilitado**. Se várias valem, a última da lista vence. No elemento **Ícone**, as **Automações** funcionam ao contrário: vale a **primeira** que atender. Coloque a falha antes da marcha.
+
+### Símbolos industriais, esteiras e rastreamento
+
+Os grupos **Símbolos industriais** (bomba, motor, válvula, robô, tubos...) e **Esteiras e transporte** (esteiras, desviador, elevador, AGV...) têm três visuais: **DataHawk** (padrão), **Metálico** e **Linhas**. O **Visual** da IHM inteira fica no painel da tela, com nada selecionado; cada símbolo pode ter o seu. Uma IHM feita antes da 1.0.24 aparece com o visual DataHawk depois da atualização.
+
+O elemento **Rastreamento** mostra produtos andando numa esteira. **Onde está cada produto** define de onde vem a posição:
+
+- **Pela posição medida**: uma lista com um campo de posição, uma tag só com a posição ou uma tag por produto. O mínimo e o máximo dizem o trecho que a esteira mostra.
+- **Em fila, na ordem da lista**: a primeira linha é o produto mais perto da saída; quando ela sai da lista, os outros avançam.
+- **Por sensores ao longo da esteira**: uma tag por sensor, na ordem do movimento. Entre dois sensores a posição é estimada, e o produto fica meio transparente. Um código no lugar de ligado/desligado identifica o produto.
+
+Para seguir o produto por várias esteiras, ligue a mesma lista em cada uma, com a faixa de cada uma (0 a 100, 100 a 126). A cor vem de um campo da lista, com uma cor (`#22C55E`) ou um estado traduzido em **Cor de cada estado** (`OK=#22C55E, NOK=#EF4444`). O formato do produto pode ser um ícone ou uma imagem de até 1,4 MB, igual para todos os produtos daquele elemento. O evento **Clicar numa linha** leva o produto tocado para a automação. Sem leitura, os produtos somem.
+
+#### Painel do elemento "Rastreamento"
+
+- **Nome** (padrão: `rastreamento1`); **Linhas de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Produtos com tag própria**: **Valor de** (opções: A mesma do elemento | Tag | Variável local | Dados desta IHM; padrão: A mesma do elemento); **Texto**; **Unidade**; cor (`#RRGGBB`)
+- **Aparência**: **Título**; **Onde está cada produto** (opções: Pela posição medida | Em fila, na ordem da lista | Por sensores ao longo da esteira; padrão: Pela posição medida); **Mínimo** (padrão: `0`); **Máximo** (padrão: `100`); **Campo da posição** (padrão: `position`); **Campo que identifica o item** (padrão: `id`); **Coluna do nome** (padrão: `id`); **Campo da cor ou do estado** (padrão: `status`); **Cor de cada estado** (padrão: `OK=#22C55E, NOK=#EF4444`); **Tempo do movimento (ms, vazio = automático)**; **Trajeto** (opções: Reta | Curva de 90°; padrão: Reta); **Vista** (opções: De lado | De cima; padrão: De cima); **Sentido** (opções: Direita | Esquerda; padrão: Direita); **Giro** (opções: 0° | 90° | 180° | 270°; padrão: 0°); **Mostrar a esteira** (caixa, vem marcada); **Cor** (padrão: `#22C55E`); **Formato** (opções: Caixa | Palete | Fardo ou saco | Pneu | Tambor | Garrafa | Ícone | Imagem; padrão: Caixa); **Tamanho do produto** (padrão: `56`); **Cor do produto** (padrão: `#C08A52`); **Máximo de itens** (padrão: `100`)
+- Com **Onde está cada produto** = Em fila, na ordem da lista: aparece **Lugares na esteira** (padrão: `6`); some **Mínimo**, **Máximo**, **Campo da posição**
+- Com **Onde está cada produto** = Por sensores ao longo da esteira: aparece **Retirar se não chegar ao próximo sensor (segundos)** (padrão: `10`); some **Linhas de**, **Mínimo**, **Máximo**, **Campo da posição**, **Campo que identifica o item**, **Coluna do nome**, **Campo da cor ou do estado**, **Cor de cada estado**, **Máximo de itens**
+- Com **Trajeto** = Curva de 90°: aparece **Largura da esteira** (padrão: `80`); some **Vista**
+- Com **Mostrar a esteira** = desmarcada: some **Cor**
+- Com **Formato** = Imagem: aparece **Imagem** (arquivo)
+
+#### Painel do elemento "Motor" (os outros símbolos são parecidos)
+
+- **Nome** (padrão: `motor1`); **Valor de** (opções: Nenhum | Tag | Variável local | Dados desta IHM; padrão: Nenhum)
+- **Aparência**: **Título**; **Cor ligado** (padrão: `#22C55E`); **Cor desligado** (padrão: `#4B5563`); **Giro** (opções: 0° | 90° | 180° | 270°; padrão: 0°); **Espelhar** (caixa, vem desmarcada)
 
 ### Câmera na tela
 
@@ -2096,18 +2124,42 @@ Abrir: projeto de IHM › **Painéis** › **Novo painel**.
 
 #### Símbolos industriais
 
-- **Tanque**. Mostra: um valor. Opções: Título; Mínimo; Máximo; Unidade; Casas decimais; Cor; Alerta abaixo de; Alerta acima de; Mostrar o valor.
-- **Silo**. Mostra: um valor. Opções: Título; Mínimo; Máximo; Unidade; Casas decimais; Cor; Alerta abaixo de; Alerta acima de; Mostrar o valor.
-- **Bomba**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Motor**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Válvula**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Ventilador**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Esteira**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado; Sentido (Direita, Esquerda).
-- **Misturador**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Aquecedor**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Cilindro**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
-- **Tubulação**. Mostra: um valor ligado/desligado. Opções: Cor ligado; Cor desligado; Sentido (Direita, Esquerda, Para cima, Para baixo).
-- **Sensor**. Mostra: um valor ligado/desligado. Opções: Título; Cor ligado; Cor desligado.
+- **Tanque**. Mostra: um valor. Opções: Título; Visual; Mínimo; Máximo; Unidade; Casas decimais; Cor; Alerta abaixo de; Alerta acima de; Mostrar o valor.
+- **Silo**. Mostra: um valor. Opções: Título; Visual; Mínimo; Máximo; Unidade; Casas decimais; Cor; Alerta abaixo de; Alerta acima de; Mostrar o valor.
+- **Funil**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Bomba**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Motor**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Válvula**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Ventilador**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Misturador**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Aquecedor**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Cilindro**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Tubulação**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Sentido (Direita, Esquerda, Para cima, Para baixo).
+- **Curva de tubo**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Espessura; Inverter o sentido; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Tê de tubo**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Espessura; Inverter o sentido; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Sensor**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Robô**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Máquina**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Painel elétrico**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Grade de proteção**. Opções: Título; Visual; Cor; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Estrutura**. Opções: Título; Visual; Tipo (Perfil, Treliça, Viga I); Cor; Giro (0°, 90°, 180°, 270°); Espelhar.
+
+#### Esteiras e transporte
+
+- **Rastreamento**. Mostra: uma lista de linhas (opcional). Itens: valores (um por série). Opções: Título; Visual; Onde está cada produto (Pela posição medida, Em fila, na ordem da lista, Por sensores ao longo da esteira); Mínimo; Máximo; Lugares na esteira; Retirar se não chegar ao próximo sensor (segundos); Campo da posição; Campo que identifica o item; Coluna do nome; Campo da cor ou do estado; Cor de cada estado; Tempo do movimento (ms, vazio = automático); Trajeto (Reta, Curva de 90°); Vista (De lado, De cima); Largura da esteira; Sentido (Direita, Esquerda); Giro (0°, 90°, 180°, 270°); Mostrar a esteira; Cor; Formato (Caixa, Palete, Fardo ou saco, Pneu, Tambor, Garrafa, Ícone, Imagem); Ícone; Imagem; Tamanho do produto; Cor do produto; Máximo de itens.
+- **Esteira**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Vista (De lado, De cima); Sentido (Direita, Esquerda); Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°).
+- **Esteira de roletes**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Sentido (Direita, Esquerda); Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°).
+- **Curva de esteira**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Largura da esteira; Inverter o sentido; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Esteira inclinada**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Inverter o sentido; Cor ligado; Cor desligado; Espelhar.
+- **Desviador**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Mesa giratória**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Elevador**. Mostra: um valor. Opções: Título; Visual; Mínimo; Máximo; Mostrar a carga; Cor ligado; Cor.
+- **Rosca sem fim**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Sentido (Direita, Esquerda); Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°).
+- **Calha**. Opções: Título; Visual; Cor; Espelhar.
+- **Batente**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Pórtico de leitura**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado.
+- **AGV**. Mostra: um valor ligado/desligado. Opções: Título; Visual; Cor ligado; Cor desligado; Giro (0°, 90°, 180°, 270°); Espelhar.
+- **Produto**. Opções: Título; Visual; Formato (Caixa, Palete, Fardo ou saco, Pneu, Tambor, Garrafa, Ícone, Imagem); Ícone; Imagem; Cor; Giro (0°, 90°, 180°, 270°); Espelhar.
 
 #### Comandos
 

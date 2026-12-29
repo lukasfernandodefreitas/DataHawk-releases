@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.22. Language of the screen names: English.
+DataHawk version described: 1.0.24. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -855,7 +855,7 @@ Open: **Projects** › **New project**.
 
 To edit, export or delete, use the icons at the top of the open project. **Activate** and **Pause** are next to them.
 
-The **Record** of the project shows manual runs, errors and what the Log block wrote. The trigger list shows **Runs**, **Errors**, **Skipped**, **Last run**, **Firing time** (the last run) and **Total time** (from the start to the end of the trigger, with all the repetitions).
+The **Record** of the project shows manual runs, errors and what the Log block wrote. The trigger list shows **Runs** (times the trigger started, from start to end), **Firings** (each repetition counts as one), **Errors**, **Skipped**, **Last run**, **Firing time** (the last run) and **Total time** (from the start to the end of the trigger, with all the repetitions).
 
 ### Trigger types
 
@@ -863,7 +863,7 @@ The **Record** of the project shows manual runs, errors and what the Log block w
 
 **Based on values**: watches a tag or variable.
 - **Watch (tag or variable)**, **Condition** and **Reference** (fixed value, tag or variable).
-- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once). **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**. With it, **Repeat every (ms)** no longer applies.
+- Comparison: fires when it goes from false to true. **Hold for (ms)** requires it to stay true for that time. **Repeat every (ms)** fires again while it stays true (0 = once). **Repeat after finishing: when a firing ends, the next one starts, if the condition is still true**. With it, **Repeat every (ms)** no longer applies.
 - Event: fires at every occurrence, comparing with the last reading.
 - **Check every (ms)**: from 20 ms to 60 s, default 100 ms. A pulse shorter than the scan rate of the tag or than this check can be missed.
 
@@ -902,12 +902,12 @@ In **Watch (tag or variable)** and in **Reference**, first choose the type (**Fi
 - **Hold for (ms)** (default: `0`)
 - **Repeat every (ms)** (default: `0`)
 - **Check every (ms)** (default: `100`)
-- **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true** (checkbox, unchecked by default)
+- **Repeat after finishing: when a firing ends, the next one starts, if the condition is still true** (checkbox, unchecked by default)
 - **Maximum time of a run (ms)** (default: `30000`)
 - **Start active** (checkbox, checked by default)
 - With **Condition** = "= 1 true (≠ 0)" or "= 0 false (= 0)": hides **Reference**
-- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**
-- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when the trigger finishes completely, it runs again if the condition is still true**
+- With **Condition** = Δ value changed or ↑ increased or ↓ decreased or ⤒ rising edge (0 → 1) or ⤓ falling edge (1 → 0): hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when a firing ends, the next one starts, if the condition is still true**
+- With **Condition** = |Δ| ≥ changed more than (deadband): shows **Minimum change (deadband)**; hides **Reference**, **Hold for (ms)**, **Repeat every (ms)**, **Check every (ms)**, **Repeat after finishing: when a firing ends, the next one starts, if the condition is still true**
 - Buttons: **Choose tag…**, **Create and open the editor**
 
 ##### Job (scheduled)
@@ -966,7 +966,7 @@ Outputs of the **Trigger** node, by type:
 
 `firing` is the number of the firing. `item` and `index` only have a value when the command came from a list item. In Job (scheduled), `value` is the scheduled time.
 
-`started` comes out once, at the start of the trigger, before the first firing. `finished` comes out once, at the end, after the last repetition and with everything already executed. With **Repeat every (ms)**, neither comes out at each repetition. With the option to repeat after finishing, each repetition is a complete run, with both. Use `started` to reset variables and `finished` to act on the result. A block wired to `finished` can also use values from the last firing. Stopping or changing the trigger midway does not run `finished`.
+`started` comes out once, at the start of the trigger, before the first firing. `finished` comes out once, at the end, after the last repetition and with everything already executed. Neither comes out at each repetition, whichever repeat option is used: what repeats is `firing`. Use `started` to reset variables and `finished` to act on the result. A block wired to `finished` can also use values from the last firing. Stopping or changing the trigger midway does not run `finished`.
 
 Conditions of the "Based on values" trigger and of the Compare block (in Compare only the comparison ones apply, not the event ones):
 
@@ -1009,7 +1009,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.22**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.24**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1935,11 +1935,39 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 - **Common screen, behind all the others** (checkbox, unchecked by default)
 - **Width** (default: `1920`)
 - **Height** (default: `1080`)
-- Buttons: **Properties**, **Events**, **No color**
+- Buttons: **Properties**, **Events**, **No color**, **DataHawk**, **Metallic**, **Line**
 
 ### Rules
 
 In the **Rules** area of an element: when the condition holds, it changes the color, the background, the text, whether it appears, whether it blinks or, in a command, whether it is **Enabled**. If several hold, the last one in the list wins. In the element **Icon**, the automations work the other way around: the **first** one that matches counts. Put the fault before the running state.
+
+### Industrial symbols, conveyors and tracking
+
+The groups **Industrial symbols** (pump, motor, valve, robot, pipes...) and **Conveyors and transport** (conveyors, diverter, lift, AGV...) have three looks: **DataHawk** (default), **Metallic** and **Line**. The **Look** of the whole HMI is in the screen panel, with nothing selected; each symbol can have its own. An HMI made before 1.0.24 appears with the DataHawk look after the update.
+
+The element **Tracking** shows products moving on a conveyor. **Where each product is** sets where the position comes from:
+
+- **By measured position**: a list with a position field, one tag with only the position, or one tag per product. The minimum and the maximum define the stretch that the conveyor shows.
+- **In a queue, in the order of the list**: the first row is the product closest to the exit; when it leaves the list, the others move forward.
+- **By sensors along the belt**: one tag per sensor, in the order of the movement. Between two sensors the position is estimated, and the product is half transparent. A code instead of on/off identifies the product.
+
+To follow the product along several conveyors, link the same list to each one, with the range of each one (0 to 100, 100 to 126). The color comes from a field of the list, with a color (`#22C55E`) or a status translated in **Color of each status** (`OK=#22C55E, NOK=#EF4444`). The shape of the product can be an icon or an image of up to 1.4 MB, the same for all the products of that element. The event **Click on a row** sends the touched product to the automation. With no reading, the products disappear.
+
+#### Panel of the "Tracking" element
+
+- **Name** (default: `tracking1`); **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Products with their own tag**: **Value from** (options: Same as the element | Tag | Local variable | Data of this HMI; default: Same as the element); **Text**; **Unit**; color (`#RRGGBB`)
+- **Appearance**: **Title**; **Where each product is** (options: By measured position | In a queue, in the order of the list | By sensors along the belt; default: By measured position); **Minimum** (default: `0`); **Maximum** (default: `100`); **Position field** (default: `position`); **Field that identifies the item** (default: `id`); **Name column** (default: `id`); **Color or status field** (default: `status`); **Color of each status** (default: `OK=#22C55E, NOK=#EF4444`); **Movement time (ms, empty = automatic)**; **Path** (options: Straight | 90° curve; default: Straight); **View** (options: From the side | From above; default: From above); **Direction** (options: Right | Left; default: Right); **Turn** (options: 0° | 90° | 180° | 270°; default: 0°); **Show the belt** (checkbox, checked by default); **Color** (default: `#22C55E`); **Shape** (options: Box | Pallet | Bale or bag | Tire | Drum | Bottle | Icon | Image; default: Box); **Product size** (default: `56`); **Product color** (default: `#C08A52`); **Maximum items** (default: `100`)
+- With **Where each product is** = In a queue, in the order of the list: shows **Places on the belt** (default: `6`); hides **Minimum**, **Maximum**, **Position field**
+- With **Where each product is** = By sensors along the belt: shows **Remove if it does not reach the next sensor (seconds)** (default: `10`); hides **Rows from**, **Minimum**, **Maximum**, **Position field**, **Field that identifies the item**, **Name column**, **Color or status field**, **Color of each status**, **Maximum items**
+- With **Path** = 90° curve: shows **Belt width** (default: `80`); hides **View**
+- With **Show the belt** = unchecked: hides **Color**
+- With **Shape** = Image: shows **Image** (file)
+
+#### Panel of the "Motor" element (the other symbols are similar)
+
+- **Name** (default: `motor1`); **Value from** (options: None | Tag | Local variable | Data of this HMI; default: None)
+- **Appearance**: **Title**; **Color when on** (default: `#22C55E`); **Color when off** (default: `#4B5563`); **Turn** (options: 0° | 90° | 180° | 270°; default: 0°); **Mirror** (checkbox, unchecked by default)
 
 ### Camera on the screen
 
@@ -2096,18 +2124,42 @@ Open: HMI project › **Panels** › **New panel**.
 
 #### Industrial symbols
 
-- **Tank**. Shows: a value. Options: Title; Minimum; Maximum; Unit; Decimal places; Color; Alert below; Alert above; Show the value.
-- **Silo**. Shows: a value. Options: Title; Minimum; Maximum; Unit; Decimal places; Color; Alert below; Alert above; Show the value.
-- **Pump**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Motor**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Valve**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Fan**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Conveyor**. Shows: an on/off value. Options: Title; Color when on; Color when off; Direction (Right, Left).
-- **Mixer**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Heater**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Cylinder**. Shows: an on/off value. Options: Title; Color when on; Color when off.
-- **Pipe**. Shows: an on/off value. Options: Color when on; Color when off; Direction (Right, Left, Up, Down).
-- **Sensor**. Shows: an on/off value. Options: Title; Color when on; Color when off.
+- **Tank**. Shows: a value. Options: Title; Look; Minimum; Maximum; Unit; Decimal places; Color; Alert below; Alert above; Show the value.
+- **Silo**. Shows: a value. Options: Title; Look; Minimum; Maximum; Unit; Decimal places; Color; Alert below; Alert above; Show the value.
+- **Hopper**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Pump**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Motor**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Valve**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Fan**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Mixer**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Heater**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Cylinder**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Pipe**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Direction (Right, Left, Up, Down).
+- **Pipe elbow**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Thickness; Reverse direction; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Pipe tee**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Thickness; Reverse direction; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Sensor**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Robot**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Machine**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Electrical cabinet**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Safety fence**. Options: Title; Look; Color; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Structure**. Options: Title; Look; Type (Profile, Truss, I-beam); Color; Turn (0°, 90°, 180°, 270°); Mirror.
+
+#### Conveyors and transport
+
+- **Tracking**. Shows: a list of rows (optional). Items: values (one per series). Options: Title; Look; Where each product is (By measured position, In a queue, in the order of the list, By sensors along the belt); Minimum; Maximum; Places on the belt; Remove if it does not reach the next sensor (seconds); Position field; Field that identifies the item; Name column; Color or status field; Color of each status; Movement time (ms, empty = automatic); Path (Straight, 90° curve); View (From the side, From above); Belt width; Direction (Right, Left); Turn (0°, 90°, 180°, 270°); Show the belt; Color; Shape (Box, Pallet, Bale or bag, Tire, Drum, Bottle, Icon, Image); Icon; Image; Product size; Product color; Maximum items.
+- **Conveyor**. Shows: an on/off value. Options: Title; Look; View (From the side, From above); Direction (Right, Left); Color when on; Color when off; Turn (0°, 90°, 180°, 270°).
+- **Roller conveyor**. Shows: an on/off value. Options: Title; Look; Direction (Right, Left); Color when on; Color when off; Turn (0°, 90°, 180°, 270°).
+- **Curved conveyor**. Shows: an on/off value. Options: Title; Look; Belt width; Reverse direction; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Inclined conveyor**. Shows: an on/off value. Options: Title; Look; Reverse direction; Color when on; Color when off; Mirror.
+- **Diverter**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Turntable**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Lift**. Shows: a value. Options: Title; Look; Minimum; Maximum; Show the load; Color when on; Color.
+- **Screw conveyor**. Shows: an on/off value. Options: Title; Look; Direction (Right, Left); Color when on; Color when off; Turn (0°, 90°, 180°, 270°).
+- **Chute**. Options: Title; Look; Color; Mirror.
+- **Stopper**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Scanner gate**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off.
+- **AGV**. Shows: an on/off value. Options: Title; Look; Color when on; Color when off; Turn (0°, 90°, 180°, 270°); Mirror.
+- **Product**. Options: Title; Look; Shape (Box, Pallet, Bale or bag, Tire, Drum, Bottle, Icon, Image); Icon; Image; Color; Turn (0°, 90°, 180°, 270°); Mirror.
 
 #### Commands
 

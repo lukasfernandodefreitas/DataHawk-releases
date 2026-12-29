@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.22. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.24. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -855,7 +855,7 @@ Aprire: **Progetti** › **Nuovo progetto**.
 
 Per modificare, esportare o eliminare, usare le icone in cima al progetto aperto. **Attiva** e **Sospendi** si trovano accanto.
 
-Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che ha scritto il blocco Registra. L'elenco dei trigger mostra **Esecuzioni**, **Errori**, **Ignorate**, **Ultima esecuzione**, **Tempo attivazione** (l'ultima esecuzione) e **Tempo totale** (dall'inizio alla fine del trigger, con tutte le ripetizioni).
+Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che ha scritto il blocco Registra. L'elenco dei trigger mostra **Esecuzioni** (volte in cui il trigger è iniziato, dall'inizio alla fine), **Attivazioni** (ogni ripetizione conta uno), **Errori**, **Ignorate**, **Ultima esecuzione**, **Tempo attivazione** (l'ultima esecuzione) e **Tempo totale** (dall'inizio alla fine del trigger, con tutte le ripetizioni).
 
 ### Tipi di trigger
 
@@ -863,7 +863,7 @@ Il **Registro** del progetto mostra le esecuzioni manuali, gli errori e ciò che
 
 **In base a valori**: osserva un tag o una variabile.
 - **Osserva (tag o variabile)**, **Condizione** e **Riferimento** (valore fisso, tag o variabile).
-- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta). **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**. Con questa opzione, **Ripeti ogni (ms)** non vale più.
+- Confronto: scatta quando passa da falso a vero. **Mantieni per (ms)** richiede che resti vero per quel tempo. **Ripeti ogni (ms)** scatta di nuovo finché resta vero (0 = una volta). **Ripeti al termine: quando un'attivazione finisce, parte la successiva, se la condizione è ancora vera**. Con questa opzione, **Ripeti ogni (ms)** non vale più.
 - Evento: scatta a ogni occorrenza, confrontando con l'ultima lettura.
 - **Verifica ogni (ms)**: da 20 ms a 60 s, predefinito 100 ms. Un impulso più corto dello scan rate del tag o di questo controllo può andare perso.
 
@@ -902,12 +902,12 @@ In **Osserva (tag o variabile)** e in **Riferimento**, prima scegliere il tipo (
 - **Mantieni per (ms)** (predefinito: `0`)
 - **Ripeti ogni (ms)** (predefinito: `0`)
 - **Verifica ogni (ms)** (predefinito: `100`)
-- **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera** (casella, non selezionata per impostazione predefinita)
+- **Ripeti al termine: quando un'attivazione finisce, parte la successiva, se la condizione è ancora vera** (casella, non selezionata per impostazione predefinita)
 - **Tempo massimo di un'esecuzione (ms)** (predefinito: `30000`)
 - **Avvia attivo** (casella, selezionata per impostazione predefinita)
 - Con **Condizione** = "= 1 vero (≠ 0)" o "= 0 falso (= 0)": scompare **Riferimento**
-- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**
-- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando il trigger finisce del tutto, viene eseguito di nuovo se la condizione è ancora vera**
+- Con **Condizione** = Δ valore cambiato o ↑ aumentato o ↓ diminuito o ⤒ fronte di salita (0 → 1) o ⤓ fronte di discesa (1 → 0): scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando un'attivazione finisce, parte la successiva, se la condizione è ancora vera**
+- Con **Condizione** = |Δ| ≥ cambiato più di (banda morta): appare **Variazione minima (banda morta)**; scompare **Riferimento**, **Mantieni per (ms)**, **Ripeti ogni (ms)**, **Verifica ogni (ms)**, **Ripeti al termine: quando un'attivazione finisce, parte la successiva, se la condizione è ancora vera**
 - Pulsanti: **Scegli tag…**, **Crea e apri l'editor**
 
 ##### Job (pianificato)
@@ -966,7 +966,7 @@ Uscite del nodo **Trigger**, per tipo:
 
 `firing` è il numero dell'attivazione. `item` e `index` hanno un valore solo quando il comando è arrivato da un elemento di elenco. In Job (pianificato), `value` è l'orario previsto.
 
-`started` esce una volta, all'inizio del trigger, prima della prima attivazione. `finished` esce una volta, alla fine, dopo l'ultima ripetizione e con tutto già eseguito. Con **Ripeti ogni (ms)**, nessuna delle due esce a ogni ripetizione. Con l'opzione di ripetere al termine, ogni ripetizione è un'esecuzione completa, con entrambe. Usare `started` per azzerare le variabili e `finished` per agire sul risultato. Un blocco collegato a `finished` può usare anche i valori dell'ultima attivazione. Fermare o modificare il trigger a metà non esegue `finished`.
+`started` esce una volta, all'inizio del trigger, prima della prima attivazione. `finished` esce una volta, alla fine, dopo l'ultima ripetizione e con tutto già eseguito. Nessuna delle due esce a ogni ripetizione, qualunque sia l'opzione di ripetizione: ciò che si ripete è `firing`. Usare `started` per azzerare le variabili e `finished` per agire sul risultato. Un blocco collegato a `finished` può usare anche i valori dell'ultima attivazione. Fermare o modificare il trigger a metà non esegue `finished`.
 
 Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta valgono solo quelle di confronto, non quelle di evento):
 
@@ -1009,7 +1009,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.22**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.24**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1935,11 +1935,39 @@ Il pulsante **Aggiungi regola** crea una regola. Il colore, il testo o la visibi
 - **Schermata comune, dietro a tutte le altre** (casella, non selezionata per impostazione predefinita)
 - **Larghezza** (predefinito: `1920`)
 - **Altezza** (predefinito: `1080`)
-- Pulsanti: **Proprietà**, **Eventi**, **Nessun colore**
+- Pulsanti: **Proprietà**, **Eventi**, **Nessun colore**, **DataHawk**, **Metallico**, **Linee**
 
 ### Regole
 
 Nell'area **Regole** di un elemento: quando la condizione vale, cambia il colore, lo sfondo, il testo, se appare, se lampeggia o, in un comando, se è **Abilitato**. Se ne valgono più di una, vince l'ultima dell'elenco. Nell'elemento **Icona**, le automazioni funzionano al contrario: vale la **prima** che corrisponde. Mettere il guasto prima della marcia.
+
+### Simboli industriali, nastri e tracciamento
+
+I gruppi **Simboli industriali** (pompa, motore, valvola, robot, tubi...) e **Nastri e trasporto** (nastri, deviatore, elevatore, AGV...) hanno tre aspetti: **DataHawk** (predefinito), **Metallico** e **Linee**. L'**Aspetto** dell'intera HMI è nel pannello della schermata, senza nulla di selezionato; ogni simbolo può avere il suo. Una HMI creata prima della 1.0.24 appare con l'aspetto DataHawk dopo l'aggiornamento.
+
+L'elemento **Tracciamento** mostra i prodotti che si muovono su un nastro. **Dov'è ogni prodotto** definisce da dove viene la posizione:
+
+- **Dalla posizione misurata**: una lista con un campo di posizione, un tag con la sola posizione o un tag per prodotto. Il minimo e il massimo indicano il tratto mostrato dal nastro.
+- **In coda, nell'ordine della lista**: la prima riga è il prodotto più vicino all'uscita; quando esce dalla lista, gli altri avanzano.
+- **Da sensori lungo il nastro**: un tag per sensore, nell'ordine del movimento. Tra due sensori la posizione è stimata e il prodotto è semitrasparente. Un codice al posto di acceso/spento identifica il prodotto.
+
+Per seguire il prodotto su più nastri, collegare la stessa lista a ciascuno, con l'intervallo di ciascuno (da 0 a 100, da 100 a 126). Il colore viene da un campo della lista, con un colore (`#22C55E`) o uno stato tradotto in **Colore di ogni stato** (`OK=#22C55E, NOK=#EF4444`). La forma del prodotto può essere un'icona o un'immagine fino a 1,4 MB, uguale per tutti i prodotti di quell'elemento. L'evento **Clic su una riga** porta il prodotto toccato all'automazione. Senza lettura, i prodotti scompaiono.
+
+#### Pannello dell'elemento "Tracciamento"
+
+- **Nome** (predefinito: `tracciamento1`); **Righe da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Prodotti con tag propria**: **Valore da** (opzioni: La stessa dell'elemento | Tag | Variabile locale | Dati di questa HMI; predefinito: La stessa dell'elemento); **Testo**; **Unità**; colore (`#RRGGBB`)
+- **Aspetto**: **Titolo**; **Dov'è ogni prodotto** (opzioni: Dalla posizione misurata | In coda, nell'ordine della lista | Da sensori lungo il nastro; predefinito: Dalla posizione misurata); **Minimo** (predefinito: `0`); **Massimo** (predefinito: `100`); **Campo della posizione** (predefinito: `position`); **Campo che identifica l'elemento** (predefinito: `id`); **Colonna del nome** (predefinito: `id`); **Campo del colore o dello stato** (predefinito: `status`); **Colore di ogni stato** (predefinito: `OK=#22C55E, NOK=#EF4444`); **Tempo del movimento (ms, vuoto = automatico)**; **Percorso** (opzioni: Dritto | Curva di 90°; predefinito: Dritto); **Vista** (opzioni: Di lato | Dall'alto; predefinito: Dall'alto); **Direzione** (opzioni: Destra | Sinistra; predefinito: Destra); **Rotazione** (opzioni: 0° | 90° | 180° | 270°; predefinito: 0°); **Mostra il nastro** (casella, selezionata per impostazione predefinita); **Colore** (predefinito: `#22C55E`); **Forma** (opzioni: Scatola | Pallet | Balla o sacco | Pneumatico | Fusto | Bottiglia | Icona | Immagine; predefinito: Scatola); **Dimensione del prodotto** (predefinito: `56`); **Colore del prodotto** (predefinito: `#C08A52`); **Massimo di elementi** (predefinito: `100`)
+- Con **Dov'è ogni prodotto** = In coda, nell'ordine della lista: appare **Posti sul nastro** (predefinito: `6`); scompare **Minimo**, **Massimo**, **Campo della posizione**
+- Con **Dov'è ogni prodotto** = Da sensori lungo il nastro: appare **Rimuovi se non arriva al sensore successivo (secondi)** (predefinito: `10`); scompare **Righe da**, **Minimo**, **Massimo**, **Campo della posizione**, **Campo che identifica l'elemento**, **Colonna del nome**, **Campo del colore o dello stato**, **Colore di ogni stato**, **Massimo di elementi**
+- Con **Percorso** = Curva di 90°: appare **Larghezza del nastro** (predefinito: `80`); scompare **Vista**
+- Con **Mostra il nastro** = non selezionata: scompare **Colore**
+- Con **Forma** = Immagine: appare **Immagine** (file)
+
+#### Pannello dell'elemento "Motore" (gli altri simboli sono simili)
+
+- **Nome** (predefinito: `motore1`); **Valore da** (opzioni: Nessuno | Tag | Variabile locale | Dati di questa HMI; predefinito: Nessuno)
+- **Aspetto**: **Titolo**; **Colore da acceso** (predefinito: `#22C55E`); **Colore da spento** (predefinito: `#4B5563`); **Rotazione** (opzioni: 0° | 90° | 180° | 270°; predefinito: 0°); **Specchia** (casella, non selezionata per impostazione predefinita)
 
 ### Telecamera nella schermata
 
@@ -2096,18 +2124,42 @@ Aprire: progetto HMI › **Pannelli** › **Nuovo pannello**.
 
 #### Simboli industriali
 
-- **Serbatoio**. Mostra: un valore. Opzioni: Titolo; Minimo; Massimo; Unità; Decimali; Colore; Avviso sotto; Avviso sopra; Mostra il valore.
-- **Silo**. Mostra: un valore. Opzioni: Titolo; Minimo; Massimo; Unità; Decimali; Colore; Avviso sotto; Avviso sopra; Mostra il valore.
-- **Pompa**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Motore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Valvola**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Ventilatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Nastro trasportatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento; Direzione (Destra, Sinistra).
-- **Miscelatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Riscaldatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Cilindro**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
-- **Tubazione**. Mostra: un valore acceso/spento. Opzioni: Colore da acceso; Colore da spento; Direzione (Destra, Sinistra, Su, Giù).
-- **Sensore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Colore da acceso; Colore da spento.
+- **Serbatoio**. Mostra: un valore. Opzioni: Titolo; Aspetto; Minimo; Massimo; Unità; Decimali; Colore; Avviso sotto; Avviso sopra; Mostra il valore.
+- **Silo**. Mostra: un valore. Opzioni: Titolo; Aspetto; Minimo; Massimo; Unità; Decimali; Colore; Avviso sotto; Avviso sopra; Mostra il valore.
+- **Tramoggia**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Pompa**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Motore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Valvola**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Ventilatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Miscelatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Riscaldatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Cilindro**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Tubazione**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Direzione (Destra, Sinistra, Su, Giù).
+- **Curva di tubo**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Spessore; Inverti il senso; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Raccordo a T**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Spessore; Inverti il senso; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Sensore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Robot**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Macchina**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Quadro elettrico**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Barriera di protezione**. Opzioni: Titolo; Aspetto; Colore; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Struttura**. Opzioni: Titolo; Aspetto; Tipo (Profilo, Traliccio, Trave a I); Colore; Rotazione (0°, 90°, 180°, 270°); Specchia.
+
+#### Nastri e trasporto
+
+- **Tracciamento**. Mostra: un elenco di righe (facoltativo). Elementi: valori (uno per serie). Opzioni: Titolo; Aspetto; Dov'è ogni prodotto (Dalla posizione misurata, In coda, nell'ordine della lista, Da sensori lungo il nastro); Minimo; Massimo; Posti sul nastro; Rimuovi se non arriva al sensore successivo (secondi); Campo della posizione; Campo che identifica l'elemento; Colonna del nome; Campo del colore o dello stato; Colore di ogni stato; Tempo del movimento (ms, vuoto = automatico); Percorso (Dritto, Curva di 90°); Vista (Di lato, Dall'alto); Larghezza del nastro; Direzione (Destra, Sinistra); Rotazione (0°, 90°, 180°, 270°); Mostra il nastro; Colore; Forma (Scatola, Pallet, Balla o sacco, Pneumatico, Fusto, Bottiglia, Icona, Immagine); Icona; Immagine; Dimensione del prodotto; Colore del prodotto; Massimo di elementi.
+- **Nastro trasportatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Vista (Di lato, Dall'alto); Direzione (Destra, Sinistra); Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°).
+- **Rulliera**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Direzione (Destra, Sinistra); Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°).
+- **Curva del nastro**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Larghezza del nastro; Inverti il senso; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Nastro inclinato**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Inverti il senso; Colore da acceso; Colore da spento; Specchia.
+- **Deviatore**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Tavola girevole**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Elevatore**. Mostra: un valore. Opzioni: Titolo; Aspetto; Minimo; Massimo; Mostra il carico; Colore da acceso; Colore.
+- **Coclea**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Direzione (Destra, Sinistra); Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°).
+- **Scivolo**. Opzioni: Titolo; Aspetto; Colore; Specchia.
+- **Fermo**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Portale di lettura**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento.
+- **AGV**. Mostra: un valore acceso/spento. Opzioni: Titolo; Aspetto; Colore da acceso; Colore da spento; Rotazione (0°, 90°, 180°, 270°); Specchia.
+- **Prodotto**. Opzioni: Titolo; Aspetto; Forma (Scatola, Pallet, Balla o sacco, Pneumatico, Fusto, Bottiglia, Icona, Immagine); Icona; Immagine; Colore; Rotazione (0°, 90°, 180°, 270°); Specchia.
 
 #### Comandi
 
