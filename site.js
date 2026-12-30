@@ -70,7 +70,7 @@
         once.observe(el);
       }
     };
-    rise('section h2, section h2 + p, .train > h3, .train > p, .shots + .small, .train + .small, .modes > div, .os > .card, .after > div, .opts, .ai ol, .ai .get, .ask, .safe');
+    rise('section h2, section h2 + p, .looks > *, .train > h3, .train > p, .shots + .small, .train + .small, .modes > div, .os > .card, .after > div, .opts, .ai ol, .ai .get, .ask, .safe');
     rise('.shots > :first-child', 'from-left');
     rise('.shots > :last-child', 'from-right');
     document.querySelectorAll('.steps li').forEach((li, n) => { li.style.setProperty('--n', n); once.observe(li); });

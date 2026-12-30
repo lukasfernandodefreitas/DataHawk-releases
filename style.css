@@ -49,8 +49,13 @@ section h2+p{color:var(--muted);margin-top:14px;max-width:44em}
 
 .band{background:#0F1216;border-block:1px solid #1D2229}
 .shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:36px;align-items:center;margin-top:40px}
-.shots+.shots{margin-top:56px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.looks+.shots{margin-top:56px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 .shots img{width:100%;height:auto;border:2px solid var(--line);border-radius:14px}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px;margin-top:36px}
+.looks p{grid-column:1/-1;color:var(--soft)}
+.looks figure{margin:0}
+.looks img{display:block;width:100%;height:auto;border:2px solid var(--line);border-radius:12px}
+.looks figcaption{margin-top:10px;color:var(--soft)}
 .shots p{color:var(--muted);margin-top:10px}
 .shots figure{margin:0;min-width:0}
 .shots figcaption{margin-top:10px;color:var(--muted);font-size:14px}
@@ -115,12 +120,13 @@ footer p{max-width:46em}
  .ai{grid-template-columns:minmax(0,1fr);gap:48px}
  nav{display:none}
  .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
- .os,.ex,.after,.shots,.shots+.shots{grid-template-columns:minmax(0,1fr)}
+ .os,.ex,.after,.shots,.looks+.shots{grid-template-columns:minmax(0,1fr)}
  .topo{margin-top:56px}
- .shots+.shots div{order:-1}
+ .looks+.shots div{order:-1}
  .os .cmd pre,.ex .cmd pre{min-height:0}
 }
 @media(max-width:640px){
+ .looks{grid-template-columns:minmax(0,1fr)}
  header .wrap{gap:8px}
  .brand{font-size:18px}
  .langs button{min-width:38px}
@@ -157,6 +163,7 @@ main{overflow-x:clip}
 .motion .steps .on::before{transform:none;transition:transform .5s ease calc(var(--n)*.5s + .2s)}
 .motion .steps .on .dot{transition-delay:calc(var(--n)*.5s)}
 @media(max-width:640px){
+ .looks{grid-template-columns:minmax(0,1fr)}
  .motion .steps li::before{transform:scaleY(0);transform-origin:top}
  .motion .steps .on::before{transform:none;transition-delay:.2s}
  .motion .steps .on .dot{transition-delay:0s}

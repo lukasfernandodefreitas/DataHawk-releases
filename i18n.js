@@ -23,10 +23,10 @@ const TEXTS = {
     "analyzeP": "Machine history, trends and alerts before the limit is reached.",
     "screensH": "What the operator and the manager see",
     "hmiH": "Operator screens",
-    "hmiP": "Draw the screen in the browser with gauges, tanks, motors, charts, lists and buttons, all fed by live values.",
+    "hmiP": "Draw the screen in the browser with motors, robots, conveyors, tanks, charts and buttons, all fed by live values. Each product appears moving along the conveyor.",
     "anaH": "Analytics",
     "anaP": "Follow machines, alerts and readings over time, using the history stored in your SQL Server.",
-    "hmiAlt": "Operator screen with production count, temperature, speed, tank level, motors, a conveyor, orders and alarms",
+    "hmiAlt": "Packaging line screen with numbered boxes moving on a conveyor, a scanner, a robot, a tank, a pump, production figures, a chart, orders and alarms",
     "anaAlt": "Analytics page with machines sending data, open alerts, readings and two charts over time",
     "sample": "Screens with sample data, shown in Portuguese. The interface is available in English, Portuguese, Spanish and Italian.",
     "modesH": "Start with one, grow to many",
@@ -110,7 +110,11 @@ const TEXTS = {
     "topoAlt": "Network topology map with a Controller, four lines, their PLCs and the servers they share, with failures in red",
     "train": "Train",
     "trainLayerP": "AI models made with photos from your line, to find objects, classify photos or read text.",
-    "inspCredit": "Board photos, cropped:"
+    "inspCredit": "Board photos, cropped:",
+    "looksP": "The same screen in the three looks you can choose from:",
+    "lookMetal": "Metallic",
+    "lookLine": "Lines",
+    "lookAlt": "Small machine cell with tires on a conveyor, a tank, a valve, a pump and a robot"
   },
   "pt-BR": {
     "metaDesc": "Gateway industrial para Windows e Linux: lê CLPs, câmeras e equipamentos, automatiza sem programar, inspeciona peças por imagem, mostra telas de operação e entrega os dados a bancos, APIs e MQTT.",
@@ -135,10 +139,10 @@ const TEXTS = {
     "analyzeP": "Histórico das máquinas, tendências e alertas antes de chegar ao limite.",
     "screensH": "O que o operador e o gestor veem",
     "hmiH": "Telas de operação",
-    "hmiP": "Desenhe a tela no navegador com medidores, tanques, motores, gráficos, listas e botões, todos com valores ao vivo.",
+    "hmiP": "Desenhe a tela no navegador com motores, robôs, esteiras, tanques, gráficos e botões, tudo ligado aos valores ao vivo. Cada produto aparece andando na esteira.",
     "anaH": "Analytics",
     "anaP": "Acompanhe máquinas, alertas e leituras ao longo do tempo, com o histórico guardado no seu SQL Server.",
-    "hmiAlt": "Tela de operação com produção, temperatura, velocidade, nível do tanque, motores, esteira, ordens e alarmes",
+    "hmiAlt": "Tela de uma linha de embalagem com caixas numeradas andando na esteira, leitor, robô, tanque, bomba, números da produção, gráfico, ordens e alarmes",
     "anaAlt": "Página do Analytics com máquinas enviando dados, alertas em aberto, leituras e dois gráficos ao longo do tempo",
     "sample": "Telas com dados de exemplo. A interface está disponível em inglês, português, espanhol e italiano.",
     "modesH": "Comece com um, cresça para vários",
@@ -222,7 +226,11 @@ const TEXTS = {
     "topoAlt": "Mapa da topologia de rede com um Controller, quatro linhas, os CLPs delas e os servidores em comum, com as falhas em vermelho",
     "train": "Treinar",
     "trainLayerP": "Modelos de IA criados com fotos da sua linha, para achar objetos, classificar fotos ou ler textos.",
-    "inspCredit": "Fotos das placas, recortadas:"
+    "inspCredit": "Fotos das placas, recortadas:",
+    "looksP": "A mesma tela nos três visuais que você pode escolher:",
+    "lookMetal": "Metálico",
+    "lookLine": "Linhas",
+    "lookAlt": "Célula de máquina com pneus na esteira, tanque, válvula, bomba e robô"
   },
   "es": {
     "metaDesc": "Gateway industrial para Windows y Linux: lee PLC, cámaras y equipos, automatiza sin programar, inspecciona piezas por imagen, muestra pantallas de operación y entrega los datos a bases de datos, API y MQTT.",
@@ -247,10 +255,10 @@ const TEXTS = {
     "analyzeP": "Historial de las máquinas, tendencias y alertas antes de llegar al límite.",
     "screensH": "Lo que ven el operador y el gestor",
     "hmiH": "Pantallas de operación",
-    "hmiP": "Dibuje la pantalla en el navegador con indicadores, tanques, motores, gráficos, listas y botones, todos con valores en vivo.",
+    "hmiP": "Dibuje la pantalla en el navegador con motores, robots, transportadores, tanques, gráficos y botones, todo conectado a los valores en vivo. Cada producto aparece avanzando por el transportador.",
     "anaH": "Analytics",
     "anaP": "Siga las máquinas, las alertas y las lecturas a lo largo del tiempo, con el historial guardado en su SQL Server.",
-    "hmiAlt": "Pantalla de operación con producción, temperatura, velocidad, nivel del tanque, motores, cinta transportadora, órdenes y alarmas",
+    "hmiAlt": "Pantalla de una línea de embalaje con cajas numeradas en el transportador, lector, robot, tanque, bomba, datos de producción, gráfico, órdenes y alarmas",
     "anaAlt": "Página de Analytics con máquinas que envían datos, alertas abiertas, lecturas y dos gráficos a lo largo del tiempo",
     "sample": "Pantallas con datos de ejemplo, en portugués. La interfaz está disponible en inglés, portugués, español e italiano.",
     "modesH": "Empiece con uno, crezca a varios",
@@ -334,7 +342,11 @@ const TEXTS = {
     "topoAlt": "Mapa de la topología de red con un Controller, cuatro líneas, sus PLC y los servidores compartidos, con los fallos en rojo",
     "train": "Entrenar",
     "trainLayerP": "Modelos de IA creados con fotos de su línea, para encontrar objetos, clasificar fotos o leer textos.",
-    "inspCredit": "Fotos de las placas, recortadas:"
+    "inspCredit": "Fotos de las placas, recortadas:",
+    "looksP": "La misma pantalla en los tres estilos que puede elegir:",
+    "lookMetal": "Metálico",
+    "lookLine": "Líneas",
+    "lookAlt": "Celda de máquina con neumáticos en el transportador, tanque, válvula, bomba y robot"
   },
   "it": {
     "metaDesc": "Gateway industriale per Windows e Linux: legge PLC, telecamere e apparecchiature, automatizza senza programmare, ispeziona i pezzi tramite immagini, mostra schermate operatore e consegna i dati a database, API e MQTT.",
@@ -359,10 +371,10 @@ const TEXTS = {
     "analyzeP": "Storico delle macchine, tendenze e avvisi prima di raggiungere il limite.",
     "screensH": "Cosa vedono l’operatore e il responsabile",
     "hmiH": "Schermate operatore",
-    "hmiP": "Disegna la schermata nel browser con indicatori, serbatoi, motori, grafici, elenchi e pulsanti, tutti con valori in tempo reale.",
+    "hmiP": "Disegna la schermata nel browser con motori, robot, nastri, serbatoi, grafici e pulsanti, tutto collegato ai valori in tempo reale. Ogni prodotto si vede avanzare sul nastro.",
     "anaH": "Analytics",
     "anaP": "Segui macchine, avvisi e letture nel tempo, con lo storico salvato nel tuo SQL Server.",
-    "hmiAlt": "Schermata operatore con produzione, temperatura, velocità, livello del serbatoio, motori, nastro trasportatore, ordini e allarmi",
+    "hmiAlt": "Schermata di una linea di imballaggio con scatole numerate sul nastro, lettore, robot, serbatoio, pompa, dati di produzione, grafico, ordini e allarmi",
     "anaAlt": "Pagina di Analytics con macchine che inviano dati, avvisi aperti, letture e due grafici nel tempo",
     "sample": "Schermate con dati di esempio, in portoghese. L’interfaccia è disponibile in inglese, portoghese, spagnolo e italiano.",
     "modesH": "Inizia con uno, cresci con molti",
@@ -446,6 +458,10 @@ const TEXTS = {
     "topoAlt": "Mappa della topologia di rete con un Controller, quattro linee, i loro PLC e i server condivisi, con i guasti in rosso",
     "train": "Addestrare",
     "trainLayerP": "Modelli di IA creati con le foto della tua linea, per trovare oggetti, classificare foto o leggere testi.",
-    "inspCredit": "Foto delle schede, ritagliate:"
+    "inspCredit": "Foto delle schede, ritagliate:",
+    "looksP": "La stessa schermata nei tre stili tra cui puoi scegliere:",
+    "lookMetal": "Metallico",
+    "lookLine": "Linee",
+    "lookAlt": "Cella di macchina con pneumatici sul nastro, serbatoio, valvola, pompa e robot"
   }
 };
