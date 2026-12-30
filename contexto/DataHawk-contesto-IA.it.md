@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.25. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.26. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -151,6 +151,7 @@ La barra laterale mostra icone; il nome appare al passaggio del mouse.
 | Database locale | Database SQLite interno: tabelle, dati e console SQL |
 | Variabili | Variabili locali e tipi personalizzati (JSON) |
 | Servizi | Schede **API**, **Cartelle condivise**, **Stampa** e **Visione** (telecamere e modelli di IA, solo Admin e owner) |
+| Store | Tutto ciò che si scarica a parte: modelli di IA pronti, quelli addestrati da te e ffmpeg per le telecamere (Admin e owner) |
 | Controller | **Servizi** (Email, broker MQTT e altri) e, secondo la modalità, **Edges** o **Collegamento**. In un Gateway Controller ci sono anche **Modelli** (modelli di IA) e **Topologia** (mappa della rete) |
 | Utenti | Registrazione degli utenti |
 | Log | Log del sistema, con filtri e download |
@@ -732,7 +733,7 @@ Una telecamera fornisce immagini ai blocchi di visione delle automazioni. DataHa
 - **Telecamera IP**: video RTSP. L'indirizzo cambia secondo il produttore ed è nel manuale della telecamera; il formato è `rtsp://<ip>:554/<percorso>`. Digitare utente e password nei campi appositi, non nell'indirizzo.
 - **USB**: collegata al computer dove gira DataHawk, non al computer del browser. Su Linux, l'utente del servizio deve essere nel gruppo `video`.
 - **Foto via HTTP**: un indirizzo che restituisce un JPEG a ogni richiesta. **Video via HTTP**: MJPEG continuo.
-- RTSP e USB richiedono il **Componente video** (ffmpeg), installato una sola volta da un owner in **Servizi** › **Visione** › **Installa**. Senza internet, usare l'icona **Installa da un file (computer senza internet)**. Foto e video via HTTP non lo richiedono.
+- RTSP e USB richiedono il **ffmpeg**, installato una sola volta da un owner in **Store** › **Telecamere e video** › **Installa**. Senza internet, usare l'icona **Installa da un file (computer senza internet)**. Foto e video via HTTP non lo richiedono.
 - L'unico punto della telecamera è `online`, creato automaticamente: vero finché la telecamera risponde. Usarlo in un trigger "In base a valori" per avvisare quando la telecamera si ferma.
 - Solo Admin e owner vedono l'immagine dal vivo, nella schermata del dispositivo.
 
@@ -830,7 +831,7 @@ Per creare:
 7. **Attiva ora** esegue una volta, anche con il trigger fermo. Le scritture avvengono davvero.
 8. Dopo l'esecuzione, ogni uscita mostra l'ultimo valore e ogni blocco mostra se è stato eseguito, se è fallito o se non è stato eseguito.
 
-Scorciatoie: Canc rimuove, Ctrl+D duplica, Ctrl+S salva, Ctrl+Z annulla e Ctrl+Y (o Ctrl+Shift+Z) ripete, fino a 100 passi. Ci sono anche i pulsanti ↶ e ↷ nell'angolo dell'area di disegno. La cronologia termina quando si cambia trigger. Copiare e incollare un blocco (tasto destro) funziona tra trigger.
+Scorciatoie: Canc rimuove, Ctrl+D duplica, Ctrl+S salva, Ctrl+Z annulla e Ctrl+Y (o Ctrl+Shift+Z) ripete, fino a 100 passi. Ci sono anche i pulsanti ↶ e ↷ nell'angolo dell'area di disegno. La cronologia termina quando si cambia trigger. Copiare e incollare un blocco (tasto destro) funziona tra trigger. Per selezionare più blocchi, tenere premuto Shift e trascinare nell'area vuota, oppure usare Ctrl+clic su ciascuno; Ctrl+A li seleziona tutti. Trascinare, copiare, incollare, duplicare e rimuovere valgono allora per tutto il gruppo, e la copia mantiene i collegamenti tra i blocchi. Il Trigger si sposta con il gruppo, ma non viene mai copiato né rimosso.
 
 ### Come trovare ogni blocco nella tavolozza
 
@@ -1011,7 +1012,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.25**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.26**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1362,7 +1363,7 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 #### Ispeziona immagine
 - Ingressi: `image`, `trigger`
 - Uscite: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
-- Cosa fa: Ispeziona l'immagine. Scegli il tipo nel blocco: contare e misurare oggetti, colore o luce in un'area, codice a barre o QR Code, confronto con un pezzo buono, posizione e rotazione, distanza, livello del liquido, leggere testo (come lettere in rilievo) o il codice DOT dello pneumatico. Solo i tipi di testo usano un modello di IA, installato in Servizi › Visione. Le uscite cambiano con il tipo; "passed" indica se ha rispettato le regole. Non trovare nulla non è un errore. Per più ispezioni della stessa foto, collega "image" di Acquisisci immagine a più blocchi.
+- Cosa fa: Ispeziona l'immagine. Scegli il tipo nel blocco: contare e misurare oggetti, colore o luce in un'area, codice a barre o QR Code, confronto con un pezzo buono, posizione e rotazione, distanza, livello del liquido, leggere testo (come lettere in rilievo) o il codice DOT dello pneumatico. Solo i tipi di testo usano un modello di IA, installato nello Store. Le uscite cambiano con il tipo; "passed" indica se ha rispettato le regole. Non trovare nulla non è un errore. Per più ispezioni della stessa foto, collega "image" di Acquisisci immagine a più blocchi.
 - Le uscite sono quelle del tipo **Conta e misura oggetti**; cambiano con il tipo scelto: vedere "Blocchi di visione".
 - Pannello:
   - **Telecamera** (elenco: scegliere un elemento)
@@ -1658,7 +1659,7 @@ Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **A
 - Posizione e rotazione del pezzo: **Usa questa immagine come posizione corretta**, **Sfondo**, **Rotazione fino a**, **Fuori posto fino a**.
 - Misura una distanza: **Distanza**, **Dal primo all'ultimo bordo**, **Tratto scuro più lungo**, **Tratto chiaro più lungo**, **Minimo**, **Massimo**.
 - Livello del liquido: **Liquido**, **Minimo**, **Massimo**, **Valore alla base**, **Valore in cima**.
-- Leggere testo e Leggere il codice DOT dello pneumatico: la prima volta, scaricare il modello di lettura nella finestra stessa. **Modello di lettura** può essere **Veloce**, **Grande** (circa 4 volte più lento) o **Mio**. Il valore letto si può confrontare con un testo, un inizio o un formato, in cui `#` è un numero, `@` una lettera e `?` un carattere qualsiasi. **Certezza minima** parte da 80%. **Foto per confermare** (fino a 5) approva solo se la maggioranza legge lo stesso, e non vale con una foto collegata a `image`. Con **Pneumatico intero nella foto**, usare la regolazione **Raddrizzare lo pneumatico**. Una data scambiata per un'altra possibile non viene rilevata: controllare con foto reali prima di fidarsi.
+- Leggere testo e Leggere il codice DOT dello pneumatico: la prima volta, un owner scarica il modello di lettura nella finestra stessa o nello Store. **Modello di lettura** può essere **Veloce**, **Grande** (circa 4 volte più lento), **Mio** o **Addestrato**, con un lettore addestrato in un'istanza Trainer. Il valore letto si può confrontare con un testo, un inizio o un formato, in cui `#` è un numero, `@` una lettera e `?` un carattere qualsiasi. **Certezza minima** parte da 80%. **Foto per confermare** (fino a 5) approva solo se la maggioranza legge lo stesso, e non vale con una foto collegata a `image`. Con **Pneumatico intero nella foto**, usare la regolazione **Raddrizzare lo pneumatico**. Una data scambiata per un'altra possibile non viene rilevata: controllare con foto reali prima di fidarsi.
 - Analizzare con un modello di difetti: **Differenza accettata**. 100 è ciò che ha imparato dai pezzi buoni. Riducila per trovare difetti più piccoli; aumentala se vengono scartati pezzi buoni. **Questo pezzo è buono** salva la foto scartata come pezzo buono; insegnare di nuovo perché valga.
 - Tolleranza, sensibilità e limiti partono da valori adatti a una prova; regolarli con pezzi buoni e difettosi.
 - Analizzare: **Certezza minima (%)** (predefinito 50), **Solo queste classi** (nei modelli di rilevamento con classi nominate) e **Area**.
@@ -2508,10 +2509,10 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 
 ### Visione
 
-**Servizi** › **Visione** (Admin e owner). Contiene la libreria dei **Modelli di IA** e il **Componente video** delle telecamere RTSP e USB.
+**Servizi** › **Visione** (Admin e owner). Contiene la libreria dei **Modelli di IA** e i pezzi insegnati per trovare difetti. I modelli pronti e ffmpeg sono nello **Store**.
 
-- I blocchi analizzano con file **ONNX**, fino a 1 GB. Ci sono tre strade: scaricarne uno dalla lista **Modelli pronti** (sotto), addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto fuori da DataHawk. Formati accettati: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificatori di immagini, a 32 o 16 bit. I modelli YOLO di segmentazione e di posa si usano solo con i riquadri. Non sono accettati: `.pt` e `.pth` (esportare prima in ONNX) e riquadri ruotati (OBB).
-- **YOLO-World** cerca ciò che la persona scrive. In **Che cosa cercare, uno per riga, in inglese**, scrivere descrizioni brevi, come `red cap`; per usare un altro nome nelle automazioni, `tappo = red cap`. Le parole si possono cambiare in seguito. La prima volta il computer ha bisogno di internet per scaricare 130 MB da huggingface.co; poi il modello funziona senza internet.
+- I blocchi analizzano con file **ONNX**, fino a 1 GB. Ci sono tre strade: scaricarne uno pronto dallo **Store** (sotto), addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto fuori da DataHawk. Formati accettati: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificatori di immagini, a 32 o 16 bit. I modelli YOLO di segmentazione e di posa si usano solo con i riquadri. Non sono accettati: `.pt` e `.pth` (esportare prima in ONNX) e riquadri ruotati (OBB).
+- **YOLO-World** cerca ciò che la persona scrive. In **Che cosa cercare, uno per riga, in inglese**, scrivere descrizioni brevi, come `red cap`; per usare un altro nome nelle automazioni, `tappo = red cap`. Le parole si possono cambiare in seguito. Prima di inviare uno di questi modelli, installare dallo **Store** l'elemento che capisce le parole (CLIP, 130 MB); gli Edge che ricevono il modello non ne hanno bisogno.
 - Dopo l'invio, controllare ciò che è stato riconosciuto e compilare **Nomi delle classi, uno per riga**, nello stesso ordine dell'addestramento.
 - L'icona **Prova con una foto** mostra ciò che il modello trova, prima di usarlo in un'automazione.
 - Licenza: i modelli di Ultralytics (YOLOv8, YOLO11 e altri) sono AGPL o commerciali. Consigliare alla persona di controllare la licenza prima dell'uso in azienda.
@@ -2520,20 +2521,27 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 - In un Edge associato, i modelli arrivano dal Controller: non c'è **Nuovo modello** nell'Edge. Un modello che era già lì continua a funzionare e può passare al Controller con **Consegna al Controller**.
 - **Foto per addestramento** (in un Edge collegato a un Trainer; solo un owner configura): nella riga della telecamera, **Configura**: **Invia le foto di questa telecamera al Trainer**, **Progetto**, **Foto automatiche** (**Solo dalle automazioni** o da ogni 10 secondi a ogni ora) e **Parte dell'immagine che viene inviata**. Senza questo non esce nessuna foto. **Coda e velocità**: **Spazio per la coda (MB)** e **Velocità massima (KB/s)**. Con il Trainer non raggiungibile le foto aspettano in coda; quando è piena, le più vecchie vengono scartate.
 
-#### Modelli pronti
+#### Store
 
-Lista in **Servizi** › **Visione** e in **Controller** › **Modelli**, divisa per uso. Ogni riga dice se è **Pronto all'uso** o se **Servono le proprie foto**. **Scarica** prende il file da internet, una volta sola.
+Menu proprio, **Store** (Admin e owner). Fino alla 1.0.25, i modelli pronti erano in Servizi › Visione e in Controller › Modelli. Ogni elemento mostra versione, dimensione, licenza e come usarlo; quando dipende dall'addestramento, appare **Servono le proprie foto**. Ci sono la ricerca e il filtro per categoria.
 
 | Uso | Modello | Dove si usa |
 |---|---|---|
-| **Leggere il testo** | PP-OCRv6 Small (31 MB) o Medium (138 MB) | Blocco **Ispeziona immagine** |
+| **Leggere il testo** | PP-OCRv6 Small (31 MB) o Medium (138 MB) | Blocco **Ispeziona immagine**. Per lettere difficili, addestrare nel Trainer |
 | **Trovare e contare oggetti** | RF-DETR (da Nano a Large, più preciso) o YOLOX (Nano e S, più veloce). Conoscono 80 oggetti comuni, come persona, auto e bottiglia | Blocco **Analizza immagine**. Per i propri pezzi, addestrare nel Trainer |
 | **Contrassegnare con un clic** | SAM 2.1 (156 MB) | Solo per marcare le foto nel Trainer, non nelle automazioni |
 | **Trovare difetti** | Già incluso | **Insegna** con foto di pezzi buoni, sotto |
 | **Classificare la foto** | Scaricato dal Trainer | Addestrare nel Trainer e usare in **Analizza immagine** |
+| Cercare ciò che si scrive (YOLO-World) | Lettore di parole CLIP (130 MB) | Quando si registra un modello YOLO-World in Servizi › Visione |
+| **Telecamere e video** | ffmpeg | Telecamere RTSP e USB. Installarlo su ogni computer che riceve le telecamere |
+| **Addestrati da te** | Ciò che il tuo Trainer ha pubblicato sul Controller | **Analizza immagine** o, se legge testo, **Ispeziona immagine** |
 
-- Senza internet: scaricare lo `.zip` su un altro computer, o usare **Salva il .zip da portare su un altro DataHawk**, e poi **Invia file**.
-- Nel Controller, un owner usa **Invia agli Edge e ai Trainer**; le istanze lo prendono dal Controller, senza internet. I modelli che trovano oggetti passano dalla lista dei modelli del Controller. Un Edge collegato non li scarica da solo.
+- **Standalone e Controller**: un owner usa **Scarica**. Ciò che si scarica sul Controller resta conservato lì, e le istanze collegate lo installano da esso, senza internet.
+- **Edge o Trainer collegato**: **Installa** prende dal Controller ciò che è già lì (**Sul Controller**). Se appare **Non ancora sul Controller**, un owner usa **Scarica e installa**: il file va prima al Controller e poi viene installato. Un Admin installa solo ciò che il Controller ha già. Con il Controller non raggiungibile, o in una versione precedente alla 1.0.26, non si installa nulla di nuovo: aggiornare prima il Controller.
+- ffmpeg si scarica direttamente sul computer che lo usa, solo da un owner.
+- **Addestrati da te**: ogni modello pubblicato dal Trainer è un elemento, e ogni addestramento pubblicato in esso è una versione. Una versione nuova non entra mai da sola: in **Dettagli e versioni**, un owner sceglie quale usa l'Edge e può tornare alla precedente.
+- Senza internet: scaricare lo `.zip` su un altro computer, o usare **Salva il .zip da portare su un altro DataHawk**, e poi **Invia file** (owner).
+- Nel Controller, un owner può anche inviarlo: **Invia agli Edge e ai Trainer**. I modelli che trovano oggetti passano da Controller › Modelli.
 - I file non sono nel backup: dopo un ripristino su un altro computer, scaricarli di nuovo.
 
 #### Difetti: foto di pezzi buoni
@@ -2567,6 +2575,7 @@ Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli
 
 - La modalità è in Impostazioni › Generale › pannello **Modalità operativa** › **Cambia**. Un Controller cambia modalità solo ripristinando i valori di fabbrica.
 - Associazione: sull'Edge, indicare l'indirizzo del Controller e il **Codice di collegamento**; sul Controller, in **Edges**, un owner approva dopo aver controllato il codice.
+- **Cambiare la modalità di un'istanza collegata**: tra Edge, Analytics e Trainer, il Controller viene mantenuto e la richiesta di associazione viene inviata da sola; un owner del Controller la approva di nuovo. Fino ad allora gli utenti non vengono sincronizzati e i servizi del Controller restano fermi su di essa. Verso Standalone o Controller, l'associazione termina e gli utenti arrivati da esso diventano locali; nel Controller appare non raggiungibile finché non viene rimossa.
 - **Backup di un Edge dal Controller**: la configurazione in **Controller** › **Servizi** › **Backup degli Edge** e il database locale in **Backup del database locale degli Edge**, dove gli Edge si selezionano uno per uno (un Edge approvato dopo non viene aggiunto da solo). I file compaiono in **Backup salvati**, nella schermata di ogni Edge.
 - Il backup di un Edge si può ripristinare su un altro Edge, per esempio per sostituire un computer guasto. Chi lo riceve mantiene il proprio nome, identità e associazione. Controllare prima di attivare i dispositivi: se l'Edge di origine continua a funzionare, entrambi possono comandare le stesse apparecchiature.
 - **Nomi senza ripetizioni**: il Controller rifiuta un nome già usato da un'altra istanza e ne suggerisce uno libero, come `Linea1-2`. Maiuscole e spazi non contano. Le istanze che avevano già lo stesso nome mostrano **Nome ripetuto** nell'elenco, con il pulsante **Rinomina**.
@@ -2577,14 +2586,14 @@ Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli
 ### Modelli di IA nel Controller
 
 **Controller** › **Modelli** (Admin e owner). Conserva ogni modello con tutte le versioni.
-- Anche i **Modelli pronti** appaiono in questa schermata (sezione 12, Visione).
+- I modelli pronti sono nello **Store** (sezione 12, Visione); una volta installati, quelli che trovano oggetti appaiono in questa lista.
 
 - **Nuova versione** invia un file nuovo dello stesso tipo (**Scegli il file ONNX**, **Cosa è cambiato**, **Invia**). Entra in uso nel Controller; gli Edge restano con la versione che hanno.
 - **Invia agli Edge** (solo owner) sceglie la versione di ogni Edge. Le automazioni iniziano a usarla senza modifiche. Un Edge spento la riceve quando torna.
 - In quella finestra, scegliere la versione nella riga di ogni Edge (o **Non usare**, o **Tutti sulla v3**) e fare clic su **Applica**. Avvisa quando la versione non ha una classe cercata da un'automazione dell'Edge. Stati: **Installato**, **In attesa dell'Edge**, **Download in corso**, **Non installato** (usare **Invia di nuovo**), **Ripristinato sull'Edge** e **In rimozione**.
 - Facendo clic sul modello si aprono le versioni: **Usa questa versione sul Controller**, **Elimina versione** e **Nome e classi**.
 - **Elimina modello** nel Controller rimuove il modello dagli Edge e lo elimina in un solo passaggio. Se è in qualche Edge, solo l'owner può eliminarlo. Con un Edge spento, il modello resta come **In eliminazione** e scompare quando l'Edge torna. Se un'automazione di un Edge usa il modello, anche disattivata, l'eliminazione viene rifiutata e la schermata indica l'Edge e l'automazione.
-- Si può tornare alla versione precedente qui o nell'Edge stesso, in Servizi › Visione.
+- Si può tornare alla versione precedente qui o nell'Edge stesso, in Servizi › Visione o, se è stato addestrato, nello Store.
 
 ### Topologia della rete
 
@@ -2600,12 +2609,13 @@ Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli
 Addestra modelli con le foto della persona stessa. Non raccoglie tag e non esegue automazioni.
 
 1. Installare DataHawk su un computer Windows o Linux a 64 bit, Intel o AMD (ARM non addestra), scegliere la modalità **Trainer** e associarlo al Controller. Aggiornare prima il Controller.
-2. Nel Trainer, **Prerequisiti** › **Scarica e installa**: da 2,5 a 3,5 GB con scheda NVIDIA (driver 580 o più recente). Senza scheda l'addestramento funziona, ma richiede molto più tempo.
-3. **Nuovo progetto**: scegliere **Trovare oggetti** (segna dove si trova ognuno) o **Classificare la foto** (una risposta per l'intera immagine, come buona o graffiata). Il tipo non cambia dopo. Compilare **Nome del progetto** e le **Classi**; **Aggiungi classe** ne aggiunge un'altra.
+2. Nel Trainer, menu **Store** › **Prerequisiti** › **Scarica e installa**: da 2,5 a 3,5 GB con scheda NVIDIA (driver 580 o più recente). Senza scheda l'addestramento funziona, ma richiede molto più tempo.
+3. **Nuovo progetto**: scegliere **Trovare oggetti** (segna dove si trova ognuno), **Classificare la foto** (una risposta per l'intera immagine, come buona o graffiata) o **Leggere testo** (insegna al lettore lettere difficili, come il rilievo di uno pneumatico). Il tipo non cambia dopo. Compilare **Nome del progetto** e le **Classi**; **Aggiungi classe** ne aggiunge un'altra. **Leggere testo** non ha classi.
 4. Raccogliere foto: **Aggiungi foto**, o le telecamere degli Edge. Per questo, un owner collega l'Edge al Trainer in Controller › Servizi › **Trainer** e poi attiva ogni telecamera nell'Edge, in Servizi › Visione.
 5. Contrassegnare le foto. Il minimo è 10 foto contrassegnate, con tutte le classi; per classificare, 2 classi con 5 foto ciascuna. Basta solo per una prova: un modello affidabile richiede molte più foto, varie e del luogo reale.
    Per trovare oggetti, scegliere la classe, disegnare un rettangolo attorno a ognuno e fare clic su **Fatto, prossima**. Foto senza oggetti: **Niente qui, prossima**, altrimenti non conta. Per classificare basta scegliere la classe. Con un modello già nel progetto, **Suggerisci marcature** o **Suggerisci la classe** velocizza il lavoro; controllare prima di concludere.
    **Marca con un clic** (tasto C, solo per trovare oggetti): fare clic sull'oggetto e il riquadro viene disegnato. Un altro clic sullo stesso punto passa tra parte, pezzo e insieme; Shift + clic aggiunge una parte e Alt + clic la toglie. La prima volta scarica il modello SAM 2.1 (156 MB). Controllare ogni riquadro.
+   Per leggere testo, il modello attuale scrive già ciò che ha letto: confrontarlo con il ritaglio di ogni testo e correggere. Se ne manca uno, disegnare un riquadro intorno. La prima volta scarica PP-OCRv6 Small (31 MB). L'addestramento migliora la lettura delle lettere, non la parte che trova dove c'è testo. **Prova con le foto** include il **Modello pronto**, per vedere se è migliorato. Dopo averlo pubblicato e inviato all'Edge, sceglierlo nel blocco **Ispeziona immagine**, in **Modello di lettura** › **Addestrato**.
 6. Scheda **Modelli** › **Addestra** › **Avvia l'addestramento**. Si può chiudere il browser. **Prova con le foto** confronta fino a 3 modelli con foto che non sono entrate nell'addestramento.
 7. **Pubblica sul Controller**. Negli Edge non cambia nulla finché un owner non invia la versione in Controller › Modelli.
 
@@ -2614,7 +2624,7 @@ Addestra modelli con le foto della persona stessa. Non raccoglie tag e non esegu
 - Finestra **Addestra**: **Parti da** (un modello pronto o uno del progetto) e **Giri sulle foto** (**Breve** 20, **Normale** 50, **Lungo** 100). Finisce prima se smette di migliorare. **Termina l'addestramento** conserva il miglior risultato fino a quel momento.
 - Finestra **Pubblica sul Controller**: **Pubblica come** (**Nuovo modello** o una nuova versione di uno esistente), **Nome sul Controller**, **Nota** e **Pubblica**.
 - **Porta un modello** copia un modello **Da un file** o **Dal Controller**. L'addestramento continua solo da un `.pth`; un `.onnx` serve per provare, suggerire e pubblicare.
-- **Esporta** scarica le foto contrassegnate, in COCO o in una cartella per classe.
+- **Esporta** scarica le foto contrassegnate, in COCO, in una cartella per classe o, per la lettura di testo, in formato PaddleOCR.
 - Owner, Admin e AI Trainer contrassegnano, addestrano e pubblicano. Viewer vede solo i numeri. Eliminare un progetto, cambiare la durata delle foto e cambiare la cartella spetta solo all'owner.
 - Le foto vanno direttamente dall'Edge al Trainer tramite la porta 5443/TCP del Trainer.
 - La foto di una persona è un dato personale: limitare l'area della telecamera o usare **Copri un'area**.
@@ -2628,7 +2638,9 @@ Addestra modelli con le foto della persona stessa. Non raccoglie tag e non esegu
 - **Ripristina** riporta tutto in pausa: avviare dispositivi e progetti dopo aver controllato.
 - **Esporta progetto** (`.dhproject`, owner) porta un progetto con tutto ciò che usa. Le automazioni arrivano in pausa e l'HMI non pubblicata.
 - **Aggiornamenti**: Impostazioni › scheda **Generale** › pannello **Aggiornamenti**. Funziona senza internet con **Carica pacchetto**. Il servizio si riavvia e torna da solo alla versione precedente se la nuova non parte.
-- **Scaricare e applicare**: quando c'è una versione nuova, fare clic su **Scarica**. Il download avviene in secondo piano, con l'avanzamento nel pannello e in **Attività**, e DataHawk resta in uso. Poi **Applica** installa e riavvia il servizio. Solo durante l'installazione le schermate di configurazione restano bloccate, per tutti gli utenti; l'installazione non inizia con un backup in corso. In un'istanza collegata a un Controller, il pulsante è **Richiedi approvazione**, anch'esso in secondo piano. L'aggiornamento dalla 1.0.20 alla 1.0.21 blocca ancora la schermata durante il download: il nuovo comportamento vale dall'aggiornamento successivo.
+- **Scaricare e applicare**: quando c'è una versione nuova, fare clic su **Scarica**. Il download avviene in secondo piano, con l'avanzamento nel pannello e in **Attività**, e DataHawk resta in uso. Poi **Applica** installa e riavvia il servizio. Solo durante l'installazione le schermate di configurazione restano bloccate, per tutti gli utenti; l'installazione non inizia con un backup in corso. In un'istanza collegata a un Controller, il pulsante è **Richiedi approvazione**, anch'esso in secondo piano.
+- **Verifica**: solo un owner consulta GitHub. In un'istanza collegata, la domanda va prima al Controller. Se ha una versione più nuova, basta richiedere l'approvazione. Se non ce l'ha e chi ha fatto clic è un owner, l'istanza prende da GitHub i pacchetti di tutti i sistemi e li invia al Controller; quando arrivano, si può richiedere l'approvazione. Con il Controller non raggiungibile, non si cerca nulla. Aggiornare sempre il Controller prima delle altre istanze.
+- Nella lista dei pacchetti del Controller, "Convalidato da" e il nome di un'istanza vuol dire che essa ha controllato il pacchetto, ma il Controller non è riuscito a confrontarlo con GitHub. Si può installare; solo non viene applicato da solo nella modalità automatica del Controller.
 - **Rete**: il cambio di IP va confermato entro 120 secondi, altrimenti si annulla da solo.
 
 #### Pannelli della scheda Generale di Impostazioni
@@ -2780,7 +2792,8 @@ Non c'è un limite fisso di dispositivi né di tag; di solito limita prima il te
 | Un pulsante non appare o dice "senza permesso" | Profilo dell'utente (sezione 3) |
 | Una tabella non appare nell'automazione | Mapparla in Origini dati, o crearla nel database locale, e ricaricare l'editor |
 | Non si trovano email o broker | Sono in Controller › Servizi |
-| La telecamera RTSP o USB non si collega | Il componente video è installato in Servizi › Visione? Poi: indirizzo, utente, password e, per USB, se un altro programma sta usando la telecamera |
+| La telecamera RTSP o USB non si collega | Il componente video è installato in Store? Poi: indirizzo, utente, password e, per USB, se un altro programma sta usando la telecamera |
+| Un componente dello Store non si installa sull'Edge | Il Controller è raggiungibile e alla 1.0.26 o più nuova? L'elemento è già lì? Se no, un owner deve scaricarlo |
 | L'ispezione conta male | Luce o riflessi che cambiano, sfondo poco uniforme, **Sfondo** sbagliato o dimensione minima e massima. Usare **Regola con l'immagine** |
 | L'ispezione sbaglia per ombre, riflessi o sfondo scuro | Blocco **Prepara immagine** prima, con **Uniforma la luce** o **Togli o mantieni colori** |
 | La vernice incompleta, macchiata o sporca non viene contata | In **Conta e misura oggetti**, **Separare dallo sfondo** › **Per colore**. Poi regolare **Densità minima** e **Unisci punti fino a** |
@@ -2886,7 +2899,7 @@ Più sicuro: fare l'impulso nel PLC. Dall'HMI: pulsante con **Impulso** di 2000 
 
 ### 17.9 Contare tappi rossi con una telecamera e avvisare il PLC
 
-1. Un owner installa il **Componente video** in Servizi › Visione (se la telecamera è RTSP o USB). Registrare la telecamera e usare **Prova e vedi l'immagine**.
+1. Un owner installa ffmpeg nello Store (se la telecamera è RTSP o USB). Registrare la telecamera e usare **Prova e vedi l'immagine**.
 2. Trigger **In base a valori** sul tag del sensore che indica il pezzo fermo davanti alla telecamera, condizione **fronte di salita (0 → 1)**.
 3. Blocco **Ispeziona immagine**: scegliere la telecamera e, in **Regola con l'immagine**, **Conta e misura oggetti**, la forma, lo sfondo, il diametro e, in **Colori**, rosso. **Applica**.
 4. Blocchi **Confronta** (condizione diverso da, `b` = 6, la quantità giusta) e **Scrivi tag** sul tag `Scarta`.

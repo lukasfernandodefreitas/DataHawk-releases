@@ -49,7 +49,7 @@ const TEXTS = {
     "copyFail": "Select the text and copy it",
     "script": "Script the command runs:",
     "updateH": "Update",
-    "updateP": "In DataHawk, open Settings › General › Updates. If the new version does not start, the previous one comes back automatically.",
+    "updateP": "In DataHawk, open Settings › General › Updates. If the new version does not start, the previous one comes back automatically. With a Controller, update it first.",
     "manualH": "Install by hand",
     "manualP": "Download the .zip for your system, check it against the .sha256 file and extract it.",
     "removeH": "Remove",
@@ -94,7 +94,7 @@ const TEXTS = {
     "in6": "Measure distances and liquid level",
     "inspAlt": "Image inspection window comparing the photo of a circuit board with the good part and marking in red the component that is missing",
     "trainH": "When the rule is not enough, train a model",
-    "trainP": "The Trainer instance creates AI models with photos from your own line, to find objects or classify the whole photo. ONNX models made elsewhere, such as RF-DETR and RTMDet, can be used too.",
+    "trainP": "The Trainer instance creates AI models with photos from your own line, to find objects, classify the whole photo or read difficult text, such as raised tire markings. Ready-made models are in the Store, a menu inside DataHawk, and ONNX models made elsewhere can be used too.",
     "tr1": "Gather",
     "tr1P": "The Edge Devices send photos from the cameras you choose.",
     "tr2": "Mark",
@@ -109,7 +109,7 @@ const TEXTS = {
     "topoP": "The Controller draws a map with the PLCs, databases, folders, printers and APIs of every instance. What several of them share appears only once, and failures stand out.",
     "topoAlt": "Network topology map with a Controller, four lines, their PLCs and the servers they share, with failures in red",
     "train": "Train",
-    "trainLayerP": "AI models made with photos from your line, to find objects or classify each photo.",
+    "trainLayerP": "AI models made with photos from your line, to find objects, classify photos or read text.",
     "inspCredit": "Board photos, cropped:"
   },
   "pt-BR": {
@@ -161,7 +161,7 @@ const TEXTS = {
     "copyFail": "Selecione o texto e copie",
     "script": "Script que o comando executa:",
     "updateH": "Atualizar",
-    "updateP": "No DataHawk, abra Configurações › Geral › Atualizações. Se a versão nova não iniciar, a anterior volta sozinha.",
+    "updateP": "No DataHawk, abra Configurações › Geral › Atualizações. Se a versão nova não iniciar, a anterior volta sozinha. Se houver um Controller, atualize-o primeiro.",
     "manualH": "Instalar manualmente",
     "manualP": "Baixe o .zip do seu sistema, confira com o arquivo .sha256 e extraia.",
     "removeH": "Remover",
@@ -206,7 +206,7 @@ const TEXTS = {
     "in6": "Medir distâncias e nível de líquido",
     "inspAlt": "Janela de inspeção que compara a foto de uma placa eletrônica com a peça boa e marca em vermelho o componente que falta",
     "trainH": "Quando a regra não basta, treine um modelo",
-    "trainP": "A instância Trainer cria modelos de IA com fotos da sua linha, para achar objetos ou classificar a foto inteira. Também dá para usar modelos ONNX prontos, como RF-DETR e RTMDet.",
+    "trainP": "A instância Trainer cria modelos de IA com fotos da sua linha, para achar objetos, classificar a foto inteira ou ler textos difíceis, como o relevo de um pneu. Há modelos prontos em Complementos, um menu do próprio DataHawk, e também dá para usar modelos ONNX feitos fora dele.",
     "tr1": "Juntar",
     "tr1P": "Os Edge Devices enviam fotos das câmeras que você escolher.",
     "tr2": "Marcar",
@@ -221,7 +221,7 @@ const TEXTS = {
     "topoP": "O Controller desenha um mapa com os CLPs, bancos, pastas, impressoras e APIs de cada instância. O que várias usam aparece uma vez só, e as falhas ficam em destaque.",
     "topoAlt": "Mapa da topologia de rede com um Controller, quatro linhas, os CLPs delas e os servidores em comum, com as falhas em vermelho",
     "train": "Treinar",
-    "trainLayerP": "Modelos de IA criados com fotos da sua linha, para achar objetos ou classificar cada foto.",
+    "trainLayerP": "Modelos de IA criados com fotos da sua linha, para achar objetos, classificar fotos ou ler textos.",
     "inspCredit": "Fotos das placas, recortadas:"
   },
   "es": {
@@ -273,7 +273,7 @@ const TEXTS = {
     "copyFail": "Seleccione el texto y cópielo",
     "script": "Script que ejecuta el comando:",
     "updateH": "Actualizar",
-    "updateP": "En DataHawk, abra Configuración › General › Actualizaciones. Si la versión nueva no arranca, la anterior vuelve sola.",
+    "updateP": "En DataHawk, abra Configuración › General › Actualizaciones. Si la versión nueva no arranca, la anterior vuelve sola. Si hay un Controller, actualícelo primero.",
     "manualH": "Instalar manualmente",
     "manualP": "Descargue el .zip de su sistema, verifíquelo con el archivo .sha256 y extráigalo.",
     "removeH": "Eliminar",
@@ -318,7 +318,7 @@ const TEXTS = {
     "in6": "Medir distancias y nivel de líquido",
     "inspAlt": "Ventana de inspección que compara la foto de una placa electrónica con la pieza buena y marca en rojo el componente que falta",
     "trainH": "Cuando la regla no basta, entrene un modelo",
-    "trainP": "La instancia Trainer crea modelos de IA con fotos de su línea, para encontrar objetos o clasificar la foto completa. También se pueden usar modelos ONNX ya hechos, como RF-DETR y RTMDet.",
+    "trainP": "La instancia Trainer crea modelos de IA con fotos de su línea, para encontrar objetos, clasificar la foto completa o leer textos difíciles, como el relieve de un neumático. Hay modelos listos en la Tienda, un menú del propio DataHawk, y también se pueden usar modelos ONNX hechos fuera de él.",
     "tr1": "Reunir",
     "tr1P": "Los Edge Devices envían fotos de las cámaras que usted elija.",
     "tr2": "Marcar",
@@ -333,7 +333,7 @@ const TEXTS = {
     "topoP": "El Controller dibuja un mapa con los PLC, bases de datos, carpetas, impresoras y API de cada instancia. Lo que varias comparten aparece una sola vez, y los fallos quedan destacados.",
     "topoAlt": "Mapa de la topología de red con un Controller, cuatro líneas, sus PLC y los servidores compartidos, con los fallos en rojo",
     "train": "Entrenar",
-    "trainLayerP": "Modelos de IA creados con fotos de su línea, para encontrar objetos o clasificar cada foto.",
+    "trainLayerP": "Modelos de IA creados con fotos de su línea, para encontrar objetos, clasificar fotos o leer textos.",
     "inspCredit": "Fotos de las placas, recortadas:"
   },
   "it": {
@@ -385,7 +385,7 @@ const TEXTS = {
     "copyFail": "Seleziona il testo e copialo",
     "script": "Script eseguito dal comando:",
     "updateH": "Aggiornare",
-    "updateP": "In DataHawk, apri Impostazioni › Generale › Aggiornamenti. Se la nuova versione non si avvia, la precedente torna da sola.",
+    "updateP": "In DataHawk, apri Impostazioni › Generale › Aggiornamenti. Se la nuova versione non si avvia, la precedente torna da sola. Se c’è un Controller, aggiornalo per primo.",
     "manualH": "Installare a mano",
     "manualP": "Scarica il file .zip per il tuo sistema, verificalo con il file .sha256 ed estrailo.",
     "removeH": "Rimuovere",
@@ -430,7 +430,7 @@ const TEXTS = {
     "in6": "Misurare distanze e livello del liquido",
     "inspAlt": "Finestra di ispezione che confronta la foto di una scheda elettronica con il pezzo buono e segna in rosso il componente mancante",
     "trainH": "Quando la regola non basta, addestra un modello",
-    "trainP": "L’istanza Trainer crea modelli di IA con le foto della tua linea, per trovare oggetti o classificare l’intera foto. Si possono usare anche modelli ONNX già pronti, come RF-DETR e RTMDet.",
+    "trainP": "L’istanza Trainer crea modelli di IA con le foto della tua linea, per trovare oggetti, classificare l’intera foto o leggere testi difficili, come il rilievo di uno pneumatico. Nello Store, un menu di DataHawk, ci sono modelli pronti, e si possono usare anche modelli ONNX creati altrove.",
     "tr1": "Raccogliere",
     "tr1P": "Gli Edge Device inviano le foto delle telecamere che scegli.",
     "tr2": "Annotare",
@@ -445,7 +445,7 @@ const TEXTS = {
     "topoP": "Il Controller disegna una mappa con PLC, database, cartelle, stampanti e API di ogni istanza. Ciò che più istanze condividono appare una sola volta e i guasti sono in evidenza.",
     "topoAlt": "Mappa della topologia di rete con un Controller, quattro linee, i loro PLC e i server condivisi, con i guasti in rosso",
     "train": "Addestrare",
-    "trainLayerP": "Modelli di IA creati con le foto della tua linea, per trovare oggetti o classificare ogni foto.",
+    "trainLayerP": "Modelli di IA creati con le foto della tua linea, per trovare oggetti, classificare foto o leggere testi.",
     "inspCredit": "Foto delle schede, ritagliate:"
   }
 };

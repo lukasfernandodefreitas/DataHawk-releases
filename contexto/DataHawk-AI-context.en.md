@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.25. Language of the screen names: English.
+DataHawk version described: 1.0.26. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -151,6 +151,7 @@ The side bar shows icons; the name appears on hover.
 | Local database | Internal SQLite database: tables, data and SQL console |
 | Variables | Local variables and custom types (JSON) |
 | Services | Tabs **APIs**, **Shared folders**, **Printing** and **Vision** (cameras and AI models, Admin and owner only) |
+| Store | Everything downloaded separately: ready-made AI models, the ones trained by you and ffmpeg for the cameras (Admin and owner) |
 | Controller | **Services** (Email, MQTT broker and others) and, depending on the mode, **Edges** or **Link**. On a Gateway Controller there are also **Models** (AI models) and **Topology** (network map) |
 | Users | Registration of users |
 | Logs | System log, with filters and download |
@@ -732,7 +733,7 @@ A camera gives images to the vision blocks of the automations. DataHawk does not
 - **IP camera**: RTSP video. The address changes with the manufacturer and is in the camera manual; the format is `rtsp://<ip>:554/<path>`. Type the user and password in their own fields, not in the address.
 - **USB**: connected to the computer where DataHawk runs, not to the computer with the browser. On Linux, the service user must be in the `video` group.
 - **HTTP photo**: an address that returns one JPEG per request. **HTTP video**: continuous MJPEG.
-- RTSP and USB need the **Video component** (ffmpeg), installed only once by an owner in **Services** › **Vision** › **Install**. Without internet, use the icon **Install from a file (computer without internet)**. Photo and video over HTTP do not need it.
+- RTSP and USB need **ffmpeg**, installed only once by an owner in **Store** › **Cameras and video** › **Install**. Without internet, use the icon **Install from a file (computer without internet)**. Photo and video over HTTP do not need it.
 - The only point of the camera is `online`, created automatically: true while the camera responds. Use it in a "Based on values" trigger to warn when the camera stops.
 - Only Admin and owner see the live image, on the device screen.
 
@@ -830,7 +831,7 @@ To create:
 7. **Fire now** runs it once, even with the trigger stopped. Writes really happen.
 8. After it runs, each output shows the last value and each block shows whether it ran, failed or did not run.
 
-Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves, Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, up to 100 steps. There are also the buttons ↶ and ↷ in the corner of the drawing area. The history ends when another trigger is opened. Copying and pasting a block (right button) works between triggers.
+Shortcuts: Del removes, Ctrl+D duplicates, Ctrl+S saves, Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, up to 100 steps. There are also the buttons ↶ and ↷ in the corner of the drawing area. The history ends when another trigger is opened. Copying and pasting a block (right button) works between triggers. To select several blocks, hold Shift and drag over the empty area, or Ctrl+click each one; Ctrl+A selects all. Dragging, copying, pasting, duplicating and removing then apply to the whole group, and copies keep the connections between the blocks. The Trigger moves with the group but is never copied or removed.
 
 ### How to find each block in the palette
 
@@ -1011,7 +1012,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.25**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.26**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1362,7 +1363,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 #### Inspect image
 - Inputs: `image`, `trigger`
 - Outputs: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
-- What it does: Inspects the image. Choose the type in the block: count and measure objects, color or light in an area, barcode or QR Code, compare with a good part, position and angle, distance, liquid level, read text (such as raised letters) or the DOT code of a tire. Only the text types use an AI model, installed in Services › Vision. The outputs change with the type; "passed" says if it met the rules. Finding nothing is not an error. For more than one inspection of the same picture, connect the "image" of Capture image to several blocks.
+- What it does: Inspects the image. Choose the type in the block: count and measure objects, color or light in an area, barcode or QR Code, compare with a good part, position and angle, distance, liquid level, read text (such as raised letters) or the DOT code of a tire. Only the text types use an AI model, installed in the Store. The outputs change with the type; "passed" says if it met the rules. Finding nothing is not an error. For more than one inspection of the same picture, connect the "image" of Capture image to several blocks.
 - The outputs are those of the type **Count and measure objects**; they change with the chosen type: see "Vision blocks".
 - Panel:
   - **Camera** (list: choose an item)
@@ -1658,7 +1659,7 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
 - Position and angle of the part: **Use this image as the right position**, **Background**, **Turned up to**, **Out of place up to**.
 - Measure a distance: **Distance**, **From the first to the last edge**, **Largest dark stretch**, **Largest light stretch**, **Minimum**, **Maximum**.
 - Liquid level: **Liquid**, **Minimum**, **Maximum**, **Value at the bottom**, **Value at the top**.
-- Read text and Read the DOT code of a tire: the first time, download the reading model in the window itself. **Reading model** can be **Fast**, **Large** (about 4 times slower) or **Mine**. The value read can be compared with a text, a beginning or a format, where `#` is a number, `@` a letter and `?` any character. **Minimum certainty** starts at 80%. **Photos to confirm** (up to 5) only passes if most of them read the same, and does not apply with a photo wired to `image`. With **Whole tire in the photo**, use the adjustment **Straighten the tire**. A date misread as another possible date is not noticed: check with real photos before relying on it.
+- Read text and Read the DOT code of a tire: the first time, an owner downloads the reading model in the window itself or in the Store. **Reading model** can be **Fast**, **Large** (about 4 times slower), **Mine** or **Trained**, with a reader trained on a Trainer instance. The value read can be compared with a text, a beginning or a format, where `#` is a number, `@` a letter and `?` any character. **Minimum certainty** starts at 80%. **Photos to confirm** (up to 5) only passes if most of them read the same, and does not apply with a photo wired to `image`. With **Whole tire in the photo**, use the adjustment **Straighten the tire**. A date misread as another possible date is not noticed: check with real photos before relying on it.
 - Analyzing with a defect model: **Accepted difference**. 100 is what it learned from the good parts. Lower it to find smaller defects; raise it if good parts are rejected. **This part is good** saves the rejected photo as a good part; teach again for it to count.
 - Tolerance, sensitivity and limits start at values that work for a test; adjust them with good and bad parts.
 - Analyze: **Minimum confidence (%)** (default 50), **Only these classes** (in detection models with named classes) and **Area**.
@@ -2508,10 +2509,10 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 ### Vision
 
-**Services** › **Vision** (Admin and owner). It has the library of **AI models** and the **Video component** of the RTSP and USB cameras.
+**Services** › **Vision** (Admin and owner). It has the library of **AI models** and the parts taught for finding defects. The ready-made models and ffmpeg are in the **Store**.
 
-- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download one from the **Ready models** list (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
-- **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. The first time, the computer needs internet to download 130 MB from huggingface.co; after that, the model works without internet.
+- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download a ready-made one from the **Store** (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
+- **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. Before sending one of these models, install the item that understands the words (CLIP, 130 MB) from the **Store**; the Edges that receive the model do not need it.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
 - License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
@@ -2520,20 +2521,27 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 - On a paired Edge, the models come from the Controller: there is no **New model** on the Edge. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
 - **Photos for training** (on an Edge linked to a Trainer; only an owner configures it): on the camera row, **Configure**: **Send photos of this camera to the Trainer**, **Project**, **Automatic photos** (**Only from automations** or from every 10 seconds to every hour) and **Part of the image that is sent**. Without this no photo leaves. **Queue and speed**: **Space for the queue (MB)** and **Maximum speed (KB/s)**. With the Trainer offline the photos wait in the queue; when it is full, the oldest are discarded.
 
-#### Ready models
+#### Store
 
-List in **Services** › **Vision** and in **Controller** › **Models**, separated by use. Each row says whether it is **Ready to use** or **Needs your photos**. **Download** gets the file from the internet, only once.
+Its own menu, **Store** (Admin and owner). Up to 1.0.25, the ready-made models were in Services › Vision and in Controller › Models. Each item shows version, size, license and how to use it; when it depends on training, **Needs your photos** appears. There is a search and a filter by category.
 
 | Use | Model | Where it is used |
 |---|---|---|
-| **Read text** | PP-OCRv6 Small (31 MB) or Medium (138 MB) | **Inspect image** block |
+| **Read text** | PP-OCRv6 Small (31 MB) or Medium (138 MB) | **Inspect image** block. For difficult letters, train on the Trainer |
 | **Find and count objects** | RF-DETR (Nano to Large, more accurate) or YOLOX (Nano and S, faster). They know 80 common objects, such as person, car and bottle | **Analyze image** block. For your own parts, train on the Trainer |
 | **Mark with one click** | SAM 2.1 (156 MB) | Only when marking photos on the Trainer, not in automations |
 | **Find defects** | Already included | **Teach** with photos of good parts, below |
 | **Classify the photo** | Downloaded by the Trainer | Train on the Trainer and use in **Analyze image** |
+| Look for what you write (YOLO-World) | CLIP word reader (130 MB) | When registering a YOLO-World model in Services › Vision |
+| **Cameras and video** | ffmpeg | RTSP and USB cameras. Install it on each computer that receives the cameras |
+| **Trained by you** | What your Trainer published on the Controller | **Analyze image** or, if it reads text, **Inspect image** |
 
-- Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then **Send file**.
-- On the Controller, an owner uses **Send to Edges and Trainers**; they get it from the Controller, without internet. The models that find objects go through the model list of the Controller. A linked Edge does not download those by itself.
+- **Standalone and Controller**: an owner uses **Download**. What is downloaded on the Controller is stored there, and the linked instances install from it, without internet.
+- **Linked Edge or Trainer**: **Install** brings from the Controller what it already has (**On the Controller**). If **Not on the Controller yet** appears, an owner uses **Download and install**: the file goes to the Controller first and is then installed. An Admin only installs what the Controller already has. With the Controller offline, or on a version before 1.0.26, nothing new is installed: update the Controller first.
+- ffmpeg is downloaded straight to the computer that uses it, by an owner only.
+- **Trained by you**: each model published by the Trainer is an item, and each training published in it is a version. A new version never comes in by itself: in **Details and versions**, an owner chooses which one the Edge uses and can go back to the previous one.
+- Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then **Send file** (owner).
+- On the Controller, an owner can also push it: **Send to Edges and Trainers**. The models that find objects go through Controller › Models.
 - The files are not in the backup: after restoring on another computer, download them again.
 
 #### Defects: photos of good parts
@@ -2567,6 +2575,7 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 
 - The mode is in Settings › General › panel **Operating mode** › **Change**. A Controller only changes mode by restoring the factory defaults.
 - Pairing: on the Edge, enter the address of the Controller and the **Pairing code**; on the Controller, in **Edges**, an owner approves it after checking the code.
+- **Changing the mode of a linked instance**: between Edge, Analytics and Trainer, the Controller is kept and the link request is sent automatically; an owner of the Controller approves it again. Until then the users are not synchronized and the services of the Controller stay stopped on it. To Standalone or Controller, the link ends and the users that came from it become local; on the Controller it appears offline until it is removed.
 - **Backup of an Edge from the Controller**: the configuration in **Controller** › **Services** › **Edge backup** and the local database in **Local database backup of the Edges**, where the Edges are checked one by one (an Edge approved later is not added by itself). The files appear in **Stored backups**, on the screen of each Edge.
 - The backup of an Edge can be restored on another Edge, for example to replace a faulty computer. The one that receives it keeps its own name, identity and link. Check before turning the devices on: if the source Edge keeps running, both can command the same equipment.
 - **No repeated names**: the Controller refuses a name already used by another instance and suggests a free one, such as `Line1-2`. Capital letters and spaces do not count. Instances that already had the same name show **Repeated name** in the list, with the button **Rename**.
@@ -2577,14 +2586,14 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 ### AI models on the Controller
 
 **Controller** › **Models** (Admin and owner). It keeps each model with all its versions.
-- **Ready models** also appear on this screen (section 12, Vision).
+- The ready-made models are in the **Store** (section 12, Vision); once installed, the ones that find objects appear in this list.
 
 - **New version** sends a new file of the same type (**Choose the ONNX file**, **What changed**, **Send**). It takes effect on the Controller; the Edges stay with the version they have.
 - **Send to Edges** (owner only) chooses the version of each Edge. The automations start using it without editing. An Edge that is off receives it when it comes back.
 - In that window, choose the version on the row of each Edge (or **Do not use**, or **All on v3**) and click **Apply**. It warns when the version lacks a class that an automation on the Edge looks for. States: **Installed**, **Waiting for the Edge**, **Downloading**, **Not installed** (use **Send again**), **Went back on the Edge** and **Being removed**.
 - Clicking the model opens its versions: **Use this version on the Controller**, **Delete version** and **Name and classes**.
 - **Delete model** on the Controller removes the model from the Edges and deletes it in one step. If it is on any Edge, only the owner can delete it. With an Edge off, the model stays as **Being deleted** and disappears when the Edge comes back. If an automation on an Edge uses the model, even a disabled one, the deletion is refused and the screen says which Edge and automation.
-- You can go back to the previous version here or on the Edge itself, in Services › Vision.
+- You can go back to the previous version here or on the Edge itself, in Services › Vision or, if it was trained, in the Store.
 
 ### Network topology
 
@@ -2600,12 +2609,13 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 It trains models with the person's own photos. It does not collect tags or run automations.
 
 1. Install DataHawk on a 64-bit Windows or Linux computer, Intel or AMD (ARM does not train), choose the **Trainer** mode and pair it with the Controller. Update the Controller first.
-2. On the Trainer, **Prerequisites** › **Download and install**: 2.5 to 3.5 GB with an NVIDIA card (driver 580 or newer). Without a card the training works, but takes much longer.
-3. **New project**: choose **Find objects** (marks where each one is) or **Classify the photo** (one answer for the whole image, such as good or scratched). The type does not change later. Fill in **Project name** and the **Classes**; **Add class** adds one more.
+2. On the Trainer, menu **Store** › **Prerequisites** › **Download and install**: 2.5 to 3.5 GB with an NVIDIA card (driver 580 or newer). Without a card the training works, but takes much longer.
+3. **New project**: choose **Find objects** (marks where each one is), **Classify the photo** (one answer for the whole image, such as good or scratched) or **Read text** (teaches the reader difficult letters, such as raised tire markings). The type does not change later. Fill in **Project name** and the **Classes**; **Add class** adds one more. **Read text** has no classes.
 4. Gather photos: **Add photos**, or the cameras of the Edges. For that, an owner links the Edge to the Trainer in Controller › Services › **Trainer** and then turns on each camera on the Edge, in Services › Vision.
 5. Mark the photos. The minimum is 10 marked photos, with all the classes; to classify, 2 classes with 5 photos each. That is only enough for a test: a reliable model needs many more photos, varied and from the real place.
    To find objects, choose the class, draw a rectangle around each one and click **Done, next**. Photo without objects: **Nothing here, next**, otherwise it does not count. To classify, just choose the class. With a model already in the project, **Suggest marks** or **Suggest the class** saves work; check before finishing.
    **Mark with a click** (key C, only for finding objects): click the object and the box is drawn. Clicking the same point again switches between part, piece and group; Shift + click adds a part and Alt + click removes one. The first time, it downloads the SAM 2.1 model (156 MB). Check each box.
+   To read text, the current model already writes what it read: compare it with the cutout of each text and correct it. If one is missing, draw a box around it. The first time, it downloads PP-OCRv6 Small (31 MB). Training improves how the letters are read, not the part that finds where there is text. **Test with photos** includes the **Ready-made model**, to see whether it improved. After it is published and sent to the Edge, choose it in the **Inspect image** block, in **Reading model** › **Trained**.
 6. Tab **Models** › **Train** › **Start training**. The browser can be closed. **Test with photos** compares up to 3 models with photos that did not enter the training.
 7. **Publish on the Controller**. Nothing changes on the Edges until an owner sends the version in Controller › Models.
 
@@ -2614,7 +2624,7 @@ It trains models with the person's own photos. It does not collect tags or run a
 - **Train** window: **Start from** (a ready-made model or one from the project) and **Passes over the photos** (**Short** 20, **Normal** 50, **Long** 100). It ends earlier if it stops improving. **Stop the training** keeps the best result so far.
 - **Publish on the Controller** window: **Publish as** (**New model** or a new version of an existing one), **Name on the Controller**, **Note** and **Publish**.
 - **Bring a model** copies a model **From a file** or **From the Controller**. Training only continues from a `.pth`; an `.onnx` is good for testing, suggesting and publishing.
-- **Export** downloads the marked photos, in COCO or in one folder per class.
+- **Export** downloads the marked photos, in COCO, in one folder per class or, for reading text, in PaddleOCR format.
 - Owner, Admin and AI Trainer mark, train and publish. Viewer only sees the numbers. Deleting a project, changing how long photos are kept and changing the folder is for the owner only.
 - The photos go straight from the Edge to the Trainer through port 5443/TCP of the Trainer.
 - A photo of a person is personal data: limit the camera area or use **Cover an area**.
@@ -2628,7 +2638,9 @@ It trains models with the person's own photos. It does not collect tags or run a
 - **Restore** brings everything paused: start devices and projects after checking.
 - **Export project** (`.dhproject`, owner) takes a project with everything it uses. The automations arrive paused and the HMI unpublished.
 - **Updates**: Settings › tab **General** › panel **Updates**. It works without internet with **Upload package**. The service restarts and goes back to the previous version by itself if the new one does not start.
-- **Download and apply**: when there is a new version, click **Download**. The download runs in the background, with the progress in the panel and in **Tasks**, and DataHawk stays in use. Then **Apply** installs it and restarts the service. Only during the installation are the configuration screens blocked, for all users; the installation does not start while a backup is in progress. On an instance linked to a Controller, the button is **Request approval**, also in the background. The update from 1.0.20 to 1.0.21 still blocks the screen during the download: the new behavior applies from the following update on.
+- **Download and apply**: when there is a new version, click **Download**. The download runs in the background, with the progress in the panel and in **Tasks**, and DataHawk stays in use. Then **Apply** installs it and restarts the service. Only during the installation are the configuration screens blocked, for all users; the installation does not start while a backup is in progress. On an instance linked to a Controller, the button is **Request approval**, also in the background.
+- **Check**: only an owner queries GitHub. On a linked instance, the question goes to the Controller first. If it has a newer version, just request the approval. If it does not and the person who clicked is an owner, the instance gets the packages of all systems from GitHub and sends them to the Controller; when they arrive, the approval can be requested. With the Controller offline, nothing is searched. Always update the Controller before the other instances.
+- In the list of packages on the Controller, "Validated by" and the name of an instance means that the instance checked the package, but the Controller could not compare it with GitHub. It can be installed; it is just not applied by itself in the automatic mode of the Controller.
 - **Network**: the IP change must be confirmed within 120 seconds, otherwise it is undone by itself.
 
 #### Panels of the General tab of Settings
@@ -2780,7 +2792,8 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | A button does not appear or there is "no permission" | User profile (section 3) |
 | A table does not appear in the automation | Map it in Data sources, or create it in the local database, and reload the editor |
 | Cannot find email or broker | They are in Controller › Services |
-| RTSP or USB camera does not connect | Is the video component installed in Services › Vision? Then: address, user, password and, for USB, whether another program is using the camera |
+| RTSP or USB camera does not connect | Is the video component (ffmpeg) installed in the Store? Then: address, user, password and, for USB, whether another program is using the camera |
+| An add-on does not install on the Edge | Is the Controller online and on 1.0.26 or newer? Does it already have the item? If not, an owner needs to download it |
 | The inspection counts wrong | Changing light or reflections, background that is not plain, wrong **Background**, or minimum and maximum size. Use **Adjust with the image** |
 | The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep colors** |
 | Patchy, stained or dirty paint is not counted | In **Count and measure objects**, **Separate from the background** › **By color**. Then adjust **Minimum density** and **Join points up to** |
@@ -2886,7 +2899,7 @@ Safer: make the pulse in the PLC. From the HMI: a button with **Pulse** of 2000 
 
 ### 17.9 Count red caps with a camera and tell the PLC
 
-1. An owner installs the **Video component** in Services › Vision (if the camera is RTSP or USB). Register the camera and use **Test and see the image**.
+1. An owner installs ffmpeg in the Store (if the camera is RTSP or USB). Register the camera and use **Test and see the image**.
 2. Trigger **Based on values** on the tag of the sensor that shows the part is still in front of the camera, condition **rising edge (0 → 1)**.
 3. Block **Inspect image**: choose the camera and, in **Adjust with the image**, **Count and measure objects**, the shape, the background, the diameter and, in **Colors**, red. **Apply**.
 4. Blocks **Compare** (condition not equal, `b` = 6, the right quantity) and **Write tag** on the tag `Reject`.
