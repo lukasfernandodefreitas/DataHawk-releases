@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.24. Language of the screen names: English.
+DataHawk version described: 1.0.25. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -67,6 +67,8 @@ DataHawk is an industrial gateway (IIoT). It runs as a service on Windows or Lin
 | To send data to a system | Services › APIs, MQTT, TCP server, file or database |
 | To share a value between automations | Local variable |
 | To count, measure or check parts from an image | A camera in Devices and the blocks of the Vision tab (section 8) |
+| To find defects without having photos of defects | Services › Vision › **Teach a part**, with photos of good parts (section 12) |
+| To read text, a batch or the DOT code of a tire in a photo | **Inspect image** block, type **Read text** or **Read the DOT code of a tire** |
 | To keep a value that survives a restart | Local variable with retain |
 | To train an AI model with your own photos | **Trainer** instance, in section 13 |
 
@@ -1009,7 +1011,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.24**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.25**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1084,6 +1086,25 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
   - **Variable** (list: choose an item)
   - **Fixed value (if "value" is not connected)**
   - **Fixed value type** (options: automatic | number | boolean | text; default: automatic)
+
+#### Handle list
+- Inputs: `list`, `item`, `trigger`
+- Outputs: `list`, `quantity`, `ok`, `error`
+- What it does: One operation per block on a list (JSON array): add, insert, remove, change, read or count items. With a JSON variable chosen, the block reads and saves the variable by itself, and two automations can change the same list without one losing what the other did. Without a variable, the list comes in through "list" and the changed list goes out through "list". Positions start at 0 and negative ones count from the end (-1 = last). Not finding an item is not an error: "found" is false.
+- The ports change with the operation: see the table of operations of this block, further down. The input `list` only exists when no variable is chosen.
+- Panel:
+  - **Operation** (options: Add item | Insert at position | Remove the first | Remove the last | Remove by position | Remove by value | Remove all | Change item | Read by position | Find by value | Count items; default: Add item)
+  - **List variable (JSON)** (options: none (use the "list" input))
+  - **Field with the list (empty = the whole value)** (e.g. `records`)
+  - **item** (e.g. `text, 10 or {"id": 1}`)
+  - **Where to add** (options: at the end | at the start; default: at the end)
+  - **Maximum items (when full, the oldest one leaves)** (e.g. `10000`)
+  - With **Operation** = Insert at position: shows **index** (e.g. `0 (-1 = last)`); hides **Where to add**, **Maximum items (when full, the oldest one leaves)**
+  - With **Operation** = Remove the first or Remove the last or Remove all or Count items: hides **item**, **Where to add**, **Maximum items (when full, the oldest one leaves)**
+  - With **Operation** = Remove by position or Read by position: shows **index** (e.g. `0 (-1 = last)`); hides **item**, **Where to add**, **Maximum items (when full, the oldest one leaves)**
+  - With **Operation** = Remove by value: shows **Field to compare (empty = the whole item)** (e.g. `id`); **search** (e.g. `value to find`); **Remove every item with this value** (checkbox, unchecked by default); hides **item**, **Where to add**, **Maximum items (when full, the oldest one leaves)**
+  - With **Operation** = Change item: shows **Field to compare (empty = the whole item)** (e.g. `id`); **search** (e.g. `value to find`); hides **Where to add**, **Maximum items (when full, the oldest one leaves)**
+  - With **Operation** = Find by value: shows **Field to compare (empty = the whole item)** (e.g. `id`); **search** (e.g. `value to find`); hides **item**, **Where to add**, **Maximum items (when full, the oldest one leaves)**
 
 ### Palette tab "Databases"
 
@@ -1341,7 +1362,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 #### Inspect image
 - Inputs: `image`, `trigger`
 - Outputs: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
-- What it does: Inspects the image without AI. Choose the type in the block: count and measure objects, color or light in an area, barcode or QR Code, compare with a good part, position and angle, distance or liquid level. The outputs change with the type; "passed" says if it met the rules. Finding nothing is not an error. For more than one inspection of the same picture, connect the "image" of Capture image to several blocks.
+- What it does: Inspects the image. Choose the type in the block: count and measure objects, color or light in an area, barcode or QR Code, compare with a good part, position and angle, distance, liquid level, read text (such as raised letters) or the DOT code of a tire. Only the text types use an AI model, installed in Services › Vision. The outputs change with the type; "passed" says if it met the rules. Finding nothing is not an error. For more than one inspection of the same picture, connect the "image" of Capture image to several blocks.
 - The outputs are those of the type **Count and measure objects**; they change with the chosen type: see "Vision blocks".
 - Panel:
   - **Camera** (list: choose an item)
@@ -1349,7 +1370,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 #### Analyze image
 - Inputs: `image`, `trigger`
 - Outputs: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
-- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. "confidence" goes from 0 to 1.
+- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. A model taught to find defects gives in "passed" whether the part passed and in "items" where it is different. "confidence" goes from 0 to 1.
 - Panel:
   - **Camera** (list: choose an item)
   - **AI model** (list: choose an item)
@@ -1589,7 +1610,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 
 ### Vision blocks
 
-- There are five: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI; **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. They run per trigger, one photo at a time: an automation has no continuous video analysis and no tracking of moving objects.
+- There are five: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI (only the types that read text use AI); **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. They run per trigger, one photo at a time: an automation has no continuous video analysis and no tracking of moving objects.
 - The image can also be prepared inside **Inspect image** and **Analyze image**, in the **Prepare image** tab of the adjustment window. It applies only to that block, and the `image` output is still the original photo. Use the **Prepare image** block when several blocks need the same prepared image.
 - **Prepare image**, **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
 - `image` is a reference that is only valid inside DataHawk for 10 minutes: it cannot be saved to a file or database, sent by email or shown on the HMI.
@@ -1598,6 +1619,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - `colors` is a JSON such as `{"red":2,"green":0}`. To use the total of one color, wire `colors` to **Read JSON** with the field `red`.
 - `items` is a JSON list. In **Count and measure objects**, each item has `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` or `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (how much of the object is filled, from 0 to 100), `hex` and, once calibrated, `diameterMm`. In AI detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
 - **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
+- **Analyze image** with a model that finds defects has `passed`, `difference`, `count`, `items`, `image`, `ok` and `error`. `items` gives the position and size of each different place. In `difference`, 100 is the limit the model learned.
 - **Keep photo for training**: only works on an Edge linked to a Trainer, with the camera turned on in Services › Vision › **Photos for training**. The automation does not wait for the sending. With **Only when the model was unsure**, the input `confidence` appears: wire to it the output `confidence` or `items` of **Analyze image**. `saved` tells whether the photo entered the queue and `reason` why not: `certain` (the model was sure), `interval` (still within the interval), `cameraOff` (camera turned off for training), `noTrainer` (no Trainer) or `moved` (photo cropped or rotated in **Prepare image** when only part of the camera image may be sent). Not saving is not an error.
 
 #### Types of the block **Inspect image**
@@ -1613,8 +1635,10 @@ A new block starts without a type: click **Choose what to inspect**. The type de
 | **Position and angle of the part** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Outline over a plain background |
 | **Measure a distance** | `passed`, `found`, `value`, `edges`, `distances` | Line at a right angle to the edges |
 | **Liquid level** | `passed`, `found`, `level` | Empty or full to the top comes out as not found |
+| **Read text** | `passed`, `found`, `text`, `confidence`, `agreed`, `count`, `lines` | Letters about 20 pixels high. For raised text, light coming from the side. Accepts the input `expected` |
+| **Read the DOT code of a tire** | `passed`, `found`, `code`, `plant`, `week`, `year`, `confidence`, `agreed`, `lines` | The side of the tire with the complete code, including the date. Accepts the input `expected` |
 
-A block created up to 1.0.17 keeps counting objects, with the old outputs (`found`, `count`, `colors`, `items`). It does not read printed text (OCR). To do two inspections on the same photo, use two blocks.
+A block created up to 1.0.17 keeps counting objects, with the old outputs (`found`, `count`, `colors`, `items`). To do two inspections on the same photo, use two blocks.
 
 Objects can be separated from the background in two ways, in **Separate from the background**: **By brightness** (default) or **By color**, for stained, patchy or dirty paint. By color, the block marks the points of the chosen color and looks for where they concentrate.
 
@@ -1634,6 +1658,8 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
 - Position and angle of the part: **Use this image as the right position**, **Background**, **Turned up to**, **Out of place up to**.
 - Measure a distance: **Distance**, **From the first to the last edge**, **Largest dark stretch**, **Largest light stretch**, **Minimum**, **Maximum**.
 - Liquid level: **Liquid**, **Minimum**, **Maximum**, **Value at the bottom**, **Value at the top**.
+- Read text and Read the DOT code of a tire: the first time, download the reading model in the window itself. **Reading model** can be **Fast**, **Large** (about 4 times slower) or **Mine**. The value read can be compared with a text, a beginning or a format, where `#` is a number, `@` a letter and `?` any character. **Minimum certainty** starts at 80%. **Photos to confirm** (up to 5) only passes if most of them read the same, and does not apply with a photo wired to `image`. With **Whole tire in the photo**, use the adjustment **Straighten the tire**. A date misread as another possible date is not noticed: check with real photos before relying on it.
+- Analyzing with a defect model: **Accepted difference**. 100 is what it learned from the good parts. Lower it to find smaller defects; raise it if good parts are rejected. **This part is good** saves the rejected photo as a good part; teach again for it to count.
 - Tolerance, sensitivity and limits start at values that work for a test; adjust them with good and bad parts.
 - Analyze: **Minimum confidence (%)** (default 50), **Only these classes** (in detection models with named classes) and **Area**.
 - To analyze only one part, drag over the image. **Whole image** undoes it.
@@ -1649,6 +1675,7 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
   - **Invert**: Light becomes dark and dark becomes light, like a negative.
   - **Crop**: Keeps only one part of the photo.
   - **Rotate**: For a camera installed sideways or upside down.
+  - **Straighten the tire**: Turns the curved sidewall into a straight strip, to read the text. It has **Mark the tire**, **Outer edge**, **Inner edge** and **Center of the tire** (**Find it** or **Always here**).
 - Fields of the adjustments: **Even out the light** has **Strength** and **Size of the shadows**. **Remove or keep colors** has **Remove them** or **Keep only them**, **Pick on the image**, **Accepted color variation** and **Fill with**: with white, choose the light background in **Inspect image**; with black, the dark one. **Only black and white** has **Automatic** or **Manual** (with **Turns white above**) and **Swap black and white**. **Crop** uses **Draw on the image**. Each adjustment has **Turn off**, **Move up**, **Move down** and **Remove**; **Before** and **After** compare the result.
 - After cropping or rotating, redo the positions, areas and calibration of the following blocks. Wire the output `image` of **Prepare image** to the input `image` of the next block.
 - To measure in millimeters: in **Count and measure objects**, click an object of known size, type the real measure and click **Calibrate**; in **Measure a distance**, use **Real distance (mm)**. It is only valid with a fixed camera and the objects always at the same distance.
@@ -1691,6 +1718,33 @@ One operation per block. Positions start at 0; negative ones count from the end.
 | Advanced (Regex) | Regex: split (Split) | `text`, `pattern` | `list`, `quantity` |
 
 Formats accepted in Format value (ToString) and Template with values (Format): `0.00`, `N2` (thousands), `P0` (%), `D5` (leading zeros), `X4` (hexadecimal), `dd/MM/yyyy HH:mm`. Option "decimal comma (1.234,56)" for the format with a decimal comma.
+
+### Operations of the Handle list block
+
+One operation per block, on a list stored in a JSON variable or received in the input `list`. Positions start at 0; negative ones count from the end (-1 = last).
+
+| Group | Operation | Inputs | Outputs |
+|---|---|---|---|
+| Add | Add item | `item` | `list`, `quantity` |
+| Add | Insert at position | `item`, `index` | `list`, `quantity` |
+| Remove | Remove the first | none | `item`, `index`, `found`, `list`, `quantity` |
+| Remove | Remove the last | none | `item`, `index`, `found`, `list`, `quantity` |
+| Remove | Remove by position | `index` | `item`, `index`, `found`, `list`, `quantity` |
+| Remove | Remove by value | `search` | `item`, `index`, `found`, `list`, `quantity` |
+| Remove | Remove all | none | `list`, `quantity` |
+| Change | Change item | `search`, `item` | `item`, `index`, `found`, `list`, `quantity` |
+| Read | Read by position | `index` | `item`, `index`, `found`, `list`, `quantity` |
+| Read | Find by value | `search` | `item`, `index`, `found`, `list`, `quantity` |
+| Read | Count items | none | `list`, `quantity` |
+
+- With **List variable (JSON)** chosen, the block reads and writes the variable by itself: do not add blocks to read and write it. Two automations can change the same list without one losing what the other did.
+- Create the variable with the JSON type and the initial value `[]`. The variable cannot be linked to a device.
+- `item` accepts text, a number or a JSON object, such as the one from **Build JSON**. When removing, reading or finding, the output `item` carries the whole item: wire it to **Read JSON** to get one field.
+- **Field to compare (empty = the whole item)**: to find, change or remove an object by one of its fields, such as `id`.
+- **Field with the list (empty = the whole value)**: when the list is inside an object, such as `records`.
+- Not finding the item is not an error: `found` is false, `index` is -1 and `ok` is true.
+- Limit of 10,000 items. With **Maximum items (when full, the oldest one leaves)**, a full list drops the oldest one.
+- Product queue (first in, first out): **Add item** at the entry sensor and **Remove the first** at the exit sensor.
 
 ## 9. Code blocks (C#)
 
@@ -1952,6 +2006,8 @@ The element **Tracking** shows products moving on a conveyor. **Where each produ
 - **By sensors along the belt**: one tag per sensor, in the order of the movement. Between two sensors the position is estimated, and the product is half transparent. A code instead of on/off identifies the product.
 
 To follow the product along several conveyors, link the same list to each one, with the range of each one (0 to 100, 100 to 126). The color comes from a field of the list, with a color (`#22C55E`) or a status translated in **Color of each status** (`OK=#22C55E, NOK=#EF4444`). The shape of the product can be an icon or an image of up to 1.4 MB, the same for all the products of that element. The event **Click on a row** sends the touched product to the automation. With no reading, the products disappear.
+
+Pieces that touch get a joint by themselves, such as a flange on pipes or a plate on conveyors. In the editor, conveyors, pipes and pieces that fit together snap to the nearest end when moved, stretched or dropped from the palette. Hold **Alt** to move freely; with the grid off, nothing snaps. There is nothing to connect or configure.
 
 #### Panel of the "Tracking" element
 
@@ -2454,7 +2510,7 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 **Services** › **Vision** (Admin and owner). It has the library of **AI models** and the **Video component** of the RTSP and USB cameras.
 
-- The blocks analyze with **ONNX** files, up to 1 GB. DataHawk does not include any ready-to-use model: train one on a **Trainer** instance (section 13) or send one made elsewhere. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
+- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download one from the **Ready models** list (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
 - **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. The first time, the computer needs internet to download 130 MB from huggingface.co; after that, the model works without internet.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
@@ -2463,6 +2519,34 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 - The model file is not included in the backup or in the `.dhproject`: after restoring or importing, use **Send the file** in the row of the model.
 - On a paired Edge, the models come from the Controller: there is no **New model** on the Edge. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
 - **Photos for training** (on an Edge linked to a Trainer; only an owner configures it): on the camera row, **Configure**: **Send photos of this camera to the Trainer**, **Project**, **Automatic photos** (**Only from automations** or from every 10 seconds to every hour) and **Part of the image that is sent**. Without this no photo leaves. **Queue and speed**: **Space for the queue (MB)** and **Maximum speed (KB/s)**. With the Trainer offline the photos wait in the queue; when it is full, the oldest are discarded.
+
+#### Ready models
+
+List in **Services** › **Vision** and in **Controller** › **Models**, separated by use. Each row says whether it is **Ready to use** or **Needs your photos**. **Download** gets the file from the internet, only once.
+
+| Use | Model | Where it is used |
+|---|---|---|
+| **Read text** | PP-OCRv6 Small (31 MB) or Medium (138 MB) | **Inspect image** block |
+| **Find and count objects** | RF-DETR (Nano to Large, more accurate) or YOLOX (Nano and S, faster). They know 80 common objects, such as person, car and bottle | **Analyze image** block. For your own parts, train on the Trainer |
+| **Mark with one click** | SAM 2.1 (156 MB) | Only when marking photos on the Trainer, not in automations |
+| **Find defects** | Already included | **Teach** with photos of good parts, below |
+| **Classify the photo** | Downloaded by the Trainer | Train on the Trainer and use in **Analyze image** |
+
+- Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then **Send file**.
+- On the Controller, an owner uses **Send to Edges and Trainers**; they get it from the Controller, without internet. The models that find objects go through the model list of the Controller. A linked Edge does not download those by itself.
+- The files are not in the backup: after restoring on another computer, download them again.
+
+#### Defects: photos of good parts
+
+It learns what a good part looks like and points out what is different, without marking anything and without photos of defects.
+
+1. **Services** › **Vision** › **Teach a part**, fill in **Name of the part** and click **Continue**.
+2. In the **Good parts** tab, use **Choose photos**, **Take photo** or **Take automatically**. The minimum is 10 and the maximum 500; 30 to 100 is better. Use the same camera, light and framing, with the normal variations of the part.
+3. **Choose the area** marks only the part: the smaller the area, the smaller the defects it finds.
+4. Photos in the **With defects (optional)** tab only check the result and tune the limit.
+5. **Teach**. It usually takes less than a minute. The model goes to the list of AI models: choose it in the **Analyze image** block and use `passed`.
+
+It does not find everything: a defect that is small compared with the area can be missed. In measurements with 12 kinds of parts, the accuracy varied a lot from one part to another. Test with real good and bad parts before rejecting parts with it.
 
 #### Form "New model"
 
@@ -2493,6 +2577,7 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 ### AI models on the Controller
 
 **Controller** › **Models** (Admin and owner). It keeps each model with all its versions.
+- **Ready models** also appear on this screen (section 12, Vision).
 
 - **New version** sends a new file of the same type (**Choose the ONNX file**, **What changed**, **Send**). It takes effect on the Controller; the Edges stay with the version they have.
 - **Send to Edges** (owner only) chooses the version of each Edge. The automations start using it without editing. An Edge that is off receives it when it comes back.
@@ -2520,6 +2605,7 @@ It trains models with the person's own photos. It does not collect tags or run a
 4. Gather photos: **Add photos**, or the cameras of the Edges. For that, an owner links the Edge to the Trainer in Controller › Services › **Trainer** and then turns on each camera on the Edge, in Services › Vision.
 5. Mark the photos. The minimum is 10 marked photos, with all the classes; to classify, 2 classes with 5 photos each. That is only enough for a test: a reliable model needs many more photos, varied and from the real place.
    To find objects, choose the class, draw a rectangle around each one and click **Done, next**. Photo without objects: **Nothing here, next**, otherwise it does not count. To classify, just choose the class. With a model already in the project, **Suggest marks** or **Suggest the class** saves work; check before finishing.
+   **Mark with a click** (key C, only for finding objects): click the object and the box is drawn. Clicking the same point again switches between part, piece and group; Shift + click adds a part and Alt + click removes one. The first time, it downloads the SAM 2.1 model (156 MB). Check each box.
 6. Tab **Models** › **Train** › **Start training**. The browser can be closed. **Test with photos** compares up to 3 models with photos that did not enter the training.
 7. **Publish on the Controller**. Nothing changes on the Edges until an owner sends the version in Controller › Models.
 
@@ -2656,6 +2742,8 @@ Owner only and with no way back: advise exporting a backup first and confirm tha
 | Inputs in Formula, Logic and Format text | 8 |
 | Clients of the TCP server | 8 by default, up to 256 |
 | Clients of the internal broker | 100 by default, adjustable |
+| Photos to teach defects | 10 to 500 good parts |
+| Items in a list (Handle list) | 10,000 |
 | Rows of a data source in the HMI | 200 |
 | Image captured by a camera | 10 minutes in memory |
 | AI model file | 1 GB |
@@ -2697,6 +2785,8 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep colors** |
 | Patchy, stained or dirty paint is not counted | In **Count and measure objects**, **Separate from the background** › **By color**. Then adjust **Minimum density** and **Join points up to** |
 | The bar code is not read | Focus, light and size: the thinnest bar needs 2 pixels in the image. Move the camera closer or raise the resolution |
+| The text or the DOT code is not read | Was the reading model downloaded? Letters about 20 pixels high, focus and strong light from the side. Whole tire in the photo: **Straighten the tire** |
+| The defect model rejects good parts | Add more good photos with that variation and teach again, or raise **Accepted difference**. Check whether the light or the camera changed |
 | The Edge does not send photos to the Trainer | Is the Edge linked to the Trainer in Controller › Services › Trainer? Is the camera turned on in **Photos for training**? Is port 5443 of the Trainer open? Check `reason` of the block |
 
 To investigate: the Record of the project, **Test connection**, the **Logs** menu and the last value shown at each output of the automation.
@@ -2819,7 +2909,7 @@ A label without a readable code also fails. Test with a test tag first.
 - **Where are the logs?** In the **Logs** menu and in the `logs` folder of the installation.
 - **I forgot the password.** Use **Forgot your password?** if there is an email account configured; otherwise, another owner sets a new password in **Users**. Do not offer ways around the password.
 - **Can I open DataHawk over the internet?** Do not expose the port directly. Use a VPN, or HTTPS with a reverse proxy configured by whoever takes care of the network.
-- **Do I need internet?** Only to download updates and for external services, such as cloud email and APIs.
+- **Do I need internet?** Only to download updates and ready models, and for external services, such as cloud email and APIs.
 - **Does it work on a phone?** The interface and the HMI open in the browser; the HMI is designed for a fixed resolution.
 - **Can I test without a PLC?** Yes. Create manual local variables, use them in place of the tags and change the value on the Variables screen.
 

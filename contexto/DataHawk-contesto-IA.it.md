@@ -1,6 +1,6 @@
 # Contesto di DataHawk per assistenti IA
 
-Versione di DataHawk descritta: 1.0.24. Lingua dei nomi delle schermate: italiano.
+Versione di DataHawk descritta: 1.0.25. Lingua dei nomi delle schermate: italiano.
 
 Questo file è stato scritto per un'IA (ChatGPT, Claude, Gemini, Copilot o un'altra). Chi lo ha allegato vuole aiuto per installare, configurare, creare automazioni o disegnare schermate in DataHawk.
 
@@ -67,6 +67,8 @@ DataHawk è un gateway industriale (IIoT). Funziona come servizio su Windows o L
 | Inviare dati a un sistema | Servizi › API, MQTT, server TCP, file o database |
 | Condividere un valore tra automazioni | Variabile locale |
 | Contare, misurare o controllare pezzi dall'immagine | Una telecamera in Dispositivi e i blocchi della scheda Visione (sezione 8) |
+| Trovare difetti senza avere foto di difetti | Servizi › Visione › **Insegna un pezzo**, con foto di pezzi buoni (sezione 12) |
+| Leggere testo, un lotto o il codice DOT di uno pneumatico in una foto | Blocco **Ispeziona immagine**, tipo **Leggere testo** o **Leggere il codice DOT dello pneumatico** |
 | Conservare un valore che resiste al riavvio | Variabile locale con retain |
 | Addestrare un modello di IA con foto proprie | Istanza **Trainer**, nella sezione 13 |
 
@@ -1009,7 +1011,7 @@ Condizioni del trigger "In base a valori" e del blocco Confronta (in Confronta v
 
 - Il blocco viene segnato con un errore, ciò che dipende dalle sue uscite non viene eseguito, il trigger conta un errore in più e il messaggio va nel registro del progetto. I rami indipendenti continuano.
 - L'uscita `error` porta il messaggio negli errori che il blocco gestisce: lettura di tag o variabile senza un valore buono, stato HTTP diverso da 2xx, SOAP Fault, stampa, email, procedure, campo JSON inesistente, Leggi MQTT senza messaggio e blocchi C#.
-- **Limitazione della versione 1.0.24**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
+- **Limitazione della versione 1.0.25**: in Scrivi tag, Scrivi variabile, Invia (TCP/seriale), Pubblica MQTT, Interroga tabella, Inserisci in tabella e nei tre blocchi del database locale, l'errore può apparire solo nel registro del progetto, senza valore in `error`. Lo stesso vale per un'API che non risponde. Ciò che è collegato a `error` può non essere eseguito.
 - Per reagire con sicurezza a un errore di questi blocchi, segnare prima e confermare dopo: scrivere `true` in una variabile `Errore_Scrittura`; collegare il suo `ok` a ⏵ del blocco che può fallire; collegare l'`ok` di quel blocco a ⏵ di un altro Scrivi variabile che scrive `false`. Se la variabile resta `true`, è fallito. In un trigger "In base a valori" su di essa, usare **Mantieni per (ms)** con un tempo maggiore di quello dell'operazione.
 
 ### Formula
@@ -1084,6 +1086,25 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
   - **Variabile** (elenco: scegliere un elemento)
   - **Valore fisso (se "value" non è collegato)**
   - **Tipo del valore fisso** (opzioni: automatico | numero | booleano | testo; predefinito: automatico)
+
+#### Elabora elenco
+- Ingressi: `list`, `item`, `trigger`
+- Uscite: `list`, `quantity`, `ok`, `error`
+- Cosa fa: Un'operazione per blocco su un elenco (array JSON): aggiungere, inserire, rimuovere, modificare, leggere o contare elementi. Con una variabile JSON scelta, il blocco legge e salva la variabile da solo, e due automazioni possono modificare lo stesso elenco senza che una perda ciò che ha fatto l'altra. Senza variabile, l'elenco entra da "list" e l'elenco modificato esce da "list". Le posizioni partono da 0 e quelle negative contano dalla fine (-1 = ultimo). Non trovare un elemento non è un errore: "found" esce falso.
+- Le porte cambiano con l'operazione: vedi la tabella delle operazioni di questo blocco, più avanti. L'ingresso `list` esiste solo senza una variabile scelta.
+- Pannello:
+  - **Operazione** (opzioni: Aggiungi elemento | Inserisci alla posizione | Rimuovi il primo | Rimuovi l'ultimo | Rimuovi per posizione | Rimuovi per valore | Rimuovi tutti | Modifica elemento | Leggi per posizione | Trova per valore | Conta elementi; predefinito: Aggiungi elemento)
+  - **Variabile dell'elenco (JSON)** (opzioni: nessuna (usa l'ingresso "list"))
+  - **Campo con l'elenco (vuoto = il valore intero)** (es.: `records`)
+  - **item** (es.: `testo, 10 o {"id": 1}`)
+  - **Dove aggiungere** (opzioni: alla fine | all'inizio; predefinito: alla fine)
+  - **Massimo di elementi (pieno, esce il più vecchio)** (es.: `10000`)
+  - Con **Operazione** = Inserisci alla posizione: appare **index** (es.: `0 (-1 = ultimo)`); scompare **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
+  - Con **Operazione** = Rimuovi il primo o Rimuovi l'ultimo o Rimuovi tutti o Conta elementi: scompare **item**, **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
+  - Con **Operazione** = Rimuovi per posizione o Leggi per posizione: appare **index** (es.: `0 (-1 = ultimo)`); scompare **item**, **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
+  - Con **Operazione** = Rimuovi per valore: appare **Campo da confrontare (vuoto = l'elemento intero)** (es.: `id`); **search** (es.: `valore da cercare`); **Rimuovi tutti gli elementi con questo valore** (casella, non selezionata per impostazione predefinita); scompare **item**, **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
+  - Con **Operazione** = Modifica elemento: appare **Campo da confrontare (vuoto = l'elemento intero)** (es.: `id`); **search** (es.: `valore da cercare`); scompare **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
+  - Con **Operazione** = Trova per valore: appare **Campo da confrontare (vuoto = l'elemento intero)** (es.: `id`); **search** (es.: `valore da cercare`); scompare **item**, **Dove aggiungere**, **Massimo di elementi (pieno, esce il più vecchio)**
 
 ### Scheda "Database" della tavolozza
 
@@ -1341,7 +1362,7 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 #### Ispeziona immagine
 - Ingressi: `image`, `trigger`
 - Uscite: `passed`, `found`, `count`, `colors`, `shapes`, `items`, `image`, `ok`, `error`
-- Cosa fa: Ispeziona l'immagine senza IA. Scegli il tipo nel blocco: contare e misurare oggetti, colore o luce in un'area, codice a barre o QR Code, confronto con un pezzo buono, posizione e rotazione, distanza o livello del liquido. Le uscite cambiano con il tipo; "passed" indica se ha rispettato le regole. Non trovare nulla non è un errore. Per più ispezioni della stessa foto, collega "image" di Acquisisci immagine a più blocchi.
+- Cosa fa: Ispeziona l'immagine. Scegli il tipo nel blocco: contare e misurare oggetti, colore o luce in un'area, codice a barre o QR Code, confronto con un pezzo buono, posizione e rotazione, distanza, livello del liquido, leggere testo (come lettere in rilievo) o il codice DOT dello pneumatico. Solo i tipi di testo usano un modello di IA, installato in Servizi › Visione. Le uscite cambiano con il tipo; "passed" indica se ha rispettato le regole. Non trovare nulla non è un errore. Per più ispezioni della stessa foto, collega "image" di Acquisisci immagine a più blocchi.
 - Le uscite sono quelle del tipo **Conta e misura oggetti**; cambiano con il tipo scelto: vedere "Blocchi di visione".
 - Pannello:
   - **Telecamera** (elenco: scegliere un elemento)
@@ -1349,7 +1370,7 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 #### Analizza immagine
 - Ingressi: `image`, `trigger`
 - Uscite: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
-- Cosa fa: Analizza l'immagine con un modello di IA della libreria (Servizi › Visione). Un modello di rilevamento indica quanti oggetti di ogni classe ha trovato e dove; uno di classificazione indica la classe dell'intera immagine. "confidence" va da 0 a 1.
+- Cosa fa: Analizza l'immagine con un modello di IA della libreria (Servizi › Visione). Un modello di rilevamento indica quanti oggetti di ogni classe ha trovato e dove; uno di classificazione indica la classe dell'intera immagine. Un modello istruito a trovare difetti indica in "passed" se il pezzo è passato e in "items" dove è diverso. "confidence" va da 0 a 1.
 - Pannello:
   - **Telecamera** (elenco: scegliere un elemento)
   - **Modello di IA** (elenco: scegliere un elemento)
@@ -1589,7 +1610,7 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 
 ### Blocchi di visione
 
-- Sono cinque: **Acquisisci immagine** scatta la foto; **Prepara immagine** tratta la foto senza IA prima dell'ispezione; **Ispeziona immagine** ispeziona senza IA; **Analizza immagine** usa un modello di IA; **Salva foto per addestramento** manda una copia al Trainer. Vengono eseguiti a ogni attivazione, una foto alla volta: in un'automazione non c'è analisi continua del video né inseguimento di oggetti in movimento.
+- Sono cinque: **Acquisisci immagine** scatta la foto; **Prepara immagine** tratta la foto senza IA prima dell'ispezione; **Ispeziona immagine** ispeziona senza IA (solo i tipi che leggono testo usano l'IA); **Analizza immagine** usa un modello di IA; **Salva foto per addestramento** manda una copia al Trainer. Vengono eseguiti a ogni attivazione, una foto alla volta: in un'automazione non c'è analisi continua del video né inseguimento di oggetti in movimento.
 - L'immagine si può preparare anche dentro **Ispeziona immagine** e **Analizza immagine**, nella scheda **Prepara immagine** della finestra di regolazione. Vale solo per quel blocco, e l'uscita `image` resta la foto originale. Usare il blocco **Prepara immagine** quando più blocchi hanno bisogno della stessa immagine preparata.
 - **Prepara immagine**, **Ispeziona immagine** e **Analizza immagine** scattano la propria foto quando l'ingresso `image` non è collegato. Per usare la stessa foto in due blocchi, collegare `image` di **Acquisisci immagine** a entrambi.
 - `image` è un riferimento valido solo dentro DataHawk per 10 minuti: non si può salvare in un file o nel database, inviare per email o mostrare nell'HMI.
@@ -1598,6 +1619,7 @@ In tutti i blocchi, `trigger` è l'ingresso ⏵. "Pannello" sono i campi che app
 - `colors` è un JSON come `{"red":2,"green":0}`. Per usare il totale di un colore, collegare `colors` a **Leggi JSON** con il campo `red`.
 - `items` è un elenco JSON. In **Conta e misura oggetti**, ogni elemento ha `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` o `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (quanto dell'oggetto è riempito, da 0 a 100), `hex` e, dopo la calibrazione, `diameterMm`. Nel rilevamento con IA, ha `class`, `confidence`, `x`, `y`, `width` e `height`.
 - **Analizza immagine** con un modello di classificazione ha le uscite `found`, `class`, `confidence`, `scores`, `image`, `ok` ed `error`. `confidence` va da 0 a 1.
+- **Analizza immagine** con un modello che trova difetti ha `passed`, `difference`, `count`, `items`, `image`, `ok` ed `error`. `items` riporta la posizione e la dimensione di ogni punto diverso. In `difference`, 100 è il limite che il modello ha imparato.
 - **Salva foto per addestramento**: funziona solo in un Edge collegato a un Trainer, con la telecamera attivata in Servizi › Visione › **Foto per addestramento**. L'automazione non aspetta l'invio. Con **Solo quando il modello era incerto** appare l'ingresso `confidence`: collegarvi l'uscita `confidence` o `items` di **Analizza immagine**. `saved` dice se la foto è entrata in coda e `reason` perché no: `certain` (il modello era sicuro), `interval` (ancora entro l'intervallo), `cameraOff` (telecamera disattivata per l'addestramento), `noTrainer` (senza Trainer) o `moved` (foto ritagliata o ruotata in **Prepara immagine** quando si può inviare solo una parte dell'immagine della telecamera). Non salvare non è un errore.
 
 #### Tipi del blocco **Ispeziona immagine**
@@ -1613,8 +1635,10 @@ Il blocco nuovo parte senza tipo: fare clic su **Scegli cosa ispezionare**. Il t
 | **Posizione e rotazione del pezzo** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Contorno su sfondo uniforme |
 | **Misura una distanza** | `passed`, `found`, `value`, `edges`, `distances` | Linea ad angolo retto con i bordi |
 | **Livello del liquido** | `passed`, `found`, `level` | Vuoto o pieno fino in cima esce come non trovato |
+| **Leggere testo** | `passed`, `found`, `text`, `confidence`, `agreed`, `count`, `lines` | Lettere alte circa 20 pixel. In rilievo, luce laterale. Accetta l'ingresso `expected` |
+| **Leggere il codice DOT dello pneumatico** | `passed`, `found`, `code`, `plant`, `week`, `year`, `confidence`, `agreed`, `lines` | Il lato dello pneumatico con il codice completo, data compresa. Accetta l'ingresso `expected` |
 
-Un blocco creato fino alla 1.0.17 continua a contare oggetti, con le vecchie uscite (`found`, `count`, `colors`, `items`). Non legge testo stampato (OCR). Per fare due ispezioni sulla stessa foto, usare due blocchi.
+Un blocco creato fino alla 1.0.17 continua a contare oggetti, con le vecchie uscite (`found`, `count`, `colors`, `items`). Per fare due ispezioni sulla stessa foto, usare due blocchi.
 
 Gli oggetti si possono separare dallo sfondo in due modi, in **Separare dallo sfondo**: **Per luminosità** (predefinito) o **Per colore**, per vernice macchiata, incompleta o sporca. Per colore, il blocco segna i punti del colore scelto e cerca dove si concentrano.
 
@@ -1634,6 +1658,8 @@ Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **A
 - Posizione e rotazione del pezzo: **Usa questa immagine come posizione corretta**, **Sfondo**, **Rotazione fino a**, **Fuori posto fino a**.
 - Misura una distanza: **Distanza**, **Dal primo all'ultimo bordo**, **Tratto scuro più lungo**, **Tratto chiaro più lungo**, **Minimo**, **Massimo**.
 - Livello del liquido: **Liquido**, **Minimo**, **Massimo**, **Valore alla base**, **Valore in cima**.
+- Leggere testo e Leggere il codice DOT dello pneumatico: la prima volta, scaricare il modello di lettura nella finestra stessa. **Modello di lettura** può essere **Veloce**, **Grande** (circa 4 volte più lento) o **Mio**. Il valore letto si può confrontare con un testo, un inizio o un formato, in cui `#` è un numero, `@` una lettera e `?` un carattere qualsiasi. **Certezza minima** parte da 80%. **Foto per confermare** (fino a 5) approva solo se la maggioranza legge lo stesso, e non vale con una foto collegata a `image`. Con **Pneumatico intero nella foto**, usare la regolazione **Raddrizzare lo pneumatico**. Una data scambiata per un'altra possibile non viene rilevata: controllare con foto reali prima di fidarsi.
+- Analizzare con un modello di difetti: **Differenza accettata**. 100 è ciò che ha imparato dai pezzi buoni. Riducila per trovare difetti più piccoli; aumentala se vengono scartati pezzi buoni. **Questo pezzo è buono** salva la foto scartata come pezzo buono; insegnare di nuovo perché valga.
 - Tolleranza, sensibilità e limiti partono da valori adatti a una prova; regolarli con pezzi buoni e difettosi.
 - Analizzare: **Certezza minima (%)** (predefinito 50), **Solo queste classi** (nei modelli di rilevamento con classi nominate) e **Area**.
 - Per analizzare solo una parte, trascinare sull'immagine. **Immagine intera** annulla.
@@ -1649,6 +1675,7 @@ Aprire: selezionare il blocco **Prepara immagine**, **Ispeziona immagine** o **A
   - **Inverti**: Il chiaro diventa scuro e lo scuro chiaro, come un negativo.
   - **Ritaglia**: Tiene solo una parte della foto.
   - **Ruota**: Per una telecamera montata di lato o capovolta.
+  - **Raddrizzare lo pneumatico**: Trasforma il fianco curvo in una striscia dritta, per leggere il testo. Ha **Segna lo pneumatico**, **Bordo esterno**, **Bordo interno** e **Centro dello pneumatico** (**Trovalo** o **Sempre qui**).
 - Campi delle regolazioni: **Uniforma la luce** ha **Intensità** e **Dimensione delle ombre**. **Togli o mantieni colori** ha **Togli** o **Tieni solo questi**, **Prendi dall'immagine**, **Variazione di colore accettata** e **Riempi con**: con il bianco, scegliere lo sfondo chiaro in **Ispeziona immagine**; con il nero, quello scuro. **Solo bianco e nero** ha **Automatico** o **Manuale** (con **Diventa bianco sopra**) e **Scambia nero e bianco**. **Ritaglia** usa **Disegna sull'immagine**. Ogni regolazione ha **Disattiva**, **Sposta su**, **Sposta giù** e **Rimuovi**; **Prima** e **Dopo** confrontano il risultato.
 - Dopo aver ritagliato o ruotato, rifare posizioni, aree e calibrazione dei blocchi successivi. Collegare l'uscita `image` di **Prepara immagine** all'ingresso `image` del blocco successivo.
 - Per misurare in millimetri: in **Conta e misura oggetti**, fare clic su un oggetto di dimensione nota, digitare la misura reale e fare clic su **Calibra**; in **Misura una distanza**, usare **Distanza reale (mm)**. Vale solo con la telecamera fissa e gli oggetti sempre alla stessa distanza.
@@ -1691,6 +1718,33 @@ Un'operazione per blocco. Le posizioni iniziano da 0; quelle negative contano da
 | Avanzate (Regex) | Regex: dividi (Split) | `text`, `pattern` | `list`, `quantity` |
 
 Formati accettati in Formatta valore (ToString) e Modello con valori (Format): `0.00`, `N2` (migliaia), `P0` (%), `D5` (zeri a sinistra), `X4` (esadecimale), `dd/MM/yyyy HH:mm`. Opzione "virgola decimale (1.234,56)" per il formato con la virgola decimale.
+
+### Operazioni del blocco Elabora elenco
+
+Un'operazione per blocco, su un elenco salvato in una variabile JSON o ricevuto nell'ingresso `list`. Le posizioni iniziano da 0; quelle negative contano dalla fine (-1 = ultimo).
+
+| Gruppo | Operazione | Ingressi | Uscite |
+|---|---|---|---|
+| Aggiungere | Aggiungi elemento | `item` | `list`, `quantity` |
+| Aggiungere | Inserisci alla posizione | `item`, `index` | `list`, `quantity` |
+| Rimuovere | Rimuovi il primo | nessuna | `item`, `index`, `found`, `list`, `quantity` |
+| Rimuovere | Rimuovi l'ultimo | nessuna | `item`, `index`, `found`, `list`, `quantity` |
+| Rimuovere | Rimuovi per posizione | `index` | `item`, `index`, `found`, `list`, `quantity` |
+| Rimuovere | Rimuovi per valore | `search` | `item`, `index`, `found`, `list`, `quantity` |
+| Rimuovere | Rimuovi tutti | nessuna | `list`, `quantity` |
+| Modificare | Modifica elemento | `search`, `item` | `item`, `index`, `found`, `list`, `quantity` |
+| Leggere | Leggi per posizione | `index` | `item`, `index`, `found`, `list`, `quantity` |
+| Leggere | Trova per valore | `search` | `item`, `index`, `found`, `list`, `quantity` |
+| Leggere | Conta elementi | nessuna | `list`, `quantity` |
+
+- Con **Variabile dell'elenco (JSON)** scelta, il blocco legge e scrive la variabile da solo: non aggiungere blocchi per leggerla e scriverla. Due automazioni possono modificare lo stesso elenco senza che una perda ciò che ha fatto l'altra.
+- Creare la variabile con il tipo JSON e il valore iniziale `[]`. La variabile non può essere collegata a un dispositivo.
+- `item` accetta testo, un numero o un oggetto JSON, come quello che esce da **Componi JSON**. Quando si rimuove, si legge o si cerca, l'uscita `item` porta l'elemento intero: collegarla a **Leggi JSON** per ottenere un campo.
+- **Campo da confrontare (vuoto = l'elemento intero)**: per cercare, modificare o rimuovere un oggetto tramite un suo campo, come `id`.
+- **Campo con l'elenco (vuoto = il valore intero)**: quando l'elenco è dentro un oggetto, come `records`.
+- Non trovare l'elemento non è un errore: `found` esce falso, `index` esce -1 e `ok` esce vero.
+- Limite di 10.000 elementi. Con **Massimo di elementi (pieno, esce il più vecchio)**, l'elenco pieno scarta il più vecchio.
+- Coda di prodotti (il primo a entrare è il primo a uscire): **Aggiungi elemento** al sensore di ingresso e **Rimuovi il primo** al sensore di uscita.
 
 ## 9. Blocchi di codice (C#)
 
@@ -1952,6 +2006,8 @@ L'elemento **Tracciamento** mostra i prodotti che si muovono su un nastro. **Dov
 - **Da sensori lungo il nastro**: un tag per sensore, nell'ordine del movimento. Tra due sensori la posizione è stimata e il prodotto è semitrasparente. Un codice al posto di acceso/spento identifica il prodotto.
 
 Per seguire il prodotto su più nastri, collegare la stessa lista a ciascuno, con l'intervallo di ciascuno (da 0 a 100, da 100 a 126). Il colore viene da un campo della lista, con un colore (`#22C55E`) o uno stato tradotto in **Colore di ogni stato** (`OK=#22C55E, NOK=#EF4444`). La forma del prodotto può essere un'icona o un'immagine fino a 1,4 MB, uguale per tutti i prodotti di quell'elemento. L'evento **Clic su una riga** porta il prodotto toccato all'automazione. Senza lettura, i prodotti scompaiono.
+
+I pezzi che si toccano ricevono da soli una giunzione, come una flangia sui tubi o una piastra sui nastri. Nell'editor, nastri, tubi e pezzi che si montano si agganciano all'estremità più vicina quando si spostano, si allungano o si rilasciano dalla tavolozza. Tenere premuto **Alt** per spostare liberamente; con la griglia spenta, nulla si aggancia. Non c'è nulla da collegare o configurare.
 
 #### Pannello dell'elemento "Tracciamento"
 
@@ -2454,7 +2510,7 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 
 **Servizi** › **Visione** (Admin e owner). Contiene la libreria dei **Modelli di IA** e il **Componente video** delle telecamere RTSP e USB.
 
-- I blocchi analizzano con file **ONNX**, fino a 1 GB. DataHawk non include alcun modello pronto all'uso: addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto altrove. Formati accettati: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificatori di immagini, a 32 o 16 bit. I modelli YOLO di segmentazione e di posa si usano solo con i riquadri. Non sono accettati: `.pt` e `.pth` (esportare prima in ONNX) e riquadri ruotati (OBB).
+- I blocchi analizzano con file **ONNX**, fino a 1 GB. Ci sono tre strade: scaricarne uno dalla lista **Modelli pronti** (sotto), addestrarne uno in un'istanza **Trainer** (sezione 13) o inviarne uno fatto fuori da DataHawk. Formati accettati: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World e classificatori di immagini, a 32 o 16 bit. I modelli YOLO di segmentazione e di posa si usano solo con i riquadri. Non sono accettati: `.pt` e `.pth` (esportare prima in ONNX) e riquadri ruotati (OBB).
 - **YOLO-World** cerca ciò che la persona scrive. In **Che cosa cercare, uno per riga, in inglese**, scrivere descrizioni brevi, come `red cap`; per usare un altro nome nelle automazioni, `tappo = red cap`. Le parole si possono cambiare in seguito. La prima volta il computer ha bisogno di internet per scaricare 130 MB da huggingface.co; poi il modello funziona senza internet.
 - Dopo l'invio, controllare ciò che è stato riconosciuto e compilare **Nomi delle classi, uno per riga**, nello stesso ordine dell'addestramento.
 - L'icona **Prova con una foto** mostra ciò che il modello trova, prima di usarlo in un'automazione.
@@ -2463,6 +2519,34 @@ Aprire: **Controller** › **Servizi** › **Email** › **Nuovo account** (solo
 - Il file del modello non va nel backup né nel `.dhproject`: dopo il ripristino o l'importazione, usare **Invia il file** nella riga del modello.
 - In un Edge associato, i modelli arrivano dal Controller: non c'è **Nuovo modello** nell'Edge. Un modello che era già lì continua a funzionare e può passare al Controller con **Consegna al Controller**.
 - **Foto per addestramento** (in un Edge collegato a un Trainer; solo un owner configura): nella riga della telecamera, **Configura**: **Invia le foto di questa telecamera al Trainer**, **Progetto**, **Foto automatiche** (**Solo dalle automazioni** o da ogni 10 secondi a ogni ora) e **Parte dell'immagine che viene inviata**. Senza questo non esce nessuna foto. **Coda e velocità**: **Spazio per la coda (MB)** e **Velocità massima (KB/s)**. Con il Trainer non raggiungibile le foto aspettano in coda; quando è piena, le più vecchie vengono scartate.
+
+#### Modelli pronti
+
+Lista in **Servizi** › **Visione** e in **Controller** › **Modelli**, divisa per uso. Ogni riga dice se è **Pronto all'uso** o se **Servono le proprie foto**. **Scarica** prende il file da internet, una volta sola.
+
+| Uso | Modello | Dove si usa |
+|---|---|---|
+| **Leggere il testo** | PP-OCRv6 Small (31 MB) o Medium (138 MB) | Blocco **Ispeziona immagine** |
+| **Trovare e contare oggetti** | RF-DETR (da Nano a Large, più preciso) o YOLOX (Nano e S, più veloce). Conoscono 80 oggetti comuni, come persona, auto e bottiglia | Blocco **Analizza immagine**. Per i propri pezzi, addestrare nel Trainer |
+| **Contrassegnare con un clic** | SAM 2.1 (156 MB) | Solo per marcare le foto nel Trainer, non nelle automazioni |
+| **Trovare difetti** | Già incluso | **Insegna** con foto di pezzi buoni, sotto |
+| **Classificare la foto** | Scaricato dal Trainer | Addestrare nel Trainer e usare in **Analizza immagine** |
+
+- Senza internet: scaricare lo `.zip` su un altro computer, o usare **Salva il .zip da portare su un altro DataHawk**, e poi **Invia file**.
+- Nel Controller, un owner usa **Invia agli Edge e ai Trainer**; le istanze lo prendono dal Controller, senza internet. I modelli che trovano oggetti passano dalla lista dei modelli del Controller. Un Edge collegato non li scarica da solo.
+- I file non sono nel backup: dopo un ripristino su un altro computer, scaricarli di nuovo.
+
+#### Difetti: foto di pezzi buoni
+
+Impara com'è il pezzo buono e indica ciò che è diverso, senza marcare nulla e senza foto di difetti.
+
+1. **Servizi** › **Visione** › **Insegna un pezzo**, compilare **Nome del pezzo** e fare clic su **Continua**.
+2. Nella scheda **Pezzi buoni**, usare **Scegli foto**, **Scatta foto** o **Scatta da solo**. Il minimo è 10 e il massimo 500; da 30 a 100 è meglio. Usare la stessa telecamera, luce e inquadratura, con le variazioni normali del pezzo.
+3. **Scegli l'area** marca solo il pezzo: più piccola è l'area, più piccoli sono i difetti trovati.
+4. Le foto nella scheda **Con difetto (facoltativo)** servono solo a controllare il risultato e a regolare il limite.
+5. **Insegna**. Di solito richiede meno di un minuto. Il modello entra nella lista dei modelli di IA: sceglierlo nel blocco **Analizza immagine** e usare `passed`.
+
+Non trova tutto: un difetto piccolo rispetto all'area può sfuggire. Nelle misure, con 12 tipi di pezzo, la precisione è variata molto da un pezzo all'altro. Provare con pezzi buoni e difettosi reali prima di scartare pezzi con questo modello.
 
 #### Modulo "Nuovo modello"
 
@@ -2493,6 +2577,7 @@ Aprire: **Servizi** › **Visione** › **Nuovo modello**. Fare clic su **Scegli
 ### Modelli di IA nel Controller
 
 **Controller** › **Modelli** (Admin e owner). Conserva ogni modello con tutte le versioni.
+- Anche i **Modelli pronti** appaiono in questa schermata (sezione 12, Visione).
 
 - **Nuova versione** invia un file nuovo dello stesso tipo (**Scegli il file ONNX**, **Cosa è cambiato**, **Invia**). Entra in uso nel Controller; gli Edge restano con la versione che hanno.
 - **Invia agli Edge** (solo owner) sceglie la versione di ogni Edge. Le automazioni iniziano a usarla senza modifiche. Un Edge spento la riceve quando torna.
@@ -2520,6 +2605,7 @@ Addestra modelli con le foto della persona stessa. Non raccoglie tag e non esegu
 4. Raccogliere foto: **Aggiungi foto**, o le telecamere degli Edge. Per questo, un owner collega l'Edge al Trainer in Controller › Servizi › **Trainer** e poi attiva ogni telecamera nell'Edge, in Servizi › Visione.
 5. Contrassegnare le foto. Il minimo è 10 foto contrassegnate, con tutte le classi; per classificare, 2 classi con 5 foto ciascuna. Basta solo per una prova: un modello affidabile richiede molte più foto, varie e del luogo reale.
    Per trovare oggetti, scegliere la classe, disegnare un rettangolo attorno a ognuno e fare clic su **Fatto, prossima**. Foto senza oggetti: **Niente qui, prossima**, altrimenti non conta. Per classificare basta scegliere la classe. Con un modello già nel progetto, **Suggerisci marcature** o **Suggerisci la classe** velocizza il lavoro; controllare prima di concludere.
+   **Marca con un clic** (tasto C, solo per trovare oggetti): fare clic sull'oggetto e il riquadro viene disegnato. Un altro clic sullo stesso punto passa tra parte, pezzo e insieme; Shift + clic aggiunge una parte e Alt + clic la toglie. La prima volta scarica il modello SAM 2.1 (156 MB). Controllare ogni riquadro.
 6. Scheda **Modelli** › **Addestra** › **Avvia l'addestramento**. Si può chiudere il browser. **Prova con le foto** confronta fino a 3 modelli con foto che non sono entrate nell'addestramento.
 7. **Pubblica sul Controller**. Negli Edge non cambia nulla finché un owner non invia la versione in Controller › Modelli.
 
@@ -2656,6 +2742,8 @@ Solo owner e senza ritorno: consigliare di esportare prima un backup e confermar
 | Ingressi in Formula, Logica e Formatta testo | 8 |
 | Client del server TCP | 8 predefiniti, fino a 256 |
 | Client del broker interno | 100 predefiniti, regolabile |
+| Foto per insegnare i difetti | da 10 a 500 pezzi buoni |
+| Elementi in un elenco (Elabora elenco) | 10.000 |
 | Righe di un'origine dati nell'HMI | 200 |
 | Immagine acquisita da una telecamera | 10 minuti in memoria |
 | File di un modello di IA | 1 GB |
@@ -2697,6 +2785,8 @@ Non c'è un limite fisso di dispositivi né di tag; di solito limita prima il te
 | L'ispezione sbaglia per ombre, riflessi o sfondo scuro | Blocco **Prepara immagine** prima, con **Uniforma la luce** o **Togli o mantieni colori** |
 | La vernice incompleta, macchiata o sporca non viene contata | In **Conta e misura oggetti**, **Separare dallo sfondo** › **Per colore**. Poi regolare **Densità minima** e **Unisci punti fino a** |
 | Il codice a barre non viene letto | Fuoco, luce e dimensione: la barra più sottile richiede 2 pixel nell'immagine. Avvicinare la telecamera o aumentare la risoluzione |
+| Il testo o il codice DOT non viene letto | Il modello di lettura è stato scaricato? Lettere alte circa 20 pixel, fuoco e luce forte laterale. Pneumatico intero nella foto: **Raddrizzare lo pneumatico** |
+| Il modello di difetti scarta pezzi buoni | Aggiungere altre foto buone con quella variazione e insegnare di nuovo, o aumentare **Differenza accettata**. Controllare se la luce o la telecamera è cambiata |
 | L'Edge non invia foto al Trainer | L'Edge è collegato al Trainer in Controller › Servizi › Trainer? La telecamera è attivata in **Foto per addestramento**? La porta 5443 del Trainer è aperta? Vedere `reason` del blocco |
 
 Per indagare: Registro del progetto, **Prova connessione**, menu **Log** e l'ultimo valore mostrato in ogni uscita dell'automazione.
@@ -2819,7 +2909,7 @@ Anche un'etichetta senza codice leggibile viene respinta. Provare prima con un t
 - **Dove sono i log?** Nel menu **Log** e nella cartella `logs` dell'installazione.
 - **Ho dimenticato la password.** Usare **Password dimenticata?** se è configurato un account email; altrimenti, un altro owner imposta una nuova password in **Utenti**. Non proporre modi per aggirare la password.
 - **Posso aprire DataHawk da internet?** Non esporre la porta direttamente. Usare una VPN, o HTTPS con un proxy inverso configurato da chi si occupa della rete.
-- **Serve internet?** Solo per scaricare gli aggiornamenti e per i servizi esterni, come l'email nel cloud e le API.
+- **Serve internet?** Solo per scaricare gli aggiornamenti e i modelli pronti, e per i servizi esterni, come l'email nel cloud e le API.
 - **Funziona sul telefono?** L'interfaccia e l'HMI si aprono nel browser; l'HMI è disegnata per una risoluzione fissa.
 - **Si può provare senza PLC?** Sì. Creare variabili locali manuali, usarle al posto dei tag e cambiare il valore nella schermata Variabili.
 
