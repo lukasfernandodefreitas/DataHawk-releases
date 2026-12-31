@@ -1,6 +1,6 @@
 # Contexto del DataHawk para asistentes de IA
 
-Versión del DataHawk descrita: 1.0.26. Idioma de los nombres de pantalla: español.
+Versión del DataHawk descrita: 1.0.27. Idioma de los nombres de pantalla: español.
 
 Este archivo fue escrito para una IA (ChatGPT, Claude, Gemini, Copilot u otra). La persona que lo adjuntó quiere ayuda para instalar, configurar, crear automatizaciones o diseñar pantallas en el DataHawk.
 
@@ -151,7 +151,7 @@ La barra lateral muestra iconos; el nombre aparece al pasar el ratón.
 | Base de datos local | Base SQLite interna: tablas, datos y consola SQL |
 | Variables | Variables locales y tipos personalizados (JSON) |
 | Servicios | Pestañas **API**, **Carpetas compartidas**, **Impresión** y **Visión** (cámaras y modelos de IA, solo Admin y owner) |
-| Tienda | Todo lo que se descarga aparte: modelos de IA listos, los entrenados por usted y el ffmpeg de las cámaras (Admin y owner) |
+| Tienda | Todo lo que se descarga aparte: modelos de IA listos, los entrenados por usted y el ffmpeg de las cámaras y la biblioteca de la tarjeta gráfica (Admin y owner) |
 | Controller | **Servicios** (correo, broker MQTT y otros) y, según el modo, **Edges** o **Vínculo**. En un Gateway Controller también están **Modelos** (modelos de IA) y **Topología** (mapa de la red) |
 | Usuarios | Registro de usuarios |
 | Registros | Registro del sistema, con filtros y descarga |
@@ -964,7 +964,7 @@ Salidas del nodo **Disparador**, por tipo:
 | Basado en valores | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Job (programado) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Mensaje MQTT | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
-| Bajo demanda | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `item`, `index`, `time`, `finished` |
+| Bajo demanda | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `user`, `item`, `index`, `time`, `finished` |
 | Alerta | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` es el número del disparo. `item` e `index` solo tienen valor cuando el comando vino de un elemento de lista. En Job (programado), `value` es el horario previsto.
@@ -1012,7 +1012,7 @@ Condiciones del disparador "Basado en valores" y del bloque Comparar (en Compara
 
 - El bloque queda marcado con error, lo que depende de sus salidas no se ejecuta, el disparador cuenta un error más y el mensaje va al registro del proyecto. Las ramas independientes continúan.
 - La salida `error` lleva el mensaje en las fallas que el bloque trata: lectura de tag o variable sin valor bueno, estado HTTP distinto de 2xx, SOAP Fault, impresión, correo, procedure, campo JSON inexistente, Leer MQTT sin mensaje y bloques C#.
-- **Limitación de la versión 1.0.26**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
+- **Limitación de la versión 1.0.27**: en Escribir tag, Escribir variable, Enviar (TCP/serie), Publicar MQTT, Consultar tabla, Insertar en tabla y en los tres bloques de la base de datos local, la falla puede aparecer solo en el registro del proyecto, sin valor en `error`. Lo mismo vale para una API que no responde. Lo que esté conectado a `error` puede no ejecutarse.
 - Para reaccionar con seguridad a una falla de esos bloques, marque antes y confirme después: escriba `true` en una variable `Falla_Escritura`; conecte su `ok` a ⏵ del bloque que puede fallar; conecte el `ok` de ese bloque a ⏵ de otro Escribir variable que escribe `false`. Si la variable queda en `true`, falló. En un disparador "Basado en valores" sobre ella, use **Mantener durante (ms)** con un tiempo mayor que el de la operación.
 
 ### Fórmula
@@ -1371,10 +1371,24 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 #### Analizar imagen
 - Entradas: `image`, `trigger`
 - Salidas: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
-- Qué hace: Analiza la imagen con un modelo de IA de la biblioteca (Servicios › Visión). Un modelo de detección indica cuántos objetos de cada clase encontró y dónde; uno de clasificación indica la clase de la imagen entera. Un modelo enseñado a encontrar defectos indica en "passed" si la pieza pasó y en "items" dónde es diferente. "confidence" va de 0 a 1.
+- Qué hace: Analiza la imagen con un modelo de IA de la biblioteca (Servicios › Visión). Un modelo de detección indica cuántos objetos de cada clase encontró y dónde; uno de clasificación indica la clase de la imagen entera. Un modelo de contorno exacto da también el ángulo y el área; uno de postura indica en "lying" e "inArea" si hay alguien acostado o en el área de riesgo, solo como aviso; uno de profundidad estima la cercanía, la altura y el volumen. Un modelo enseñado a encontrar defectos indica en "passed" si la pieza pasó y en "items" dónde es diferente. "confidence" va de 0 a 1.
 - Panel:
   - **Cámara** (lista: elija un elemento)
   - **Modelo de IA** (lista: elija un elemento)
+
+#### Contar pasos
+- Entradas: `image`, `reset`, `trigger`
+- Salidas: `count`, `crossed`, `amount`, `forward`, `backward`, `classes`, `items`, `image`, `ok`, `error`
+- Qué hace: Sigue cada objeto de una imagen a otra y cuenta los que cruzan una línea que usted dibuja. Encuentra los objetos sin entrenamiento o con un modelo de IA de la biblioteca. "count" es el total y "crossed" es verdadero en la imagen en la que cambió. El total queda en memoria mientras el trigger está en ejecución; "reset" lo pone en cero.
+- Panel:
+  - **Cámara** (lista: elija un elemento)
+
+#### Detectar movimiento
+- Entradas: `image`, `reset`, `trigger`
+- Salidas: `moving`, `stopped`, `changed`, `movement`, `seconds`, `image`, `ok`, `error`
+- Qué hace: Dice si hay movimiento en el área o si se detuvo (la cinta, por ejemplo), o si algo entró en ella. Las salidas cambian con el tipo elegido. Es solo un aviso y no reemplaza un dispositivo de seguridad.
+- Panel:
+  - **Cámara** (lista: elija un elemento)
 
 #### Guardar foto para entrenar
 - Entradas: `image`, `confidence`, `trigger`
@@ -1611,7 +1625,7 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 
 ### Bloques de visión
 
-- Son cinco: **Capturar imagen** toma la foto; **Preparar imagen** trata la foto sin IA antes de la inspección; **Inspeccionar imagen** inspecciona sin IA (solo los tipos que leen texto usan IA); **Analizar imagen** usa un modelo de IA; **Guardar foto para entrenar** manda una copia al Trainer. Se ejecutan por disparo, una foto a la vez: en una automatización no hay análisis continuo del video ni seguimiento de objetos en movimiento.
+- Son siete: **Capturar imagen** toma la foto; **Preparar imagen** trata la foto sin IA antes de la inspección; **Inspeccionar imagen** inspecciona sin IA (solo los tipos que leen texto usan IA); **Analizar imagen** usa un modelo de IA; **Guardar foto para entrenar** manda una copia al Trainer. **Contar pasos** y **Detectar movimiento** comparan cada foto con las anteriores. Todos se ejecutan por disparo, una foto a la vez; estos dos necesitan un disparador **Siempre (intervalo fijo)** con intervalo corto, como 100 ms.
 - La imagen también se puede preparar dentro de **Inspeccionar imagen** y de **Analizar imagen**, en la pestaña **Preparar imagen** de la ventana de ajuste. Vale solo para ese bloque, y la salida `image` sigue siendo la foto original. Use el bloque **Preparar imagen** cuando varios bloques necesitan la misma imagen preparada.
 - **Preparar imagen**, **Inspeccionar imagen** y **Analizar imagen** toman su propia foto cuando la entrada `image` no está conectada. Para usar la misma foto en dos bloques, conecte `image` de **Capturar imagen** a los dos.
 - `image` es una referencia que solo vale dentro del DataHawk durante 10 minutos: no se puede guardar en un archivo ni en la base de datos, enviar por correo ni mostrar en la HMI.
@@ -1621,6 +1635,11 @@ En todos los bloques, `trigger` es la entrada ⏵. "Panel" son los campos que ap
 - `items` es una lista JSON. En **Contar y medir objetos**, cada elemento tiene `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` u `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (cuánto del objeto está relleno, de 0 a 100), `hex` y, con la calibración hecha, `diameterMm`. En la detección por IA, tiene `class`, `confidence`, `x`, `y`, `width` y `height`.
 - **Analizar imagen** con un modelo de clasificación tiene las salidas `found`, `class`, `confidence`, `scores`, `image`, `ok` y `error`. `confidence` va de 0 a 1.
 - **Analizar imagen** con un modelo que encuentra defectos tiene `passed`, `difference`, `count`, `items`, `image`, `ok` y `error`. `items` trae la posición y el tamaño de cada lugar diferente. En `difference`, 100 es el límite que el modelo aprendió.
+- **Analizar imagen** con un modelo de **Contorno exacto** o de **Objetos inclinados** tiene también `x`, `y` (centro del objeto de mayor certeza, en píxeles) y `angle` (grados, positivo en sentido horario); el de contorno tiene además `area`, la suma de todos. Sirven, por ejemplo, para que un robot tome la pieza.
+- **Analizar imagen** con un modelo de **Postura de personas** tiene también `lying` (hay alguien acostado) e `inArea` (una mano o persona en el **Área de riesgo**). Es solo un aviso: puede no ver a alguien y nunca sustituye una cortina de luz, un enclavamiento u otro dispositivo de seguridad.
+- **Analizar imagen** con un modelo de **Profundidad** tiene `nearness`, de 0 (punto más lejano de la foto) a 100 (más cercano). Con **Base vacía** y **Altura conocida** marcadas, tiene también `height` y `top` en mm; con el ancho real indicado, `volume` en cm³. Es una estimación de una sola foto: sirve para comparar (lleno o vacío), no para medir con precisión.
+- **Contar pasos** cuenta los objetos que cruzan una línea. Salidas: `count` (total), `crossed` (verdadero en la foto en que el total cambió), `amount` (cuánto cambió), `forward`, `backward`, `classes` e `items`. La entrada `reset` pone en cero. El total queda en la memoria y vuelve a cero cuando el disparador se detiene: para guardarlo, sume `amount` en una variable con retain. Entre dos fotos, cada objeto debe avanzar menos de la mitad de la distancia hasta el siguiente.
+- **Detectar movimiento** tiene dos tipos. **En movimiento o detenido**: `moving`, `stopped`, `changed`, `movement` (%) y `seconds`. **Algo entró en el área**: `present`, `entered`, `left`, `coverage` (%) y `seconds`. La entrada `reset` empieza de nuevo. Es solo un aviso, no un dispositivo de seguridad.
 - **Guardar foto para entrenar**: solo funciona en un Edge conectado a un Trainer, con la cámara activada en Servicios › Visión › **Fotos para entrenar**. La automatización no espera el envío. Con **Solo cuando el modelo dudó**, aparece la entrada `confidence`: conéctele la salida `confidence` o `items` de **Analizar imagen**. `saved` dice si la foto entró en la cola y `reason` por qué no: `certain` (el modelo estaba seguro), `interval` (todavía dentro del intervalo), `cameraOff` (cámara desactivada para entrenar), `noTrainer` (sin Trainer) o `moved` (foto recortada o girada en **Preparar imagen** cuando solo se puede enviar una parte de la imagen de la cámara). No guardar no es un error.
 
 #### Tipos del bloque **Inspeccionar imagen**
@@ -1632,10 +1651,12 @@ El bloque nuevo empieza sin tipo: haga clic en **Elija qué inspeccionar**. El t
 | **Contar y medir objetos** | `passed`, `found`, `count`, `colors`, `shapes`, `items` | Fondo liso, contraste y luz constante. De las piezas en contacto, solo se separan los círculos |
 | **Color o luz en un área** | `passed`, `found`, `coverage`, `color`, `hex`, `brightness` | La pieza se detiene siempre en el mismo lugar |
 | **Código de barras o QR** | `passed`, `found`, `text`, `format`, `count`, `codes` | Código nítido: la barra más fina con 2 píxeles o más. La entrada `expected` compara con un valor de la automatización |
-| **Comparar con una pieza buena** | `passed`, `difference`, `count`, `items` | La pieza se detiene en la misma posición: se descuentan desplazamientos pequeños y luz; el giro, no |
+| **Comparar con una pieza buena** | `passed`, `difference`, `count`, `items` | La pieza se detiene en la misma posición: se descuentan desplazamientos pequeños y luz; para el giro, use antes **Alinear la pieza** |
 | **Posición y giro de la pieza** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Contorno sobre fondo liso |
-| **Medir una distancia** | `passed`, `found`, `value`, `edges`, `distances` | Línea en ángulo recto con los bordes |
+| **Medir ancho, ángulo o diámetro** | `passed`, `found`, `value`, `smallest`, `largest`, `edges`, `distances` | Bordes nítidos y cámara de frente a la pieza |
 | **Nivel de líquido** | `passed`, `found`, `level` | Vacío o lleno hasta arriba sale como no encontrado |
+| **Comparar un color con el patrón** | `passed`, `difference` (ΔE), `lightness`, `redGreen`, `yellowBlue`, `uneven`, `hex` | Fotos de la misma cámara, con la exposición y el balance de blancos automáticos apagados. No sustituye un espectrofotómetro |
+| **Rayas, grietas y manchas** | `passed`, `found`, `count`, `scratches`, `stains`, `coverage`, `longest`, `items` | Superficie regular: dibujos, orificios y bordes cuentan como defecto. La luz de lado muestra mejor las rayas |
 | **Leer texto** | `passed`, `found`, `text`, `confidence`, `agreed`, `count`, `lines` | Letras de unos 20 píxeles de alto. En relieve, luz que venga de lado. Acepta la entrada `expected` |
 | **Leer el código DOT del neumático** | `passed`, `found`, `code`, `plant`, `week`, `year`, `confidence`, `agreed`, `lines` | El lado del neumático que trae el código completo, con la fecha. Acepta la entrada `expected` |
 
@@ -1657,12 +1678,17 @@ Abrir: seleccionar el bloque **Preparar imagen**, **Inspeccionar imagen** o **An
 - Código de barras o QR: **Qué leer**, **El código**, **Es igual a**, **Empieza con**, **Contiene**. Tipos: **Código de barras**, **QR Code**, **Data Matrix** y **PDF417, Aztec**; sin nada marcado, lee todos. Con **El código** vacío, aprueba cualquier código. El valor de la entrada `expected` reemplaza al escrito; si está conectada y llega vacía, rechaza.
 - Comparar con una pieza buena: **Usar esta imagen como pieza buena**, **Sensibilidad**, **Ignorar menores que**, **Diferencia de hasta**.
 - Posición y giro de la pieza: **Usar esta imagen como posición correcta**, **Fondo**, **Giro de hasta**, **Fuera de lugar hasta**.
-- Medir una distancia: **Distancia**, **Del primer al último borde**, **Mayor tramo oscuro**, **Mayor tramo claro**, **Mínimo**, **Máximo**.
+- Medir ancho, ángulo o diámetro: **Medida** elige entre **Ancho u holgura**, **Ángulo**, **Diámetro** y **Distancia en un solo punto**. El borde se lee en muchos puntos de la franja, y la suciedad o las rebabas quedan fuera. Cuanto más ancha, más precisa, siempre que el borde sea recto en toda ella. En el ángulo, **Usar solo el primer borde** mide la inclinación respecto a la horizontal. En el diámetro, elija **Borde exterior** o **Borde interior**. En **Distancia en un solo punto**, la línea debe estar en ángulo recto con los bordes: **Distancia**, **Del primer al último borde**, **Mayor tramo oscuro**, **Mayor tramo claro**, **Mínimo**, **Máximo**.
+- Comparar un color con el patrón: Arrastre sobre la imagen para marcar una parte lisa del color, sin brillo ni sombra. **Usar el color de esta imagen como patrón**: Ponga ante la cámara una pieza con el color correcto, tome una nueva imagen y guárdela. **Papel blanco (opcional)**: Deje una tarjeta blanca o gris claro siempre a la vista y márquela. Si la lámpara cambia, el cambio se descuenta. **Diferencia de hasta (ΔE)**: 1 apenas se nota; por encima de 5 salta a la vista. **Desigual hasta (ΔE)**: Mayor diferencia entre un trozo del área y su color medio.
+- Rayas, grietas y manchas: Arrastre sobre la imagen para marcar solo la superficie, sin los bordes de la pieza. **Rayas y grietas**, **Manchas y puntos** (Sin nada marcado, busca ambos.), **Sensibilidad**, **Defectos hasta**. Para obtener los tamaños en mm, use la Regla en algo de tamaño conocido.
 - Nivel de líquido: **Líquido**, **Mínimo**, **Máximo**, **Valor en la base**, **Valor en el tope**.
 - Leer texto y Leer el código DOT del neumático: la primera vez, un owner descarga el modelo de lectura en la propia ventana o en la Tienda. **Modelo de lectura** puede ser **Rápido**, **Grande** (unas 4 veces más lento), **Mío** o **Entrenado**, con un lector entrenado en una instancia Trainer. El valor leído se puede comparar con un texto, un comienzo o un formato, en el que `#` es un número, `@` una letra y `?` cualquier carácter. **Certeza mínima** empieza en 80%. **Fotos para confirmar** (hasta 5) solo aprueba si la mayoría lee lo mismo, y no vale con una foto conectada en `image`. Con **Neumático entero en la foto**, use el ajuste **Enderezar el neumático**. Una fecha confundida con otra también posible no se detecta: compruebe con fotos reales antes de confiar.
 - Analizar con un modelo de defectos: **Diferencia aceptada**. 100 es lo que aprendió con las piezas buenas. Redúzcalo para encontrar defectos menores; auméntelo si se rechazan piezas buenas. **Esta pieza es buena** guarda la foto rechazada como pieza buena; enseñe de nuevo para que valga.
 - La tolerancia, la sensibilidad y los límites empiezan en valores que sirven para probar; ajústelos con piezas buenas y malas.
 - Analizar: **Certeza mínima (%)** (predeterminado 50), **Solo estas clases** (en modelos de detección con clases con nombre) y **Área**.
+- Analizar (**Postura de personas**): **Marcar en la imagen** dibuja el **Área de riesgo**, **Avisar cuando entre:** **Una mano** / **Cualquier parte del cuerpo**.
+- Analizar (**Profundidad**): **Qué medir**, **Base vacía** (Arrastre sobre una parte vacía de la mesa o de la cinta: es la altura cero.), **Altura conocida** (Arrastre sobre la parte superior de un objeto de altura conocida que siempre quede a la vista.), **Su altura real (mm)**, **Ancho real del área marcada (mm), para el volumen**.
+- **Contar pasos** y **Detectar movimiento** › **Ajustar con la imagen**: **Cómo encontrar los objetos** (**Lo que pasa sobre el fondo**, **Lo que contrasta con el fondo**, **Un color**, **Un modelo de IA**), **Línea de conteo** (Arrastre en la imagen de un lado al otro de la cinta, en la mitad del camino. Mantenga Shift para una línea recta.), **Qué cuenta** (**Solo en el sentido de la flecha**, **En los dos sentidos**, **En el sentido de la flecha, descontando los que vuelven**), **Olvidar lo que está detenido después de** (Lo que queda detenido más tiempo pasa a ser parte del fondo. Si la cinta suele detenerse, elija un tiempo mayor que las paradas.), **Detenido después de**, **Usar esta imagen como área vacía**. Sin cámara, la foto solo sirve para dibujar la línea y el área. Conecte una cámara para ver el bloque funcionando.
 - Para analizar solo una parte, arrastre sobre la imagen. **Imagen entera** lo deshace.
 - Preparar: **Agregar ajuste** incluye un ajuste; se hacen de arriba abajo, hasta 20, y la foto original no cambia. Ajustes:
   - **Uniformar la luz**: Quita sombras y un lado más claro que el otro.
@@ -1677,9 +1703,10 @@ Abrir: seleccionar el bloque **Preparar imagen**, **Inspeccionar imagen** o **An
   - **Recortar**: Conserva solo una parte de la foto.
   - **Girar**: Para una cámara instalada de lado o al revés.
   - **Enderezar el neumático**: Convierte el flanco curvo en una franja recta, para leer el texto. Tiene **Marcar el neumático**, **Borde exterior**, **Borde interior** y **Centro del neumático** (**Encontrarlo** o **Siempre aquí**).
+  - **Alinear la pieza**: Encuentra la pieza y la devuelve a su lugar y sin giro, antes de inspeccionar. **Marcar la pieza**: Con la pieza en la posición correcta, márquela o marque un detalle que nunca cambia, como un logotipo o una esquina. Un detalle mayor alinea mejor. **Girada hasta, a cada lado**, **Similitud mínima**. Si la pieza no aparece, la inspección rechaza. No corrige cambios de distancia. Deje el área de la inspección dentro de la pieza: el fondo gira con la corrección.
 - Campos de los ajustes: **Uniformar la luz** tiene **Intensidad** y **Tamaño de las sombras**. **Quitar o conservar colores** tiene **Quitar** o **Conservar solo esos**, **Tomar de la imagen**, **Variación de color aceptada** y **Rellenar con**: con blanco, elija el fondo claro en **Inspeccionar imagen**; con negro, el oscuro. **Solo blanco y negro** tiene **Automático** o **Manual** (con **Pasa a blanco por encima de**) y **Cambiar negro por blanco**. **Recortar** usa **Dibujar en la imagen**. Cada ajuste tiene **Desactivar**, **Subir**, **Bajar** y **Quitar**; **Antes** y **Después** comparan el resultado.
 - Después de recortar o girar, rehaga posiciones, áreas y calibración de los bloques siguientes. Conecte la salida `image` de **Preparar imagen** a la entrada `image` del bloque siguiente.
-- Para medir en milímetros: en **Contar y medir objetos**, haga clic en un objeto de tamaño conocido, escriba la medida real y haga clic en **Calibrar**; en **Medir una distancia**, use **Distancia real (mm)**. Solo vale con la cámara fija y los objetos siempre a la misma distancia.
+- Para medir en milímetros: en **Contar y medir objetos**, haga clic en un objeto de tamaño conocido, escriba la medida real y haga clic en **Calibrar**; en **Medir ancho, ángulo o diámetro**, use **Medida real (mm)**. Solo vale con la cámara fija y los objetos siempre a la misma distancia.
 
 ### Operaciones del bloque Manipular texto
 
@@ -1912,26 +1939,27 @@ El botón **Añadir regla** crea una regla. El color, el texto o la visibilidad 
 
 #### Panel del elemento "Botón"
 
-- **Eventos › Clic**: **Acción** (opciones: Escribir un valor | Invertir (encender/apagar) | Solo mientras se pulsa | Pulso | Sumar al valor actual | Ejecutar una automatización; predeterminado: Escribir un valor); **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?)
+- **Eventos › Clic**: **Acción** (opciones: Escribir un valor | Invertir (encender/apagar) | Solo mientras se pulsa | Pulso | Sumar al valor actual | Ejecutar una automatización | Abrir un cuadro de diálogo; predeterminado: Escribir un valor); **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No)
 - Con **Acción** = Invertir (encender/apagar): aparece **Valor para encender** (ej.: `1`); **Valor para apagar** (ej.: `0`); desaparece **Valor a escribir**
-- Con **Acción** = Solo mientras se pulsa: aparece **Valor al pulsar** (ej.: `1`); **Valor al soltar** (ej.: `0`); desaparece **Valor a escribir**, **Pregunta antes de enviar (opcional)**
+- Con **Acción** = Solo mientras se pulsa: aparece **Valor al pulsar** (ej.: `1`); **Valor al soltar** (ej.: `0`); desaparece **Valor a escribir**, **Pregunta antes de enviar (opcional)**, **Pedir usuario y contraseña antes**
 - Con **Acción** = Pulso: aparece **Valor del pulso** (ej.: `1`); **Valor después** (ej.: `0`); **Tiempo del pulso (ms)** (ej.: `500`); desaparece **Valor a escribir**
 - Con **Acción** = Sumar al valor actual: aparece **Valor a sumar (negativo resta)** (predeterminado: `1`); **Mínimo**; **Máximo**; desaparece **Valor a escribir**
 - Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); **Valor enviado a la automatización (opcional)**; desaparece **Escribe en**, **Valor a escribir**
+- Con **Acción** = Abrir un cuadro de diálogo: aparece **Cuadro de diálogo** (opciones: + Mensaje | + Teclado numérico | + Teclado completo | + Usuario y contraseña); desaparece **Escribe en**, **Valor a escribir**, **Pregunta antes de enviar (opcional)**, **Pedir usuario y contraseña antes**
 - **Nombre** (predeterminado: `boton1`); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
 - **Apariencia**: **Texto** (predeterminado: `Botón`); **Texto encendido**; **Tamaño del texto** (predeterminado: `20`); **Color** (predeterminado: `#FFFFFF`); **Negrita** (casilla, viene marcada); **Fondo** (predeterminado: `#2563EB`); **Color encendido** (predeterminado: `#15803D`); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `10`)
 
 #### Panel del elemento "Interruptor"
 
 - **Nombre** (predeterminado: `interruptor1`)
-- **Comando**: **Acción** (opciones: Encender y apagar | Ejecutar una automatización; predeterminado: Encender y apagar); **Escribe en** (opciones: Tag | Variable local); **Valor para encender** (predeterminado: `1`); **Valor para apagar** (predeterminado: `0`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Comando**: **Acción** (opciones: Encender y apagar | Ejecutar una automatización; predeterminado: Encender y apagar); **Escribe en** (opciones: Tag | Variable local); **Valor para encender** (predeterminado: `1`); **Valor para apagar** (predeterminado: `0`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
 - **Apariencia**: **Texto** (predeterminado: `Interruptor`); **Tamaño del texto** (predeterminado: `18`); **Color** (predeterminado: `#E6E8EB`); **Color encendido** (predeterminado: `#22C55E`); **Color apagado** (predeterminado: `#4B5563`); **Fondo** (predeterminado: sin color); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
 - Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**, **Valor para encender**, **Valor para apagar**
 
 #### Panel del elemento "Selector"
 
 - **Nombre** (predeterminado: `selector1`)
-- **Comando**: **Acción** (opciones: Escribir la opción elegida | Ejecutar una automatización; predeterminado: Escribir la opción elegida); **Escribe en** (opciones: Tag | Variable local); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Comando**: **Acción** (opciones: Escribir la opción elegida | Ejecutar una automatización; predeterminado: Escribir la opción elegida); **Escribe en** (opciones: Tag | Variable local); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
 - **Opciones**: **Valor** (predeterminado: `1`); **Texto** (predeterminado: `Opción 1`); color (`#RRGGBB`)
 - **Apariencia**: **Orientación** (opciones: Horizontal | Vertical; predeterminado: Horizontal); **Tamaño del texto** (predeterminado: `16`); **Color de la pantalla abierta** (predeterminado: `#2563EB`); **Esquinas redondeadas** (predeterminado: `8`)
 - Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**
@@ -1939,7 +1967,7 @@ El botón **Añadir regla** crea una regla. El color, el texto o la visibilidad 
 #### Panel del elemento "Campo numérico"
 
 - **Nombre** (predeterminado: `campoNumerico1`)
-- **Comando**: **Acción** (opciones: Escribir el valor introducido | Ejecutar una automatización; predeterminado: Escribir el valor introducido); **Escribe en** (opciones: Tag | Variable local); **Mínimo**; **Máximo**; **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
+- **Comando**: **Acción** (opciones: Escribir el valor introducido | Ejecutar una automatización; predeterminado: Escribir el valor introducido); **Escribe en** (opciones: Tag | Variable local); **Mínimo**; **Máximo**; **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No); **Mostrar el estado de** (opciones: La misma del comando | Tag | Variable local | Datos de esta HMI; predeterminado: La misma del comando)
 - **Apariencia**: **Título**; **Unidad**; **Decimales**; **Tamaño del texto** (predeterminado: `20`); **Color** (predeterminado: `#E6E8EB`); **Fondo** (predeterminado: `#0B0D10`); **Borde** (predeterminado: `#4B5563`); **Esquinas redondeadas** (predeterminado: `8`)
 - Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); desaparece **Escribe en**
 
@@ -1970,9 +1998,10 @@ El botón **Añadir regla** crea una regla. El color, el texto o la visibilidad 
 
 #### Panel del elemento "Lista con diseño propio"
 
-- **Eventos › Al tocar el ítem**: **Acción** (opciones: Ninguno | Ejecutar una automatización | Escribir un valor; predeterminado: Ninguno)
-- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); **Valor enviado a la automatización (opcional)** (ej.: `{id}`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?)
-- Con **Acción** = Escribir un valor: aparece **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?)
+- **Eventos › Al tocar el ítem**: **Acción** (opciones: Ninguno | Ejecutar una automatización | Escribir un valor | Abrir un cuadro de diálogo; predeterminado: Ninguno)
+- Con **Acción** = Ejecutar una automatización: aparece **Automatización** (lista: elija un elemento); **Valor enviado a la automatización (opcional)** (ej.: `{id}`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No)
+- Con **Acción** = Escribir un valor: aparece **Escribe en** (opciones: Tag | Variable local); **Valor a escribir** (predeterminado: `1`); **Pregunta antes de enviar (opcional)** (Ej.: ¿Arrancar la línea?); **Pedir usuario y contraseña antes** (opciones: No | + Usuario y contraseña; predeterminado: No)
+- Con **Acción** = Abrir un cuadro de diálogo: aparece **Cuadro de diálogo** (opciones: + Mensaje | + Teclado numérico | + Teclado completo | + Usuario y contraseña)
 - **Nombre** (predeterminado: `listaConDisenoPropio1`); **Filas de** (opciones: Ninguno | Tag | Variable local | Datos de esta HMI; predeterminado: Ninguno)
 - **Apariencia**: **Título**; **Diseño del ítem** (lista: elija un elemento); **Campo que identifica el ítem**; **Orientación** (opciones: Vertical | Horizontal; predeterminado: Vertical); **Ítems en paralelo** (predeterminado: `1`); **Ajustar los ítems al tamaño de la lista** (casilla, viene marcada); **Espacio entre los ítems** (predeterminado: `8`); **Máximo de ítems** (predeterminado: `200`); **Mostrar en páginas** (casilla, viene desmarcada); **Texto con la lista vacía** (predeterminado: `Sin filas`); **Fondo** (predeterminado: sin color); **Borde** (predeterminado: sin color); **Esquinas redondeadas** (predeterminado: `8`)
 - Con **Mostrar en páginas** = marcada: aparece **Ítems por página** (predeterminado: `10`); **Altura de los botones de página (px)** (predeterminado: `44`)
@@ -2088,7 +2117,18 @@ Los elementos del grupo Comandos escriben en un tag o variable, o disparan una a
 - **Ejecutar una automatización**: elija un disparador del tipo **Bajo demanda**. El nodo Disparador recibe el valor, el panel, la pantalla, el elemento y el evento. Si la automatización falla, el panel muestra el error. Un nuevo toque mientras está en ejecución se rechaza.
 - **Pregunta antes de enviar (opcional)**: pide confirmación al operador.
 - Bloquear en la pantalla no basta: lo que no puede ocurrir debe impedirse en el PLC.
+- **Pedir usuario y contraseña antes**: elija un cuadro de diálogo de tipo **Usuario y contraseña**. El servidor revisa la contraseña junto con el comando y rechaza lo que llegue sin ella. No vale en **Solo mientras se pulsa**.
 - **Comandos** (en el proyecto) guarda el registro de los últimos 90 días.
+
+### Cuadros de diálogo
+
+Pestaña **Diálogos** del editor de la HMI › **Nuevo cuadro de diálogo**. Tipos: **Mensaje**, **Teclado numérico**, **Teclado completo**, **Usuario y contraseña**. Los cuadros son del proyecto, y varios elementos pueden abrir el mismo. Valen después de publicar.
+
+- Para abrir uno: en el comando de un botón o en la pestaña **Eventos**, elija **Abrir un cuadro de diálogo**. No vale en **Valor modificado**, **Se encendió** ni **Se apagó**.
+- **Mensaje**: icono, título, texto y hasta 4 botones. Cada botón puede ejecutar una acción y abrir una pantalla. Un botón sin acción solo cierra el mensaje. `{value}` en el título o en el texto muestra el valor conectado al cuadro.
+- Alerta que se abre sola: en el mensaje, **Abrir cuando se cumpla una condición**. Aparece en todos los paneles abiertos de esta HMI, en cualquier pantalla. Después de cerrarlo, solo aparece de nuevo cuando la condición termine y vuelva. Para que una automatización abra un mensaje, escribe en una variable y la condición mira esa variable. No es un registro de alarmas: sin un panel abierto, no se avisa a nadie.
+- **Usuario y contraseña**: **Quién puede entrar** (**Cualquier usuario de DataHawk**, **Solo administradores** o **Usuarios elegidos**). Usa los usuarios de DataHawk. El servidor comprueba la contraseña y el panel no queda con la sesión abierta: se pide cada vez. La automatización recibe el nombre en `user`. Pedir contraseña para abrir una pantalla protege solo ese camino: lo que no se puede hacer sin contraseña necesita **Pedir usuario y contraseña antes** en el propio comando.
+- El campo numérico, el campo de texto y el del lector ya abren su propio teclado: no necesitan un cuadro.
 
 ### Lista con diseño propio
 
@@ -2174,7 +2214,7 @@ Abrir: proyecto HMI › **Paneles** › **Nuevo panel**.
 
 - **Tabla**. Muestra: una lista de filas. Opciones: Título; Columnas (vacío = todas); Tamaño del texto; Decimales; Color; Filas alternas; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
 - **Lista**. Muestra: una lista de filas. Opciones: Título; Columna del nombre; Columna de la segunda línea; Columna del valor; Unidad; Decimales; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
-- **Lista con diseño propio**. Muestra: una lista de filas. Al tocar el elemento: Ejecutar una automatización, Escribir un valor. Opciones: Título; Diseño del ítem; Campo que identifica el ítem; Orientación (Vertical, Horizontal); Ítems en paralelo; Ajustar los ítems al tamaño de la lista; Espacio entre los ítems; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Texto con la lista vacía; Fondo; Borde; Esquinas redondeadas.
+- **Lista con diseño propio**. Muestra: una lista de filas. Al tocar el elemento: Ejecutar una automatización, Escribir un valor, Abrir un cuadro de diálogo. Opciones: Título; Diseño del ítem; Campo que identifica el ítem; Orientación (Vertical, Horizontal); Ítems en paralelo; Ajustar los ítems al tamaño de la lista; Espacio entre los ítems; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Texto con la lista vacía; Fondo; Borde; Esquinas redondeadas.
 - **Lista de valores**. Elementos: valores (uno por serie). Opciones: Título; Decimales; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
 - **Lista de estados**. Elementos: valores (uno por serie). Opciones: Título; Color encendido; Color apagado; Tamaño del texto; Color; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
 - **Lista de alarmas**. Elementos: alarmas. Opciones: Título; Tamaño del texto; Texto sin alarma; Parpadear mientras esté activa; Máximo de ítems; Mostrar en páginas; Ítems por página; Altura de los botones de página (px); Fondo; Borde; Esquinas redondeadas.
@@ -2220,7 +2260,7 @@ Abrir: proyecto HMI › **Paneles** › **Nuevo panel**.
 
 #### Comandos
 
-- **Botón**. Muestra: un valor encendido/apagado (opcional). Comando: Escribir un valor, Invertir (encender/apagar), Solo mientras se pulsa, Pulso, Sumar al valor actual, Ejecutar una automatización. Opciones: Texto; Texto encendido; Tamaño del texto; Color; Negrita; Fondo; Color encendido; Borde; Esquinas redondeadas.
+- **Botón**. Muestra: un valor encendido/apagado (opcional). Comando: Escribir un valor, Invertir (encender/apagar), Solo mientras se pulsa, Pulso, Sumar al valor actual, Ejecutar una automatización, Abrir un cuadro de diálogo. Opciones: Texto; Texto encendido; Tamaño del texto; Color; Negrita; Fondo; Color encendido; Borde; Esquinas redondeadas.
 - **Interruptor**. Muestra: un valor encendido/apagado (opcional). Comando: Encender y apagar, Ejecutar una automatización. Opciones: Texto; Tamaño del texto; Color; Color encendido; Color apagado; Fondo; Borde; Esquinas redondeadas.
 - **Encender y apagar**. Muestra: un valor encendido/apagado (opcional). Comando: Encender y apagar, Ejecutar una automatización. Opciones: Texto encendido; Texto apagado; Tamaño del texto; Color encendido; Color apagado; Esquinas redondeadas.
 - **Selector**. Muestra: un valor (opcional). Elementos: opciones. Comando: Escribir la opción elegida, Ejecutar una automatización. Opciones: Orientación (Horizontal, Vertical); Tamaño del texto; Color de la pantalla abierta; Esquinas redondeadas.
@@ -2239,7 +2279,7 @@ Abrir: proyecto HMI › **Paneles** › **Nuevo panel**.
 
 El gráfico de **Tendencia** empieza vacío al abrir la pantalla: no busca historial antiguo. Para el historial, escriba en la base de datos local y use Gráfico de columnas o Tabla con datos del tipo Consulta.
 
-Límites: 100 pantallas, 500 elementos por pantalla, 50 diseños, 50 datos, imágenes de hasta 1,4 MB y 20 MB por proyecto.
+Límites: 100 pantallas, 500 elementos por pantalla, 50 diseños, 50 datos, 100 cuadros de diálogo, imágenes de hasta 1,4 MB y 20 MB por proyecto.
 
 ## 11. Bases de datos
 
@@ -2511,35 +2551,40 @@ Abrir: **Controller** › **Servicios** › **Correo** › **Nueva cuenta** (sol
 
 **Servicios** › **Visión** (Admin y owner). Tiene la biblioteca de **Modelos de IA** y las piezas enseñadas para encontrar defectos. Los modelos listos y el ffmpeg están en la **Tienda**.
 
-- Los bloques analizan con archivos **ONNX**, de hasta 1 GB. Hay tres caminos: descargar uno listo de la **Tienda** (abajo), entrenar uno en una instancia **Trainer** (sección 13) o enviar uno hecho fuera del DataHawk. Formatos aceptados: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World y clasificadores de imagen, en 32 o 16 bits. Los modelos YOLO de segmentación y de pose se usan solo con las cajas. No se aceptan: `.pt` y `.pth` (exporte antes a ONNX) ni cajas giradas (OBB).
+- Los bloques analizan con archivos **ONNX**, de hasta 1 GB. Hay tres caminos: descargar uno listo de la **Tienda** (abajo), entrenar uno en una instancia **Trainer** (sección 13) o enviar uno hecho fuera del DataHawk. Formatos aceptados: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World, RF-DETR Seg y YOLO de segmentación (contorno), YOLO OBB (cajas inclinadas), RTMO y YOLO de postura con 17 puntos, Depth Anything y clasificadores de imagen, en 32 o 16 bits. Un modelo de contorno o postura registrado antes de la 1.0.27 sigue solo con las cajas: envíe el archivo de nuevo. No se aceptan: `.pt` y `.pth` (exporte antes a ONNX) ni modelos de puntos de la cara o la mano.
 - **YOLO-World** busca lo que la persona escribe. En **Qué buscar, uno por línea, en inglés**, escriba descripciones cortas, como `red cap`; para usar otro nombre en las automatizaciones, `tapa = red cap`. Las palabras se pueden cambiar después. Antes de enviar un modelo de estos, instale desde la **Tienda** el elemento que entiende las palabras (CLIP, 130 MB); los Edges que reciben el modelo no lo necesitan.
 - Después del envío, compruebe lo que se reconoció y complete **Nombre de las clases, uno por línea**, en el mismo orden del entrenamiento.
 - El icono **Probar con una foto** muestra lo que encuentra el modelo, antes de usarlo en una automatización.
 - Licencia: los modelos de Ultralytics (YOLOv8, YOLO11 y otros) son AGPL o comerciales. Oriente a la persona a comprobar la licencia antes de usarlos en la empresa.
-- El análisis se ejecuta en el procesador, uno a la vez. ARM de 32 bits no ejecuta modelos de IA, pero la cámara e **Inspeccionar imagen** funcionan. En Windows, los modelos necesitan el Microsoft Visual C++ Redistributable (x64).
+- El análisis se ejecuta en el procesador o, con el complemento **Tarjeta gráfica**, en la tarjeta gráfica, uno a la vez. ARM de 32 bits no ejecuta modelos de IA, pero la cámara e **Inspeccionar imagen** funcionan. En Windows, los modelos necesitan el Microsoft Visual C++ Redistributable (x64).
 - El archivo del modelo no va en la copia de seguridad ni en el `.dhproject`: después de restaurar o importar, use **Enviar el archivo** en la fila del modelo.
 - En un Edge vinculado, los modelos vienen del Controller: no hay **Nuevo modelo** en el Edge. Un modelo que ya estaba en él sigue funcionando y puede ir al Controller con **Entregar al Controller**.
 - **Fotos para entrenar** (en un Edge conectado a un Trainer; solo un owner lo configura): en la línea de la cámara, **Configurar**: **Enviar fotos de esta cámara al Trainer**, **Proyecto**, **Fotos automáticas** (**Solo por las automatizaciones** o desde cada 10 segundos hasta cada hora) y **Parte de la imagen que se envía**. Sin eso no sale ninguna foto. **Cola y velocidad**: **Espacio de la cola (MB)** y **Velocidad máxima (KB/s)**. Con el Trainer sin conexión las fotos esperan en la cola; cuando está llena, se descartan las más antiguas.
 
 #### Tienda
 
-Menú propio, **Tienda** (Admin y owner). Hasta la 1.0.25, los modelos listos estaban en Servicios › Visión y en Controller › Modelos. Cada elemento muestra versión, tamaño, licencia y cómo usarlo; cuando depende de entrenamiento, aparece **Necesita sus fotos**. Hay búsqueda y filtro por categoría.
+Menú propio, **Tienda** (Admin y owner). Hasta la 1.0.25, los modelos listos estaban en Servicios › Visión y en Controller › Modelos. Haga clic en un elemento para abrirlo: muestra versión, tamaño, licencia y cómo usarlo; cuando depende de entrenamiento, aparece **Necesita sus fotos**. Hay búsqueda y filtro por categoría.
 
 | Uso | Modelo | Dónde se usa |
 |---|---|---|
 | **Leer texto** | PP-OCRv6 Small (31 MB) o Medium (138 MB) | Bloque **Inspeccionar imagen**. Para letras difíciles, entrene en el Trainer |
 | **Encontrar y contar objetos** | RF-DETR (de Nano a Large, acierta más) o YOLOX (Nano y S, más rápido). Conocen 80 objetos comunes, como persona, auto y botella | Bloque **Analizar imagen**. Para piezas propias, entrene en el Trainer |
+| **Ver el contorno exacto** | RF-DETR Seg Nano (123 MB) / Medium (139 MB) | Bloque **Analizar imagen**. Conoce 80 objetos comunes |
+| **Ver la postura de las personas** | RTMO-S (40 MB) / RTMO-M (89 MB) | Bloque **Analizar imagen**. Solo un aviso, nunca seguridad |
+| **Estimar altura y volumen** | Depth Anything V2 Small (99 MB) | Bloque **Analizar imagen**. Estimación |
 | **Marcar con un clic** | SAM 2.1 (156 MB) | Solo al marcar fotos en el Trainer, no en las automatizaciones |
 | **Encontrar defectos** | Ya incluido | **Enseñar** con fotos de piezas buenas, abajo |
 | **Clasificar la foto** | Lo descarga el Trainer | Entrenar en el Trainer y usar en **Analizar imagen** |
 | Buscar lo que se escribe (YOLO-World) | Lector de palabras CLIP (130 MB) | Al registrar un modelo YOLO-World en Servicios › Visión |
 | **Cámaras y video** | ffmpeg | Cámaras RTSP y USB. Instálelo en cada equipo que recibe las cámaras |
+| **Tarjeta gráfica** | ONNX Runtime WebGPU (45 MB), tarjetas NVIDIA, AMD e Intel | En el equipo que analiza las imágenes |
 | **Entrenados por usted** | Lo que su Trainer publicó en el Controller | **Analizar imagen** o, si lee texto, **Inspeccionar imagen** |
 
 - **Standalone y Controller**: un owner usa **Descargar**. Lo que se descarga en el Controller queda guardado en él, y las instancias vinculadas lo instalan desde allí, sin internet.
 - **Edge o Trainer vinculado**: **Instalar** trae del Controller lo que ya está en él (**En el Controller**). Si aparece **Aún no está en el Controller**, un owner usa **Descargar e instalar**: el archivo va primero al Controller y después se instala. Un Admin solo instala lo que el Controller ya tiene. Con el Controller fuera de línea, o en una versión anterior a la 1.0.26, no se instala nada nuevo: actualice primero el Controller.
 - El ffmpeg se descarga directamente en el equipo que lo usa, solo por un owner.
-- **Entrenados por usted**: cada modelo publicado por el Trainer es un elemento, y cada entrenamiento publicado en él es una versión. Una versión nueva nunca entra sola: en **Detalles y versiones**, un owner elige cuál usa el Edge y puede volver a la anterior.
+- **Tarjeta gráfica** (solo un owner la instala): Instálela en el equipo que analiza las imágenes. Nada cambia en las automatizaciones: la primera vez que se usa cada modelo, DataHawk lo comprueba en la tarjeta y solo lo pasa a ella si la respuesta es la misma y más rápida. Si la tarjeta falla, el modelo vuelve solo al procesador. Usan la tarjeta los modelos de **Analizar imagen** y los de leer texto. En Linux, necesita el driver y Vulkan. En el elemento abierto: **Dónde se ejecuta cada modelo**, **Usar solo el procesador**, **Comprobar los modelos de nuevo**.
+- **Entrenados por usted**: cada modelo publicado por el Trainer es un elemento, y cada entrenamiento publicado en él es una versión. Una versión nueva nunca entra sola: con el elemento abierto, un owner elige cuál usa el Edge y puede volver a la anterior.
 - Sin internet: descargue el `.zip` en otro equipo, o use **Guardar el .zip para llevarlo a otro DataHawk**, y después **Enviar archivo** (owner).
 - En el Controller, un owner también puede enviarlo: **Enviar a los Edges y Trainers**. Los modelos que encuentran objetos van por Controller › Modelos.
 - Los archivos no van en la copia de seguridad: después de restaurar en otro equipo, descárguelos de nuevo.
@@ -2647,7 +2692,7 @@ Entrena modelos con las fotos de la propia persona. No recoge tags ni ejecuta au
 
 - Datos de la instalación, arriba: botones **Cambiar nombre**, **Cambiar**
 - Panel **Apariencia**: botones **Oscuro**, **Claro**, **Sistema**
-- Panel **Actualizaciones**: **Comprobación** (opciones: Manual (solo cuando haga clic en Comprobar) | Automática: comprobar y avisar | Automática: comprobar y aplicar; predeterminado: Manual (solo cuando haga clic en Comprobar)); **Incluir versiones preliminares** (casilla, viene desmarcada); botones **Subir paquete**, **Comprobar**, **Aplicar**, **Guardar**
+- Panel **Actualizaciones**: **Comprobación** (opciones: Manual (solo cuando haga clic en Comprobar) | Automática: comprobar y avisar | Automática: comprobar y aplicar; predeterminado: Manual (solo cuando haga clic en Comprobar)); **Incluir versiones preliminares** (casilla, viene desmarcada); botones **Subir paquete**, **Comprobar**, **Aplicar**, **Guardar**, **Abrir**
 - Panel **Modo de operación**: botones **Cambiar**
 - Panel **Copia de seguridad y restauración**: botones **Exportar**, **Restaurar**, **Configurar**, **Ver**, **Restablecer**, **Eliminar**
 
@@ -2796,6 +2841,9 @@ No hay un límite fijo de dispositivos ni de tags; el tiempo de respuesta del PL
 | Un complemento no se instala en el Edge | ¿El Controller está en línea y en la 1.0.26 o más nueva? ¿El elemento ya está en él? Si no, un owner debe descargarlo |
 | La inspección cuenta mal | Luz o reflejos que cambian, fondo poco liso, **Fondo** equivocado o tamaño mínimo y máximo. Use **Ajustar con la imagen** |
 | La inspección falla por sombra, brillo o fondo oscuro | Bloque **Preparar imagen** antes, con **Uniformar la luz** o **Quitar o conservar colores** |
+| La inspección falla porque la pieza llega girada o fuera de lugar | En la pestaña **Preparar imagen**, **Alinear la pieza**. El área de la inspección debe quedar dentro de la pieza |
+| **Contar pasos** cuenta de menos o de más | Fotos muy espaciadas (use **Siempre (intervalo fijo)** cada 100 ms), objetos en contacto (use un modelo de IA), tamaño mínimo y máximo o línea mal ubicada |
+| No se usa la tarjeta gráfica | ¿El elemento **Tarjeta gráfica** está instalado en este equipo? En **Dónde se ejecuta cada modelo** aparece el motivo de cada modelo. Actualice el driver |
 | La pintura incompleta, manchada o sucia no se cuenta | En **Contar y medir objetos**, **Separar del fondo** › **Por el color**. Después ajuste **Densidad mínima** y **Unir puntos a hasta** |
 | No se lee el código de barras | Foco, luz y tamaño: la barra más fina necesita 2 píxeles en la imagen. Acerque la cámara o aumente la resolución |
 | No se lee el texto o el código DOT | ¿Se descargó el modelo de lectura? Letras de unos 20 píxeles de alto, foco y luz fuerte de lado. Neumático entero en la foto: **Enderezar el neumático** |
@@ -2917,6 +2965,7 @@ Una etiqueta sin código legible también se rechaza. Pruebe antes con un tag de
 
 ## 18. Preguntas frecuentes
 
+- **¿Dónde está el manual?** En **Configuración** › **Manual de uso** › **Abrir**. En los editores, haga clic derecho en un bloque o elemento y elija **Ayuda**.
 - **¿Cómo cambio el puerto 5080?** En el archivo `appsettings.json` de la carpeta de instalación, en `"Urls": "http://0.0.0.0:5080"`. Después reinicie el servicio y abra el nuevo puerto en el firewall.
 - **¿Cómo reinicio el servicio?** Windows: Servicios de Windows, servicio `DataHawk`, o `Restart-Service DataHawk` en PowerShell como Administrador. Linux: `sudo systemctl restart datahawk`.
 - **¿Dónde están los registros?** En el menú **Registros** y en la carpeta `logs` de la instalación.

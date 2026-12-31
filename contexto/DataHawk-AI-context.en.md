@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.26. Language of the screen names: English.
+DataHawk version described: 1.0.27. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -151,7 +151,7 @@ The side bar shows icons; the name appears on hover.
 | Local database | Internal SQLite database: tables, data and SQL console |
 | Variables | Local variables and custom types (JSON) |
 | Services | Tabs **APIs**, **Shared folders**, **Printing** and **Vision** (cameras and AI models, Admin and owner only) |
-| Store | Everything downloaded separately: ready-made AI models, the ones trained by you and ffmpeg for the cameras (Admin and owner) |
+| Store | Everything downloaded separately: ready-made AI models, the ones trained by you and ffmpeg for the cameras and the graphics card library (Admin and owner) |
 | Controller | **Services** (Email, MQTT broker and others) and, depending on the mode, **Edges** or **Link**. On a Gateway Controller there are also **Models** (AI models) and **Topology** (network map) |
 | Users | Registration of users |
 | Logs | System log, with filters and download |
@@ -964,7 +964,7 @@ Outputs of the **Trigger** node, by type:
 | Based on values | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | Job (scheduled) | `started`, `firing`, `value`, `previous`, `time`, `finished` |
 | MQTT message | `started`, `firing`, `value`, `topic`, `previous`, `time`, `finished` |
-| On demand | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `item`, `index`, `time`, `finished` |
+| On demand | `started`, `firing`, `value`, `panel`, `screen`, `element`, `event`, `user`, `item`, `index`, `time`, `finished` |
 | Alert | `started`, `firing`, `message`, `machine`, `code`, `metric`, `unit`, `value`, `type`, `severity`, `source`, `start`, `end`, `id`, `time`, `finished` |
 
 `firing` is the number of the firing. `item` and `index` only have a value when the command came from a list item. In Job (scheduled), `value` is the scheduled time.
@@ -1012,7 +1012,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.26**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.27**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1371,10 +1371,24 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 #### Analyze image
 - Inputs: `image`, `trigger`
 - Outputs: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
-- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. A model taught to find defects gives in "passed" whether the part passed and in "items" where it is different. "confidence" goes from 0 to 1.
+- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. A model of the exact outline also gives the angle and the area; one of posture says in "lying" and "inArea" whether someone is lying down or in the danger area, only as a warning; one of depth estimates how near, the height and the volume. A model taught to find defects gives in "passed" whether the part passed and in "items" where it is different. "confidence" goes from 0 to 1.
 - Panel:
   - **Camera** (list: choose an item)
   - **AI model** (list: choose an item)
+
+#### Count passing objects
+- Inputs: `image`, `reset`, `trigger`
+- Outputs: `count`, `crossed`, `amount`, `forward`, `backward`, `classes`, `items`, `image`, `ok`, `error`
+- What it does: Follows each object from one image to the next and counts those that cross a line you draw. Finds objects without training or with an AI model from the library. "count" is the total and "crossed" is true in the image in which it changed. The total stays in memory while the trigger is running; "reset" sets it to zero.
+- Panel:
+  - **Camera** (list: choose an item)
+
+#### Detect motion
+- Inputs: `image`, `reset`, `trigger`
+- Outputs: `moving`, `stopped`, `changed`, `movement`, `seconds`, `image`, `ok`, `error`
+- What it does: Says whether the area is moving or stopped (a belt that stopped, for example), or whether something entered it. The outputs change with the chosen type. It is a warning only and does not replace a safety device.
+- Panel:
+  - **Camera** (list: choose an item)
 
 #### Keep photo for training
 - Inputs: `image`, `confidence`, `trigger`
@@ -1611,7 +1625,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 
 ### Vision blocks
 
-- There are five: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI (only the types that read text use AI); **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. They run per trigger, one photo at a time: an automation has no continuous video analysis and no tracking of moving objects.
+- There are seven: **Capture image** takes the photo; **Prepare image** treats the photo without AI before the inspection; **Inspect image** inspects without AI (only the types that read text use AI); **Analyze image** uses an AI model; **Keep photo for training** sends a copy to the Trainer. **Count passing objects** and **Detect motion** compare each photo with the previous ones. All of them run per trigger, one photo at a time; these two need a **Always (fixed interval)** trigger with a short interval, such as 100 ms.
 - The image can also be prepared inside **Inspect image** and **Analyze image**, in the **Prepare image** tab of the adjustment window. It applies only to that block, and the `image` output is still the original photo. Use the **Prepare image** block when several blocks need the same prepared image.
 - **Prepare image**, **Inspect image** and **Analyze image** take their own photo when the `image` input is not wired. To use the same photo in two blocks, wire `image` of **Capture image** to both.
 - `image` is a reference that is only valid inside DataHawk for 10 minutes: it cannot be saved to a file or database, sent by email or shown on the HMI.
@@ -1621,6 +1635,11 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - `items` is a JSON list. In **Count and measure objects**, each item has `color`, `shape` (`circle`, `square`, `rectangle`, `triangle`, `oval` or `other`), `x`, `y`, `diameter`, `width`, `height`, `angle`, `length`, `breadth`, `holes`, `holeDiameters`, `roundness`, `density` (how much of the object is filled, from 0 to 100), `hex` and, once calibrated, `diameterMm`. In AI detection, it has `class`, `confidence`, `x`, `y`, `width` and `height`.
 - **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
 - **Analyze image** with a model that finds defects has `passed`, `difference`, `count`, `items`, `image`, `ok` and `error`. `items` gives the position and size of each different place. In `difference`, 100 is the limit the model learned.
+- **Analyze image** with an **Exact outline** or **Tilted objects** model also has `x`, `y` (center of the object it is most certain about, in pixels) and `angle` (degrees, positive clockwise); the outline one also has `area`, the sum of all of them. They help, for example, a robot pick up the part.
+- **Analyze image** with a **Body posture** model also has `lying` (someone is lying down) and `inArea` (a hand or person in the **Danger area**). It is only a warning: it may miss someone and never replaces a light curtain, an interlock or another safety device.
+- **Analyze image** with a **Depth** model has `nearness`, from 0 (farthest point of the photo) to 100 (nearest). With **Empty base** and **Known height** marked, it also has `height` and `top` in mm; with the real width given, `volume` in cm³. It is an estimate from a single photo: good for comparing (full or empty), not for measuring with precision.
+- **Count passing objects** counts the objects that cross a line. Outputs: `count` (total), `crossed` (true in the photo in which the total changed), `amount` (how much it changed), `forward`, `backward`, `classes` and `items`. The `reset` input goes back to zero. The total is kept in memory and goes back to zero when the trigger stops: to keep it, add `amount` to a variable with retain. Between two photos, each object must move less than half the distance to the next one.
+- **Detect motion** has two types. **Moving or stopped**: `moving`, `stopped`, `changed`, `movement` (%) and `seconds`. **Something entered the area**: `present`, `entered`, `left`, `coverage` (%) and `seconds`. The `reset` input starts over. It is only a warning, not a safety device.
 - **Keep photo for training**: only works on an Edge linked to a Trainer, with the camera turned on in Services › Vision › **Photos for training**. The automation does not wait for the sending. With **Only when the model was unsure**, the input `confidence` appears: wire to it the output `confidence` or `items` of **Analyze image**. `saved` tells whether the photo entered the queue and `reason` why not: `certain` (the model was sure), `interval` (still within the interval), `cameraOff` (camera turned off for training), `noTrainer` (no Trainer) or `moved` (photo cropped or rotated in **Prepare image** when only part of the camera image may be sent). Not saving is not an error.
 
 #### Types of the block **Inspect image**
@@ -1632,10 +1651,12 @@ A new block starts without a type: click **Choose what to inspect**. The type de
 | **Count and measure objects** | `passed`, `found`, `count`, `colors`, `shapes`, `items` | Plain background, contrast and constant light. Of touching parts, only circles are separated |
 | **Color or light in an area** | `passed`, `found`, `coverage`, `color`, `hex`, `brightness` | The part always stops in the same place |
 | **Barcode or QR Code** | `passed`, `found`, `text`, `format`, `count`, `codes` | A sharp code: the thinnest bar with 2 pixels or more. The input `expected` compares with a value from the automation |
-| **Compare with a good part** | `passed`, `difference`, `count`, `items` | The part stops in the same position: small shifts and light are compensated; rotation is not |
+| **Compare with a good part** | `passed`, `difference`, `count`, `items` | The part stops in the same position: small shifts and light are compensated; for rotation, use **Align the part** first |
 | **Position and angle of the part** | `passed`, `found`, `angle`, `flipped`, `offset`, `x`, `y`, `match` | Outline over a plain background |
-| **Measure a distance** | `passed`, `found`, `value`, `edges`, `distances` | Line at a right angle to the edges |
+| **Measure width, angle or diameter** | `passed`, `found`, `value`, `smallest`, `largest`, `edges`, `distances` | Sharp edges and the camera facing the part |
 | **Liquid level** | `passed`, `found`, `level` | Empty or full to the top comes out as not found |
+| **Compare a color with the standard** | `passed`, `difference` (ΔE), `lightness`, `redGreen`, `yellowBlue`, `uneven`, `hex` | Photos from the same camera, with automatic exposure and white balance off. It does not replace a spectrophotometer |
+| **Scratches, cracks and stains** | `passed`, `found`, `count`, `scratches`, `stains`, `coverage`, `longest`, `items` | A regular surface: drawings, holes and edges count as defects. Side light shows scratches better |
 | **Read text** | `passed`, `found`, `text`, `confidence`, `agreed`, `count`, `lines` | Letters about 20 pixels high. For raised text, light coming from the side. Accepts the input `expected` |
 | **Read the DOT code of a tire** | `passed`, `found`, `code`, `plant`, `week`, `year`, `confidence`, `agreed`, `lines` | The side of the tire with the complete code, including the date. Accepts the input `expected` |
 
@@ -1657,12 +1678,17 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
 - Barcode or QR Code: **What to read**, **The code**, **Is equal to**, **Starts with**, **Contains**. Types: **Barcode**, **QR Code**, **Data Matrix** and **PDF417, Aztec**; with nothing selected, it reads all of them. With **The code** empty, any code passes. The value of the input `expected` replaces the typed one; if it is wired and arrives empty, the inspection fails.
 - Compare with a good part: **Use this image as the good part**, **Sensitivity**, **Ignore smaller than**, **Difference up to**.
 - Position and angle of the part: **Use this image as the right position**, **Background**, **Turned up to**, **Out of place up to**.
-- Measure a distance: **Distance**, **From the first to the last edge**, **Largest dark stretch**, **Largest light stretch**, **Minimum**, **Maximum**.
+- Measure width, angle or diameter: **Measure** chooses between **Width or gap**, **Angle**, **Diameter** and **Distance at a single point**. The edge is read at many points of the strip, and dirt or burrs are left out. The wider it is, the more precise, as long as the edge is straight all along it. For the angle, **Use only the first edge** measures the slope from the horizontal. For the diameter, choose **Outer edge** or **Inner edge**. In **Distance at a single point**, the line must be at a right angle to the edges: **Distance**, **From the first to the last edge**, **Largest dark stretch**, **Largest light stretch**, **Minimum**, **Maximum**.
+- Compare a color with the standard: Drag over the image to mark a smooth part of the color, without shine or shadow. **Use the color of this image as the standard**: Put a part with the right color in front of the camera, take a new image and save it. **White paper (optional)**: Leave a white or light gray card always in view and mark it. If the lamp changes, the change is discounted. **Difference up to (ΔE)**: 1 is barely noticeable; above 5 it stands out. **Uneven up to (ΔE)**: Largest difference between a piece of the area and its average color.
+- Scratches, cracks and stains: Drag over the image to mark only the surface, without the edges of the part. **Scratches and cracks**, **Stains and dots** (With nothing selected, it looks for both.), **Sensitivity**, **Defects up to**. To get sizes in mm, use the Ruler on something of known size.
 - Liquid level: **Liquid**, **Minimum**, **Maximum**, **Value at the bottom**, **Value at the top**.
 - Read text and Read the DOT code of a tire: the first time, an owner downloads the reading model in the window itself or in the Store. **Reading model** can be **Fast**, **Large** (about 4 times slower), **Mine** or **Trained**, with a reader trained on a Trainer instance. The value read can be compared with a text, a beginning or a format, where `#` is a number, `@` a letter and `?` any character. **Minimum certainty** starts at 80%. **Photos to confirm** (up to 5) only passes if most of them read the same, and does not apply with a photo wired to `image`. With **Whole tire in the photo**, use the adjustment **Straighten the tire**. A date misread as another possible date is not noticed: check with real photos before relying on it.
 - Analyzing with a defect model: **Accepted difference**. 100 is what it learned from the good parts. Lower it to find smaller defects; raise it if good parts are rejected. **This part is good** saves the rejected photo as a good part; teach again for it to count.
 - Tolerance, sensitivity and limits start at values that work for a test; adjust them with good and bad parts.
 - Analyze: **Minimum confidence (%)** (default 50), **Only these classes** (in detection models with named classes) and **Area**.
+- Analyze (**Body posture**): **Mark on the image** draws the **Danger area**, **Warn when this enters:** **A hand** / **Any part of the body**.
+- Analyze (**Depth**): **What to measure**, **Empty base** (Drag over an empty part of the table or conveyor: it is height zero.), **Known height** (Drag over the top of an object of known height that always stays in view.), **Its real height (mm)**, **Real width of the marked area (mm), for the volume**.
+- **Count passing objects** and **Detect motion** › **Adjust with the image**: **How to find the objects** (**What moves over the background**, **Contrast with the background**, **A color**, **An AI model**), **Counting line** (Drag on the image from one side of the belt to the other, in the middle of the way. Hold Shift for a straight line.), **What counts** (**Only in the direction of the arrow**, **In both directions**, **In the direction of the arrow, minus those that return**), **Forget what is stopped after** (What stays stopped for longer becomes part of the background. If the belt usually stops, choose a longer time than the stops.), **Stopped after**, **Use this image as the empty area**. Without a camera, a photo is only good for drawing the line and the area. Connect a camera to see the block working.
 - To analyze only one part, drag over the image. **Whole image** undoes it.
 - Prepare: **Add adjustment** adds an adjustment; they are done from top to bottom, up to 20, and the original photo does not change. Adjustments:
   - **Even out the light**: Takes out shadows and one side brighter than the other.
@@ -1677,9 +1703,10 @@ Open: select the block **Prepare image**, **Inspect image** or **Analyze image**
   - **Crop**: Keeps only one part of the photo.
   - **Rotate**: For a camera installed sideways or upside down.
   - **Straighten the tire**: Turns the curved sidewall into a straight strip, to read the text. It has **Mark the tire**, **Outer edge**, **Inner edge** and **Center of the tire** (**Find it** or **Always here**).
+  - **Align the part**: Finds the part and puts it back in place and straight, before inspecting. **Mark the part**: With the part in the right position, mark it or a detail that never changes, such as a logo or a corner. A larger detail aligns better. **Turned up to, to each side**, **Minimum similarity**. If the part does not show up, the inspection fails. It does not correct a change in distance. Keep the inspection area inside the part: the background turns along with the correction.
 - Fields of the adjustments: **Even out the light** has **Strength** and **Size of the shadows**. **Remove or keep colors** has **Remove them** or **Keep only them**, **Pick on the image**, **Accepted color variation** and **Fill with**: with white, choose the light background in **Inspect image**; with black, the dark one. **Only black and white** has **Automatic** or **Manual** (with **Turns white above**) and **Swap black and white**. **Crop** uses **Draw on the image**. Each adjustment has **Turn off**, **Move up**, **Move down** and **Remove**; **Before** and **After** compare the result.
 - After cropping or rotating, redo the positions, areas and calibration of the following blocks. Wire the output `image` of **Prepare image** to the input `image` of the next block.
-- To measure in millimeters: in **Count and measure objects**, click an object of known size, type the real measure and click **Calibrate**; in **Measure a distance**, use **Real distance (mm)**. It is only valid with a fixed camera and the objects always at the same distance.
+- To measure in millimeters: in **Count and measure objects**, click an object of known size, type the real measure and click **Calibrate**; in **Measure width, angle or diameter**, use **Real measure (mm)**. It is only valid with a fixed camera and the objects always at the same distance.
 
 ### Operations of the Handle text block
 
@@ -1912,26 +1939,27 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "Button"
 
-- **Events › Click**: **Action** (options: Write a value | Invert (on/off) | Only while pressed | Pulse | Add to the current value | Run an automation; default: Write a value); **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?)
+- **Events › Click**: **Action** (options: Write a value | Invert (on/off) | Only while pressed | Pulse | Add to the current value | Run an automation | Open a dialog box; default: Write a value); **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No)
 - With **Action** = Invert (on/off): shows **Value for on** (e.g. `1`); **Value for off** (e.g. `0`); hides **Value to write**
-- With **Action** = Only while pressed: shows **Value while pressed** (e.g. `1`); **Value when released** (e.g. `0`); hides **Value to write**, **Question before sending (optional)**
+- With **Action** = Only while pressed: shows **Value while pressed** (e.g. `1`); **Value when released** (e.g. `0`); hides **Value to write**, **Question before sending (optional)**, **Ask for user and password first**
 - With **Action** = Pulse: shows **Value of the pulse** (e.g. `1`); **Value afterwards** (e.g. `0`); **Pulse time (ms)** (e.g. `500`); hides **Value to write**
 - With **Action** = Add to the current value: shows **Value to add (negative subtracts)** (default: `1`); **Minimum**; **Maximum**; hides **Value to write**
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)**; hides **Writes to**, **Value to write**
+- With **Action** = Open a dialog box: shows **Dialog box** (options: + Message | + Numeric keypad | + Full keyboard | + User and password); hides **Writes to**, **Value to write**, **Question before sending (optional)**, **Ask for user and password first**
 - **Name** (default: `button1`); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Text** (default: `Button`); **Text when on**; **Text size** (default: `20`); **Color** (default: `#FFFFFF`); **Bold** (checkbox, checked by default); **Background** (default: `#2563EB`); **Color when on** (default: `#15803D`); **Border** (default: no color); **Rounded corners** (default: `10`)
 
 #### Panel of the element "Switch"
 
 - **Name** (default: `switch1`)
-- **Command**: **Action** (options: Turn on and off | Run an automation; default: Turn on and off); **Writes to** (options: Tag | Local variable); **Value for on** (default: `1`); **Value for off** (default: `0`); **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
+- **Command**: **Action** (options: Turn on and off | Run an automation; default: Turn on and off); **Writes to** (options: Tag | Local variable); **Value for on** (default: `1`); **Value for off** (default: `0`); **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Text** (default: `Switch`); **Text size** (default: `18`); **Color** (default: `#E6E8EB`); **Color when on** (default: `#22C55E`); **Color when off** (default: `#4B5563`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); hides **Writes to**, **Value for on**, **Value for off**
 
 #### Panel of the element "Selector"
 
 - **Name** (default: `selector1`)
-- **Command**: **Action** (options: Write the chosen option | Run an automation; default: Write the chosen option); **Writes to** (options: Tag | Local variable); **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
+- **Command**: **Action** (options: Write the chosen option | Run an automation; default: Write the chosen option); **Writes to** (options: Tag | Local variable); **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Options**: **Value** (default: `1`); **Text** (default: `Option 1`); color (`#RRGGBB`)
 - **Appearance**: **Orientation** (options: Horizontal | Vertical; default: Horizontal); **Text size** (default: `16`); **Color of the open screen** (default: `#2563EB`); **Rounded corners** (default: `8`)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); hides **Writes to**
@@ -1939,7 +1967,7 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 #### Panel of the element "Number field"
 
 - **Name** (default: `numberField1`)
-- **Command**: **Action** (options: Write the entered value | Run an automation; default: Write the entered value); **Writes to** (options: Tag | Local variable); **Minimum**; **Maximum**; **Question before sending (optional)** (E.g.: Start the line?); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
+- **Command**: **Action** (options: Write the entered value | Run an automation; default: Write the entered value); **Writes to** (options: Tag | Local variable); **Minimum**; **Maximum**; **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No); **Show the state of** (options: Same as the command | Tag | Local variable | Data of this HMI; default: Same as the command)
 - **Appearance**: **Title**; **Unit**; **Decimal places**; **Text size** (default: `20`); **Color** (default: `#E6E8EB`); **Background** (default: `#0B0D10`); **Border** (default: `#4B5563`); **Rounded corners** (default: `8`)
 - With **Action** = Run an automation: shows **Automation** (list: choose an item); hides **Writes to**
 
@@ -1970,9 +1998,10 @@ The button **Add rule** creates a rule. The color, the text or the visibility ch
 
 #### Panel of the element "List with your own layout"
 
-- **Events › When an item is touched**: **Action** (options: None | Run an automation | Write a value; default: None)
-- With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)** (e.g. `{id}`); **Question before sending (optional)** (E.g.: Start the line?)
-- With **Action** = Write a value: shows **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?)
+- **Events › When an item is touched**: **Action** (options: None | Run an automation | Write a value | Open a dialog box; default: None)
+- With **Action** = Run an automation: shows **Automation** (list: choose an item); **Value sent to the automation (optional)** (e.g. `{id}`); **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No)
+- With **Action** = Write a value: shows **Writes to** (options: Tag | Local variable); **Value to write** (default: `1`); **Question before sending (optional)** (E.g.: Start the line?); **Ask for user and password first** (options: No | + User and password; default: No)
+- With **Action** = Open a dialog box: shows **Dialog box** (options: + Message | + Numeric keypad | + Full keyboard | + User and password)
 - **Name** (default: `listWithYourOwnLayout1`); **Rows from** (options: None | Tag | Local variable | Data of this HMI; default: None)
 - **Appearance**: **Title**; **Item layout** (list: choose an item); **Field that identifies the item**; **Orientation** (options: Vertical | Horizontal; default: Vertical); **Items side by side** (default: `1`); **Fit the items to the list** (checkbox, checked by default); **Space between items** (default: `8`); **Maximum items** (default: `200`); **Show in pages** (checkbox, unchecked by default); **Text when the list is empty** (default: `No rows`); **Background** (default: no color); **Border** (default: no color); **Rounded corners** (default: `8`)
 - With **Show in pages** = checked: shows **Items per page** (default: `10`); **Height of the page buttons (px)** (default: `44`)
@@ -2088,7 +2117,18 @@ The elements of the Commands group write to a tag or variable, or fire an automa
 - **Run an automation**: choose a trigger of type **On demand**. The Trigger node receives the value, the panel, the screen, the element and the event. If the automation fails, the panel shows the error. Pressing again while it is running is refused.
 - **Question before sending (optional)**: asks the operator for confirmation.
 - Blocking on the screen is not enough: what must not happen has to be prevented in the PLC.
+- **Ask for user and password first**: choose a dialog box of type **User and password**. The server checks the password together with the command and refuses whatever comes without it. It does not apply to **Only while pressed**.
 - **Commands** (in the project) keeps the record of the last 90 days.
+
+### Dialog boxes
+
+Tab **Dialogs** of the HMI editor › **New dialog box**. Types: **Message**, **Numeric keypad**, **Full keyboard**, **User and password**. The boxes belong to the project, and several elements can open the same one. They take effect after publishing.
+
+- To open one: in the command of a button or in the tab **Events**, choose **Open a dialog box**. It does not apply to **Value changed**, **Turned on** and **Turned off**.
+- **Message**: icon, title, text and up to 4 buttons. Each button can run an action and open a screen. A button with no action only closes the message. `{value}` in the title or in the text shows the value linked to the box.
+- Alert that opens by itself: in the message, **Open when a condition becomes true**. Appears on every open panel of this HMI, on any screen. After it is closed, it only appears again when the condition ends and starts again. For an automation to open a message, it writes to a variable and the condition watches that variable. It is not an alarm log: with no panel open, nobody is notified.
+- **User and password**: **Who can enter** (**Any DataHawk user**, **Administrators only** or **Chosen users**). Uses the DataHawk users. The server checks the password, and the panel does not stay signed in: it is asked for each time. The automation receives the name in `user`. Asking for a password to open a screen protects only that path: what must not be done without a password needs **Ask for user and password first** in the command itself.
+- The number field, the text field and the scan field already open their own keyboard: they do not need a box.
 
 ### List with your own layout
 
@@ -2174,7 +2214,7 @@ Open: HMI project › **Panels** › **New panel**.
 
 - **Table**. Shows: a list of rows. Options: Title; Columns (empty = all); Text size; Decimal places; Color; Striped rows; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Background; Border; Rounded corners.
 - **List**. Shows: a list of rows. Options: Title; Name column; Second line column; Value column; Unit; Decimal places; Text size; Color; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Background; Border; Rounded corners.
-- **List with your own layout**. Shows: a list of rows. When the item is tapped: Run an automation, Write a value. Options: Title; Item layout; Field that identifies the item; Orientation (Vertical, Horizontal); Items side by side; Fit the items to the list; Space between items; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Text when the list is empty; Background; Border; Rounded corners.
+- **List with your own layout**. Shows: a list of rows. When the item is tapped: Run an automation, Write a value, Open a dialog box. Options: Title; Item layout; Field that identifies the item; Orientation (Vertical, Horizontal); Items side by side; Fit the items to the list; Space between items; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Text when the list is empty; Background; Border; Rounded corners.
 - **Value list**. Items: values (one per series). Options: Title; Decimal places; Text size; Color; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Background; Border; Rounded corners.
 - **Status list**. Items: values (one per series). Options: Title; Color when on; Color when off; Text size; Color; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Background; Border; Rounded corners.
 - **Alarm list**. Items: alarms. Options: Title; Text size; Text with no alarm; Blink while active; Maximum items; Show in pages; Items per page; Height of the page buttons (px); Background; Border; Rounded corners.
@@ -2220,7 +2260,7 @@ Open: HMI project › **Panels** › **New panel**.
 
 #### Commands
 
-- **Button**. Shows: an on/off value (optional). Command: Write a value, Invert (on/off), Only while pressed, Pulse, Add to the current value, Run an automation. Options: Text; Text when on; Text size; Color; Bold; Background; Color when on; Border; Rounded corners.
+- **Button**. Shows: an on/off value (optional). Command: Write a value, Invert (on/off), Only while pressed, Pulse, Add to the current value, Run an automation, Open a dialog box. Options: Text; Text when on; Text size; Color; Bold; Background; Color when on; Border; Rounded corners.
 - **Switch**. Shows: an on/off value (optional). Command: Turn on and off, Run an automation. Options: Text; Text size; Color; Color when on; Color when off; Background; Border; Rounded corners.
 - **Start and stop**. Shows: an on/off value (optional). Command: Turn on and off, Run an automation. Options: Text when on; Text when off; Text size; Color when on; Color when off; Rounded corners.
 - **Selector**. Shows: a value (optional). Items: options. Command: Write the chosen option, Run an automation. Options: Orientation (Horizontal, Vertical); Text size; Color of the open screen; Rounded corners.
@@ -2239,7 +2279,7 @@ Open: HMI project › **Panels** › **New panel**.
 
 The **Trend** chart starts empty when the screen is opened: it does not fetch old history. For history, write to the local database and use Column chart or Table with data of type Query.
 
-Limits: 100 screens, 500 elements per screen, 50 layouts, 50 data items, images up to 1.4 MB and 20 MB per project.
+Limits: 100 screens, 500 elements per screen, 50 layouts, 50 data items, 100 dialog boxes, images up to 1.4 MB and 20 MB per project.
 
 ## 11. Databases
 
@@ -2511,35 +2551,40 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 **Services** › **Vision** (Admin and owner). It has the library of **AI models** and the parts taught for finding defects. The ready-made models and ffmpeg are in the **Store**.
 
-- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download a ready-made one from the **Store** (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World and image classifiers, in 32 or 16 bits. YOLO segmentation and pose models are used only for their boxes. Not accepted: `.pt` and `.pth` (export to ONNX first) and rotated boxes (OBB).
+- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download a ready-made one from the **Store** (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World, RF-DETR Seg and YOLO segmentation (outline), YOLO OBB (tilted boxes), RTMO and YOLO pose with 17 points, Depth Anything and image classifiers, in 32 or 16 bits. An outline or posture model registered before 1.0.27 is still used only for its boxes: send the file again. Not accepted: `.pt` and `.pth` (export to ONNX first) and models of face or hand points.
 - **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. Before sending one of these models, install the item that understands the words (CLIP, 130 MB) from the **Store**; the Edges that receive the model do not need it.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
 - License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
-- The analysis runs on the processor, one at a time. 32-bit ARM does not run AI models, but the camera and **Inspect image** work. On Windows, the models need the Microsoft Visual C++ Redistributable (x64).
+- The analysis runs on the processor or, with the **Graphics card** add-on, on the graphics card, one at a time. 32-bit ARM does not run AI models, but the camera and **Inspect image** work. On Windows, the models need the Microsoft Visual C++ Redistributable (x64).
 - The model file is not included in the backup or in the `.dhproject`: after restoring or importing, use **Send the file** in the row of the model.
 - On a paired Edge, the models come from the Controller: there is no **New model** on the Edge. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
 - **Photos for training** (on an Edge linked to a Trainer; only an owner configures it): on the camera row, **Configure**: **Send photos of this camera to the Trainer**, **Project**, **Automatic photos** (**Only from automations** or from every 10 seconds to every hour) and **Part of the image that is sent**. Without this no photo leaves. **Queue and speed**: **Space for the queue (MB)** and **Maximum speed (KB/s)**. With the Trainer offline the photos wait in the queue; when it is full, the oldest are discarded.
 
 #### Store
 
-Its own menu, **Store** (Admin and owner). Up to 1.0.25, the ready-made models were in Services › Vision and in Controller › Models. Each item shows version, size, license and how to use it; when it depends on training, **Needs your photos** appears. There is a search and a filter by category.
+Its own menu, **Store** (Admin and owner). Up to 1.0.25, the ready-made models were in Services › Vision and in Controller › Models. Click an item to open it: it shows version, size, license and how to use it; when it depends on training, **Needs your photos** appears. There is a search and a filter by category.
 
 | Use | Model | Where it is used |
 |---|---|---|
 | **Read text** | PP-OCRv6 Small (31 MB) or Medium (138 MB) | **Inspect image** block. For difficult letters, train on the Trainer |
 | **Find and count objects** | RF-DETR (Nano to Large, more accurate) or YOLOX (Nano and S, faster). They know 80 common objects, such as person, car and bottle | **Analyze image** block. For your own parts, train on the Trainer |
+| **See the exact outline** | RF-DETR Seg Nano (123 MB) / Medium (139 MB) | Block **Analyze image**. Knows 80 common objects |
+| **See people's posture** | RTMO-S (40 MB) / RTMO-M (89 MB) | Block **Analyze image**. Only a warning, never safety |
+| **Estimate height and volume** | Depth Anything V2 Small (99 MB) | Block **Analyze image**. An estimate |
 | **Mark with one click** | SAM 2.1 (156 MB) | Only when marking photos on the Trainer, not in automations |
 | **Find defects** | Already included | **Teach** with photos of good parts, below |
 | **Classify the photo** | Downloaded by the Trainer | Train on the Trainer and use in **Analyze image** |
 | Look for what you write (YOLO-World) | CLIP word reader (130 MB) | When registering a YOLO-World model in Services › Vision |
 | **Cameras and video** | ffmpeg | RTSP and USB cameras. Install it on each computer that receives the cameras |
+| **Graphics card** | ONNX Runtime WebGPU (45 MB), NVIDIA, AMD and Intel cards | On the computer that analyzes the images |
 | **Trained by you** | What your Trainer published on the Controller | **Analyze image** or, if it reads text, **Inspect image** |
 
 - **Standalone and Controller**: an owner uses **Download**. What is downloaded on the Controller is stored there, and the linked instances install from it, without internet.
 - **Linked Edge or Trainer**: **Install** brings from the Controller what it already has (**On the Controller**). If **Not on the Controller yet** appears, an owner uses **Download and install**: the file goes to the Controller first and is then installed. An Admin only installs what the Controller already has. With the Controller offline, or on a version before 1.0.26, nothing new is installed: update the Controller first.
 - ffmpeg is downloaded straight to the computer that uses it, by an owner only.
-- **Trained by you**: each model published by the Trainer is an item, and each training published in it is a version. A new version never comes in by itself: in **Details and versions**, an owner chooses which one the Edge uses and can go back to the previous one.
+- **Graphics card** (only an owner installs it): Install it on the computer that analyzes the images. Nothing changes in the automations: the first time each model is used, DataHawk checks it on the card and only moves it there if the answer is the same and faster. If the card fails, the model goes back to the processor by itself. The models of **Analyze image** and the ones that read text use the card. On Linux, it needs the driver and Vulkan. In the open item: **Where each model runs**, **Use only the processor**, **Check the models again**.
+- **Trained by you**: each model published by the Trainer is an item, and each training published in it is a version. A new version never comes in by itself: with the item open, an owner chooses which one the Edge uses and can go back to the previous one.
 - Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then **Send file** (owner).
 - On the Controller, an owner can also push it: **Send to Edges and Trainers**. The models that find objects go through Controller › Models.
 - The files are not in the backup: after restoring on another computer, download them again.
@@ -2647,7 +2692,7 @@ It trains models with the person's own photos. It does not collect tags or run a
 
 - Installation data, at the top: buttons **Rename**, **Change**
 - Panel **Appearance**: buttons **Dark**, **Light**, **System**
-- Panel **Updates**: **Checking** (options: Manual (only when I click Check) | Automatic: check and notify | Automatic: check and apply; default: Manual (only when I click Check)); **Include pre-releases** (checkbox, unchecked by default); buttons **Upload package**, **Check**, **Apply**, **Save**
+- Panel **Updates**: **Checking** (options: Manual (only when I click Check) | Automatic: check and notify | Automatic: check and apply; default: Manual (only when I click Check)); **Include pre-releases** (checkbox, unchecked by default); buttons **Upload package**, **Check**, **Apply**, **Save**, **Open**
 - Panel **Operating mode**: buttons **Change**
 - Panel **Backup and restore**: buttons **Export**, **Restore**, **Configure**, **View**, **Reset**, **Remove**
 
@@ -2796,6 +2841,9 @@ There is no fixed limit of devices or tags; the response time of the PLC usually
 | An add-on does not install on the Edge | Is the Controller online and on 1.0.26 or newer? Does it already have the item? If not, an owner needs to download it |
 | The inspection counts wrong | Changing light or reflections, background that is not plain, wrong **Background**, or minimum and maximum size. Use **Adjust with the image** |
 | The inspection fails because of shadow, glare or a dark background | **Prepare image** block before it, with **Even out the light** or **Remove or keep colors** |
+| The inspection fails because the part arrives rotated or out of place | In the tab **Prepare image**, **Align the part**. The inspection area must be inside the part |
+| **Count passing objects** counts too few or too many | Photos too far apart (use **Always (fixed interval)** every 100 ms), touching objects (use an AI model), minimum and maximum size or a badly placed line |
+| The graphics card is not used | Is the item **Graphics card** installed on this computer? **Where each model runs** shows the reason for each model. Update the driver |
 | Patchy, stained or dirty paint is not counted | In **Count and measure objects**, **Separate from the background** › **By color**. Then adjust **Minimum density** and **Join points up to** |
 | The bar code is not read | Focus, light and size: the thinnest bar needs 2 pixels in the image. Move the camera closer or raise the resolution |
 | The text or the DOT code is not read | Was the reading model downloaded? Letters about 20 pixels high, focus and strong light from the side. Whole tire in the photo: **Straighten the tire** |
@@ -2917,6 +2965,7 @@ A label without a readable code also fails. Test with a test tag first.
 
 ## 18. Frequently asked questions
 
+- **Where is the manual?** In **Settings** › **User manual** › **Open**. In the editors, right-click a block or element and choose **Help**.
 - **How do I change port 5080?** In the file `appsettings.json` of the installation folder, in `"Urls": "http://0.0.0.0:5080"`. Then restart the service and open the new port in the firewall.
 - **How do I restart the service?** Windows: Windows Services, service `DataHawk`, or `Restart-Service DataHawk` in PowerShell as Administrator. Linux: `sudo systemctl restart datahawk`.
 - **Where are the logs?** In the **Logs** menu and in the `logs` folder of the installation.
