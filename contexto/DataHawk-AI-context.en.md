@@ -1,6 +1,6 @@
 # DataHawk context for AI assistants
 
-DataHawk version described: 1.0.27. Language of the screen names: English.
+DataHawk version described: 1.0.28. Language of the screen names: English.
 
 This file was written for an AI (ChatGPT, Claude, Gemini, Copilot or another). The person who attached it wants help to install, configure, build automations or design screens in DataHawk.
 
@@ -119,7 +119,7 @@ Only an **owner** can:
 - install and remove add-ons, update DataHawk, change the operation mode and remove the installation;
 - pair and manage Edges;
 - configure what is in Controller › Services (Email, MQTT broker, history database, backup of the Edges, backup of the local database of the Edges, time synchronization);
-- link an Edge to a Trainer, choose the cameras that send photos, send AI models to the Edges and turn on the topology map.
+- link an Edge to a Trainer, choose the cameras that send photos, change or go back to a version of an AI model on an Edge and turn on the topology map.
 
 If the person does not see a button, the first suspect is their profile.
 
@@ -733,6 +733,7 @@ A camera gives images to the vision blocks of the automations. DataHawk does not
 - **IP camera**: RTSP video. The address changes with the manufacturer and is in the camera manual; the format is `rtsp://<ip>:554/<path>`. Type the user and password in their own fields, not in the address.
 - **USB**: connected to the computer where DataHawk runs, not to the computer with the browser. On Linux, the service user must be in the `video` group.
 - **HTTP photo**: an address that returns one JPEG per request. **HTTP video**: continuous MJPEG.
+- **TCP photo**: the camera or barcode reader sends each photo over a TCP connection, in JPEG, PNG or BMP (RAW and TIFF do not work). In **Who starts the connection**, choose whether the reader connects to DataHawk (enter the **TCP port**; in the reader, use the DataHawk IP and that port; the firewall must allow it) or DataHawk connects to the reader (**Reader address** and **TCP port**). A manufacturer header before the photo is ignored. To act on each photo, use the trigger "Photo received".
 - RTSP and USB need **ffmpeg**, installed only once by an owner in **Store** › **Cameras and video** › **Install**. Without internet, use the icon **Install from a file (computer without internet)**. Photo and video over HTTP do not need it.
 - The only point of the camera is `online`, created automatically: true while the camera responds. Use it in a "Based on values" trigger to warn when the camera stops.
 - Only Admin and owner see the live image, on the device screen.
@@ -741,7 +742,7 @@ A camera gives images to the vision blocks of the automations. DataHawk does not
 
 Open: **Devices** › **New device** › **Camera** › **IP or USB camera** › **Continue**.
 
-- Choose: **IP camera** (default): RTSP video; **USB**: On the DataHawk computer; **HTTP photo**: One JPEG per request; **HTTP video**: Continuous MJPEG
+- Choose: **IP camera** (default): RTSP video; **USB**: On the DataHawk computer; **HTTP photo**: One JPEG per request; **HTTP video**: Continuous MJPEG; **TCP photo**: The reader sends each photo
 - **Camera name** (required; e.g. `Line 1 camera`)
 - **Address** (e.g. `rtsp://192.168.0.64:554/stream1`)
 - **Username**
@@ -753,6 +754,7 @@ Open: **Devices** › **New device** › **Camera** › **IP or USB camera** ›
 - With **USB**: shows **USB camera** (list: choose an item); **Resolution** (options: Camera default | 640 × 480 | 800 × 600 | 1280 × 720 | 1280 × 960 | 1920 × 1080 | 2592 × 1944 | 3840 × 2160; default: Camera default); button **Look again**; hides **Address**, **Username**, **Password**, **Receive the video by UDP (the default is TCP)**
 - With **HTTP photo**: shows **Address** (e.g. `http://192.168.0.64/snapshot.jpg`); **Accept a self-signed HTTPS certificate** (checkbox, unchecked by default); hides **Images per second**, **Receive the video by UDP (the default is TCP)**
 - With **HTTP video**: shows **Address** (e.g. `http://192.168.0.64/video.mjpg`); **Accept a self-signed HTTPS certificate** (checkbox, unchecked by default); hides **Receive the video by UDP (the default is TCP)**
+- With **TCP photo**: shows **Who starts the connection** (options: The reader connects to DataHawk | DataHawk connects to the reader; default: The reader connects to DataHawk); **TCP port** (default: `5025`); **Accept only from this IP** (e.g. `Any reader`); hides **Address**, **Username**, **Password**, **Images per second**, **Receive the video by UDP (the default is TCP)**
 - Buttons: **Test and see the image**, **Save**
 
 **Test and see the image** uses what is typed, without saving: check the image before clicking **Save**.
@@ -877,6 +879,8 @@ The **Record** of the project shows manual runs, errors and what the Log block w
 
 **MQTT message**: runs once per message of the topic, in order. Up to 1000 messages wait in the queue. **Value extraction (empty = whole message)** accepts the rules of section 5 (example: `json:temp`).
 
+**Photo received**: runs once per photo received by a camera of the type TCP photo, in order. In **Camera that receives the photos**, choose the camera. Trigger outputs: `image` (connect it to the vision blocks), `text` (what the reader wrote before the photo on the same connection, such as the code read), `width`, `height` and `time`. Up to 100 photos or 64 MB wait in the queue.
+
 **On demand**: runs only when it is called, by a command on an HMI screen (the link is made in the HMI element) or by the **Run automation** block of another trigger.
 
 **Alert**: only in a Gateway Controller with the history database. Runs when an alert starts or ends.
@@ -939,6 +943,16 @@ Open: project › **New trigger** › **Trigger type** = **MQTT message**.
 - **Topic (accepts + and #)** (e.g. `factory/+/alarms`)
 - **Value extraction (empty = whole message)** (e.g. `json:sensor.temp  ·  field:2  ·  kv:T`)
 - **Ignore retained messages (the last value the broker delivers on subscribing)** (checkbox, checked by default)
+- **Maximum time of a run (ms)** (default: `30000`)
+- **Start active** (checkbox, checked by default)
+- Buttons: **Create and open the editor**
+
+##### Photo received
+
+Open: project › **New trigger** › **Trigger type** = **Photo received**.
+
+- **Name** (required; E.g.: Target calculation every 5 s)
+- **Camera that receives the photos** (list: choose an item)
 - **Maximum time of a run (ms)** (default: `30000`)
 - **Start active** (checkbox, checked by default)
 - Buttons: **Create and open the editor**
@@ -1012,7 +1026,7 @@ Conditions of the "Based on values" trigger and of the Compare block (in Compare
 
 - The block is marked with an error, what depends on its outputs does not run, the trigger counts one more error and the message goes to the project log. The independent branches continue.
 - The `error` output carries the message in the failures the block handles: reading a tag or variable without a good value, HTTP status other than 2xx, SOAP Fault, printing, email, procedure, JSON field that does not exist, Read MQTT without a message and C# blocks.
-- **Limitation of version 1.0.27**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
+- **Limitation of version 1.0.28**: in Write tag, Write variable, Send (TCP/serial), Publish MQTT, Query table, Insert into table and in the three local database blocks, the failure may appear only in the project log, without a value in `error`. The same goes for an API that does not answer. What is wired to `error` may not run.
 - To react safely to a failure of these blocks, mark before and confirm after: write `true` to a variable `Write_Failed`; wire its `ok` to ⏵ of the block that can fail; wire the `ok` of that block to ⏵ of another Write variable that writes `false`. If the variable stays `true`, it failed. In a "Based on values" trigger on it, use **Hold for (ms)** with a time longer than that of the operation.
 
 ### Formula
@@ -1371,7 +1385,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 #### Analyze image
 - Inputs: `image`, `trigger`
 - Outputs: `found`, `count`, `classes`, `items`, `class`, `confidence`, `image`, `ok`, `error`
-- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. A model of the exact outline also gives the angle and the area; one of posture says in "lying" and "inArea" whether someone is lying down or in the danger area, only as a warning; one of depth estimates how near, the height and the volume. A model taught to find defects gives in "passed" whether the part passed and in "items" where it is different. "confidence" goes from 0 to 1.
+- What it does: Analyzes the image with an AI model from the library (Services › Vision). A detection model gives how many objects of each class it found and where; a classification model gives the class of the whole image. A model of the exact outline also gives the angle and the area; one of points of the part says where each point is, with the angle and the distance between two of them; one of posture says in "lying" and "inArea" whether someone is lying down or in the danger area, only as a warning; one of depth estimates how near, the height and the volume. A model taught to find defects gives in "passed" whether the part passed and in "items" where it is different. "confidence" goes from 0 to 1.
 - Panel:
   - **Camera** (list: choose an item)
   - **AI model** (list: choose an item)
@@ -1636,6 +1650,7 @@ In every block, `trigger` is the ⏵ input. "Panel" is the fields that appear on
 - **Analyze image** with a classification model has the outputs `found`, `class`, `confidence`, `scores`, `image`, `ok` and `error`. `confidence` goes from 0 to 1.
 - **Analyze image** with a model that finds defects has `passed`, `difference`, `count`, `items`, `image`, `ok` and `error`. `items` gives the position and size of each different place. In `difference`, 100 is the limit the model learned.
 - **Analyze image** with an **Exact outline** or **Tilted objects** model also has `x`, `y` (center of the object it is most certain about, in pixels) and `angle` (degrees, positive clockwise); the outline one also has `area`, the sum of all of them. They help, for example, a robot pick up the part.
+- **Analyze image** with a **Points of the part** model, trained on the Trainer, also has `x`, `y` (centre of the part), `angle` (from -180 to 180 degrees, 0 points to the right, positive clockwise) and `distance` (in pixels or mm) between the two points chosen in **Measure between**. `measured` is false when one of the two is not visible in the photo. In `items`, `points` gives the position of all of them.
 - **Analyze image** with a **Body posture** model also has `lying` (someone is lying down) and `inArea` (a hand or person in the **Danger area**). It is only a warning: it may miss someone and never replaces a light curtain, an interlock or another safety device.
 - **Analyze image** with a **Depth** model has `nearness`, from 0 (farthest point of the photo) to 100 (nearest). With **Empty base** and **Known height** marked, it also has `height` and `top` in mm; with the real width given, `volume` in cm³. It is an estimate from a single photo: good for comparing (full or empty), not for measuring with precision.
 - **Count passing objects** counts the objects that cross a line. Outputs: `count` (total), `crossed` (true in the photo in which the total changed), `amount` (how much it changed), `forward`, `backward`, `classes` and `items`. The `reset` input goes back to zero. The total is kept in memory and goes back to zero when the trigger stops: to keep it, add `amount` to a variable with retain. Between two photos, each object must move less than half the distance to the next one.
@@ -2551,42 +2566,55 @@ Open: **Controller** › **Services** › **Email** › **New account** (owner o
 
 **Services** › **Vision** (Admin and owner). It has the library of **AI models** and the parts taught for finding defects. The ready-made models and ffmpeg are in the **Store**.
 
-- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download a ready-made one from the **Store** (below), train one on a **Trainer** instance (section 13) or send one made outside DataHawk. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World, RF-DETR Seg and YOLO segmentation (outline), YOLO OBB (tilted boxes), RTMO and YOLO pose with 17 points, Depth Anything and image classifiers, in 32 or 16 bits. An outline or posture model registered before 1.0.27 is still used only for its boxes: send the file again. Not accepted: `.pt` and `.pth` (export to ONNX first) and models of face or hand points.
+- The blocks analyze with **ONNX** files, up to 1 GB. There are three ways: download a ready-made one from the **Store** (below), train one on a **Trainer** instance (section 13) or add one made outside DataHawk in the **Store** › **New item** (below), the only place that takes model files. Accepted formats: YOLOX, RF-DETR, RT-DETR, D-FINE, RTMDet, YOLO, YOLO-World, RF-DETR Seg and YOLO segmentation (outline), YOLO OBB (tilted boxes), RTMO and YOLO pose with 17 points, RF-DETR Keypoint trained on the Trainer (points of the part), Depth Anything and image classifiers, in 32 or 16 bits. An outline or posture model registered before 1.0.27 is still used only for its boxes: send the file again. Not accepted for analyzing images: `.pt` and `.pth` (export to ONNX first) and models of face or hand points.
 - **YOLO-World** looks for what the person writes. In **What to look for, one per line, in English**, write short descriptions, such as `red cap`; to use another name in the automations, `lid = red cap`. The words can be changed later. Before sending one of these models, install the item that understands the words (CLIP, 130 MB) from the **Store**; the Edges that receive the model do not need it.
 - After sending, check what was recognized and fill in **Class names, one per line**, in the same order as in the training.
 - The icon **Test with a photo** shows what the model finds, before using it in an automation.
 - License: the Ultralytics models (YOLOv8, YOLO11 and others) are AGPL or commercial. Advise the person to check the license before using it in the company.
 - The analysis runs on the processor or, with the **Graphics card** add-on, on the graphics card, one at a time. 32-bit ARM does not run AI models, but the camera and **Inspect image** work. On Windows, the models need the Microsoft Visual C++ Redistributable (x64).
-- The model file is not included in the backup or in the `.dhproject`: after restoring or importing, use **Send the file** in the row of the model.
-- On a paired Edge, the models come from the Controller: there is no **New model** on the Edge. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
+- The model file is not included in the backup or in the `.dhproject`: after restoring or importing, open its item in the **Store** and use **Send the file**.
+- On a paired Edge, the models are installed from the Controller, in the **Store**. What is added on an Edge with **New item** goes to the Controller, and is then installed there. A model that was already there keeps working and can go to the Controller with **Hand over to the Controller**.
 - **Photos for training** (on an Edge linked to a Trainer; only an owner configures it): on the camera row, **Configure**: **Send photos of this camera to the Trainer**, **Project**, **Automatic photos** (**Only from automations** or from every 10 seconds to every hour) and **Part of the image that is sent**. Without this no photo leaves. **Queue and speed**: **Space for the queue (MB)** and **Maximum speed (KB/s)**. With the Trainer offline the photos wait in the queue; when it is full, the oldest are discarded.
 
 #### Store
 
 Its own menu, **Store** (Admin and owner). Up to 1.0.25, the ready-made models were in Services › Vision and in Controller › Models. Click an item to open it: it shows version, size, license and how to use it; when it depends on training, **Needs your photos** appears. There is a search and a filter by category.
 
+The models are of three kinds, and a fourth group gathers what the computer needs:
+
+| Category | What it is | Where it comes from |
+|---|---|---|
+| **Ready to use** | Install and use, no training | From DataHawk's GitHub to the Controller, and from it to the instances |
+| **For training** (on the Controller and the Trainer) | The starting point of each training | Straight from the projects that made them. An owner can store them on the Controller, and the Trainers download them from it; what is not there, the Trainer downloads by itself |
+| **Created by you** | What your Trainer published, with the project name and the versions, and the ONNX files you sent | From the Controller |
+| **Prerequisites** | ffmpeg, graphics card and, on the Trainer, the training packages | Straight to the computer that uses them |
+
 | Use | Model | Where it is used |
 |---|---|---|
 | **Read text** | PP-OCRv6 Small (31 MB) or Medium (138 MB) | **Inspect image** block. For difficult letters, train on the Trainer |
 | **Find and count objects** | RF-DETR (Nano to Large, more accurate) or YOLOX (Nano and S, faster). They know 80 common objects, such as person, car and bottle | **Analyze image** block. For your own parts, train on the Trainer |
-| **See the exact outline** | RF-DETR Seg Nano (123 MB) / Medium (139 MB) | Block **Analyze image**. Knows 80 common objects |
+| **See the exact outline** | RF-DETR Seg Nano (123 MB) / Medium (139 MB) | Block **Analyze image**. Knows 80 common objects. For your own parts, train on the Trainer |
 | **See people's posture** | RTMO-S (40 MB) / RTMO-M (89 MB) | Block **Analyze image**. Only a warning, never safety |
 | **Estimate height and volume** | Depth Anything V2 Small (99 MB) | Block **Analyze image**. An estimate |
 | **Mark with one click** | SAM 2.1 (156 MB) | Only when marking photos on the Trainer, not in automations |
-| **Find defects** | Already included | **Teach** with photos of good parts, below |
+| **Find defects** | Already included | **Teach** with photos of good parts, below, or in a Trainer project |
 | **Classify the photo** | Downloaded by the Trainer | Train on the Trainer and use in **Analyze image** |
-| Look for what you write (YOLO-World) | CLIP word reader (130 MB) | When registering a YOLO-World model in Services › Vision |
+| Look for what you write (YOLO-World) | CLIP word reader (130 MB) | When registering a YOLO-World model in **New item** |
 | **Cameras and video** | ffmpeg | RTSP and USB cameras. Install it on each computer that receives the cameras |
 | **Graphics card** | ONNX Runtime WebGPU (45 MB), NVIDIA, AMD and Intel cards | On the computer that analyzes the images |
-| **Trained by you** | What your Trainer published on the Controller | **Analyze image** or, if it reads text, **Inspect image** |
+| **Created by you** | What your Trainer published on the Controller and the defect models you taught | **Analyze image** or, if it reads text, **Inspect image** |
 
 - **Standalone and Controller**: an owner uses **Download**. What is downloaded on the Controller is stored there, and the linked instances install from it, without internet.
 - **Linked Edge or Trainer**: **Install** brings from the Controller what it already has (**On the Controller**). If **Not on the Controller yet** appears, an owner uses **Download and install**: the file goes to the Controller first and is then installed. An Admin only installs what the Controller already has. With the Controller offline, or on a version before 1.0.26, nothing new is installed: update the Controller first.
 - ffmpeg is downloaded straight to the computer that uses it, by an owner only.
 - **Graphics card** (only an owner installs it): Install it on the computer that analyzes the images. Nothing changes in the automations: the first time each model is used, DataHawk checks it on the card and only moves it there if the answer is the same and faster. If the card fails, the model goes back to the processor by itself. The models of **Analyze image** and the ones that read text use the card. On Linux, it needs the driver and Vulkan. In the open item: **Where each model runs**, **Use only the processor**, **Check the models again**.
-- **Trained by you**: each model published by the Trainer is an item, and each training published in it is a version. A new version never comes in by itself: with the item open, an owner chooses which one the Edge uses and can go back to the previous one.
-- Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then **Send file** (owner).
-- On the Controller, an owner can also push it: **Send to Edges and Trainers**. The models that find objects go through Controller › Models.
+- **Created by you**: each model published by the Trainer is an item, and each training published in it is a version. A new version never comes in by itself: with the item open, an owner chooses which one the Edge uses and can go back to the previous one.
+- Without internet: download the `.zip` on another computer, or use **Save the .zip to take to another DataHawk**, and then choose it in **New item** (owner).
+- **Add a model of your own**: **New item** (Admin and owner; on the Trainer, also AI Trainer). Choose the file, and DataHawk recognizes the category: an **`.onnx`** goes to **Ready to use**; a **`.pth`** of an RF-DETR (Nano, Small, Medium or Large) or of a model trained in DataHawk goes to **For training** and is a starting point on the Trainer. A `.zip` with the two ONNX files of a PP-OCR text model and the list of characters becomes a single model. Fill in the name and **What it does**; maker, license and page are optional. The file is kept on the Controller, also when it is added on a linked Edge or Trainer. With the item open: **Edit details** and **New version**.
+- A YOLO-World model is added on the Controller (or on a Standalone), because the words are chosen right after.
+- The Controller does not send models: it keeps the files, and each Edge or Trainer installs on its own screen. An installed component also changes version only when someone clicks **Update** there.
+- Each item shows its version and the date it was published; once open, it also shows **Installed on**. **New version available** appears in the list when there is one newer than the installed one.
+- **Remove from this Edge** deletes from the Edge a model that came from the Controller, if none of its automations uses it. It stays on the Controller.
 - The files are not in the backup: after restoring on another computer, download them again.
 
 #### Defects: photos of good parts
@@ -2601,12 +2629,16 @@ It learns what a good part looks like and points out what is different, without 
 
 It does not find everything: a defect that is small compared with the area can be missed. In measurements with 12 kinds of parts, the accuracy varied a lot from one part to another. Test with real good and bad parts before rejecting parts with it.
 
-#### Form "New model"
+#### Form "New item"
 
-Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX file**, give it a name and click **Send**.
+Open: **Store** › **New item**. The fields appear after the file is recognized.
 
-- **Model name** (e.g. `Parts of line 1`)
-- Buttons: **Choose the ONNX file**, **Send**
+- **Name**
+- **What it does** (e.g. `Finds dented caps on line 1`)
+- **Made by** (e.g. `Company or author`)
+- **License** (e.g. `Apache-2.0`)
+- **Page of the model** (e.g. `https://`)
+- Buttons: **Choose the file**, **Add**
 
 ## 13. Several DataHawks
 
@@ -2633,12 +2665,13 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 **Controller** › **Models** (Admin and owner). It keeps each model with all its versions.
 - The ready-made models are in the **Store** (section 12, Vision); once installed, the ones that find objects appear in this list.
 
-- **New version** sends a new file of the same type (**Choose the ONNX file**, **What changed**, **Send**). It takes effect on the Controller; the Edges stay with the version they have.
-- **Send to Edges** (owner only) chooses the version of each Edge. The automations start using it without editing. An Edge that is off receives it when it comes back.
-- In that window, choose the version on the row of each Edge (or **Do not use**, or **All on v3**) and click **Apply**. It warns when the version lacks a class that an automation on the Edge looks for. States: **Installed**, **Waiting for the Edge**, **Downloading**, **Not installed** (use **Send again**), **Went back on the Edge** and **Being removed**.
+- **New version**, in the item of the model in the **Store**, sends a new file of the same type (**Choose the file**, **What changed**, **Send**). It takes effect on the Controller; the Edges see the new version in the **Store** and stay with the one they have.
+- The Controller does not send models to the Edges. Each Edge installs them and chooses the version in its own **Store**: an Admin installs a model the Edge does not have yet, and only an owner changes the version. The automations start using it without editing.
+- If the chosen version lacks a class that an automation on the Edge looks for, the screen warns before changing.
+- Clicking the model also shows which version each Edge is on. States: **Installed**, **Waiting for the Edge**, **Downloading**, **Not installed** (it tries again by itself), **Went back on the Edge** and **Being removed**.
 - Clicking the model opens its versions: **Use this version on the Controller**, **Delete version** and **Name and classes**.
 - **Delete model** on the Controller removes the model from the Edges and deletes it in one step. If it is on any Edge, only the owner can delete it. With an Edge off, the model stays as **Being deleted** and disappears when the Edge comes back. If an automation on an Edge uses the model, even a disabled one, the deletion is refused and the screen says which Edge and automation.
-- You can go back to the previous version here or on the Edge itself, in Services › Vision or, if it was trained, in the Store.
+- An Edge goes back to the previous version on the Edge itself, in the Store or in Services › Vision, the latter even without the Controller.
 
 ### Network topology
 
@@ -2654,21 +2687,24 @@ Open: **Services** › **Vision** › **New model**. Click **Choose the ONNX fil
 It trains models with the person's own photos. It does not collect tags or run automations.
 
 1. Install DataHawk on a 64-bit Windows or Linux computer, Intel or AMD (ARM does not train), choose the **Trainer** mode and pair it with the Controller. Update the Controller first.
-2. On the Trainer, menu **Store** › **Prerequisites** › **Download and install**: 2.5 to 3.5 GB with an NVIDIA card (driver 580 or newer). Without a card the training works, but takes much longer.
-3. **New project**: choose **Find objects** (marks where each one is), **Classify the photo** (one answer for the whole image, such as good or scratched) or **Read text** (teaches the reader difficult letters, such as raised tire markings). The type does not change later. Fill in **Project name** and the **Classes**; **Add class** adds one more. **Read text** has no classes.
+2. On the Trainer, menu **Store** › **Prerequisites** › **Training packages** › **Download and install**: 2.5 to 3.5 GB with an NVIDIA card (driver 580 or newer). Without a card the training works, but takes much longer. This step is optional: whatever is missing is downloaded when the first training starts.
+3. **New project**: choose **Find objects** (marks where each one is), **Exact outline** (the outline, the angle and the area of each one), **Points of the part** (where fixed places of the part are, such as tip and base, with the angle and the distance between them), **Find defects** (learns only from photos of good parts and points out what is different), **Classify the photo** (one answer for the whole image, such as good or scratched) or **Read text** (teaches the reader difficult letters, such as raised tire markings). The type does not change later. Fill in **Project name** and the **Classes**; **Add class** adds one more. **Read text** and **Find defects** have no classes; in a points project, also name the **Points**.
+   The project opens in six steps, at the top of the screen: **Photos**, **Mark**, **Models**, **Training**, **Results** and **Publish**. You can move between them at any time.
 4. Gather photos: **Add photos**, or the cameras of the Edges. For that, an owner links the Edge to the Trainer in Controller › Services › **Trainer** and then turns on each camera on the Edge, in Services › Vision.
 5. Mark the photos. The minimum is 10 marked photos, with all the classes; to classify, 2 classes with 5 photos each. That is only enough for a test: a reliable model needs many more photos, varied and from the real place.
    To find objects, choose the class, draw a rectangle around each one and click **Done, next**. Photo without objects: **Nothing here, next**, otherwise it does not count. To classify, just choose the class. With a model already in the project, **Suggest marks** or **Suggest the class** saves work; check before finishing.
-   **Mark with a click** (key C, only for finding objects): click the object and the box is drawn. Clicking the same point again switches between part, piece and group; Shift + click adds a part and Alt + click removes one. The first time, it downloads the SAM 2.1 model (156 MB). Check each box.
-   To read text, the current model already writes what it read: compare it with the cutout of each text and correct it. If one is missing, draw a box around it. The first time, it downloads PP-OCRv6 Small (31 MB). Training improves how the letters are read, not the part that finds where there is text. **Test with photos** includes the **Ready-made model**, to see whether it improved. After it is published and sent to the Edge, choose it in the **Inspect image** block, in **Reading model** › **Trained**.
-6. Tab **Models** › **Train** › **Start training**. The browser can be closed. **Test with photos** compares up to 3 models with photos that did not enter the training.
-7. **Publish on the Controller**. Nothing changes on the Edges until an owner sends the version in Controller › Models.
+   **Mark with a click** (key C, for finding objects, outlines and points): click the object and the box is drawn. Clicking the same point again switches between part, piece and group; Shift + click adds a part and Alt + click removes one. The first time, it downloads the SAM 2.1 model (156 MB). Check each box.
+   For an outline, drag around the object or use the click. For points, draw the box (or use the click) and then click each point, in the order asked; **Not visible** (key N) skips one that is hidden. This type needs more photos and more passes than the others and, in practice, a graphics card.
+   For defects, say whether each part is **Good part** or **With defect**. At least 10 good photos are needed to teach, besides the ones kept for testing, all taken the same way; the ones with a defect are optional and only check. **Teach** takes a few minutes and needs neither the training packages nor a card. **Looks at the whole photo** › **Change** limits the search to part of the photo.
+   To read text, the current model already writes what it read: compare it with the cutout of each text and correct it. If one is missing, draw a box around it. The first time, it downloads PP-OCRv6 Small (31 MB). When training, choose what to teach: **Read the letters**, when it finds the text but gets letters wrong, or **Find the text**, when it misses texts. To find, every text in the photos must be marked. Each training teaches one part and keeps the other. The **Results** step includes the **Ready-made model**, to see whether it improved. After it is published and installed on the Edge, choose it in the **Inspect image** block, in **Reading model** › **Trained**.
+6. **Models** step: choose one or more ready-made models (up to 6), or one from the project itself to continue its training, and the **Passes over the photos**. **Training** step › **Start training**: they train one at a time, and the browser can be closed. **Results** step: the score of each one, with the best highlighted, and a comparison of up to 3 on photos that did not enter the training.
+7. **Publish** step: choose the model and click **Publish version 1**. On the Controller the project is a single model with its name, and each new publication becomes the next version. Nothing changes on the Edges: the version appears in the **Store** of each one, and an owner chooses there when to use it.
 
 - Unmarked photos are deleted after 30 days (adjustable per project). The photos are not included in the configuration backup: copy the folder separately.
 - If DataHawk restarts midway, the training is lost and has to start again.
-- **Train** window: **Start from** (a ready-made model or one from the project) and **Passes over the photos** (**Short** 20, **Normal** 50, **Long** 100). It ends earlier if it stops improving. **Stop the training** keeps the best result so far.
-- **Publish on the Controller** window: **Publish as** (**New model** or a new version of an existing one), **Name on the Controller**, **Note** and **Publish**.
-- **Bring a model** copies a model **From a file** or **From the Controller**. Training only continues from a `.pth`; an `.onnx` is good for testing, suggesting and publishing.
+- **Passes over the photos**: **Short** 20, **Normal** 50, **Long** 100, or another number. It ends earlier if it stops improving. **Stop the training** keeps the best result so far.
+- The link between the project and its model on the Controller remains if the project is renamed: the model takes the new name. If a model with the same name that came from elsewhere is already there, the screen asks whether it is the same one or asks you to rename the project. Publishing, bringing from the Controller and downloading run in the background: the progress is in **Tasks**, at the top of the screen.
+- **Bring from the Controller** copies to the project a model that is already there. Training only continues from a version that keeps the training file; the others are good for testing, suggesting and publishing.
 - **Export** downloads the marked photos, in COCO, in one folder per class or, for reading text, in PaddleOCR format.
 - Owner, Admin and AI Trainer mark, train and publish. Viewer only sees the numbers. Deleting a project, changing how long photos are kept and changing the folder is for the owner only.
 - The photos go straight from the Edge to the Trainer through port 5443/TCP of the Trainer.

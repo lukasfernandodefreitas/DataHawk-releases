@@ -87,7 +87,7 @@
       <ul>
         <li data-t="in1">Count and measure objects by color, shape and size</li>
         <li data-t="in2">Check the color or light of an area</li>
-        <li data-t="in3">Read barcodes and QR Codes</li>
+        <li data-t="in3">Read barcodes and QR Codes, or receive the photo straight from the code reader</li>
         <li data-t="in4">Compare with a good part</li>
         <li data-t="in5">Check position and rotation</li>
         <li data-t="in6">Measure widths, angles, diameters and liquid level</li>
@@ -99,12 +99,12 @@
   </div>
   <div class="train">
     <h3 data-t="trainH">When the rule is not enough, train a model</h3>
-    <p data-t="trainP">The Trainer instance creates AI models with photos from your own line, to find objects, classify the whole photo or read difficult text, such as raised tire markings. Ready-made models to count objects, trace outlines, see people’s posture and estimate height are in the Store, a menu inside DataHawk, and ONNX models made elsewhere can be used too.</p>
+    <p data-t="trainP">The Trainer instance creates AI models with photos from your own line: to find objects and their exact outline, locate points on a part, spot defects from photos of good parts only, classify the whole photo or read difficult text, such as raised tire markings. Ready-made models to count objects, trace outlines, see people’s posture and estimate height are in the Store, a menu inside DataHawk, and ONNX models made elsewhere can be used too.</p>
     <ol class="steps">
     <li><span class="dot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.500 18V9A1.5 1.5 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.6"/></svg></span><div><h4 data-t="tr1">Gather</h4><p data-t="tr1P">The Edge Devices send photos from the cameras you choose.</p></div></li>
     <li><span class="dot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4.500A1.5 1.5 0 0 1 4.500 3H8M16 3h3.500A1.5 1.5 0 0 1 21 4.500V8M21 16v3.500a1.5 1.5 0 0 1-1.500 1.500H16M8 21H4.500A1.5 1.5 0 0 1 3 19.500V16"/><rect x="7.500" y="8" width="9" height="8" rx="1"/></svg></span><div><h4 data-t="tr2">Mark</h4><p data-t="tr2P">You say what is in each photo, on the screen.</p></div></li>
     <li><span class="dot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4" rx=".8"/><path d="M9.500 3v3M14.500 3v3M9.500 18v3M14.500 18v3M3 9.500h3M3 14.500h3M18 9.500h3M18 14.500h3"/></svg></span><div><h4 data-t="tr3">Train</h4><p data-t="tr3P">The Trainer trains in the background and compares the models.</p></div></li>
-    <li><span class="dot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7M12 10 5 15M12 10l7 5M12 10v5"/><circle cx="12" cy="4.500" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg></span><div><h4 data-t="tr4">Distribute</h4><p data-t="tr4P">The Controller sends the version you choose to each Edge Device, and can go back to the previous one.</p></div></li>
+    <li><span class="dot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7M12 10 5 15M12 10l7 5M12 10v5"/><circle cx="12" cy="4.500" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg></span><div><h4 data-t="tr4">Distribute</h4><p data-t="tr4P">The Controller keeps every version. Each Edge Device installs the one you choose and can go back to the previous one.</p></div></li>
     </ol>
   </div>
   <p class="small" data-t="visionNote">Inspections without AI need a plain background and constant light. The Trainer needs 64-bit Windows or Linux on Intel or AMD; an NVIDIA card makes training much faster. An optional graphics card speeds up the analysis. Validate with your own parts before using it in production.</p>
@@ -166,7 +166,7 @@
       <tbody>
       <tr><td><code>-Port 8080</code></td><td><code>--port 8080</code></td><td data-t="oPort">Uses another port for the interface (first installation only)</td></tr>
       <tr><td><code>-InstallDir D:\DataHawk</code></td><td><code>--dir /srv/datahawk</code></td><td data-t="oDir">Installs in another folder. Default: <code>C:\DataHawk</code> or <code>/opt/datahawk</code></td></tr>
-      <tr><td><code>-Version 1.0.27</code></td><td><code>--version 1.0.27</code></td><td data-t="oVer">Installs a specific version</td></tr>
+      <tr><td><code>-Version 1.0.28</code></td><td><code>--version 1.0.28</code></td><td data-t="oVer">Installs a specific version</td></tr>
       <tr><td><code>-Force</code></td><td><code>--force</code></td><td data-t="oForce">Reinstalls over the existing one and keeps the data</td></tr>
       <tr><td><code>-NoFirewall</code></td><td><code>--no-firewall</code></td><td data-t="oFw">Leaves the firewall as it is</td></tr>
       </tbody>
@@ -183,7 +183,7 @@
     <h2 data-t="aiH">Ask an AI how to use DataHawk</h2>
     <p data-t="aiP">This file teaches ChatGPT, Claude, Gemini or another assistant how DataHawk works: menus, forms, automation blocks and ready recipes. With it, the AI can answer step by step, with the names on the screens.</p>
     <p class="get"><a class="btn main" href="contexto/DataHawk-AI-context.en.md" download data-href="aiFile" data-t="aiGet">Download the AI context</a></p>
-    <p class="small"><span data-t="aiVer">DataHawk version described:</span> 1.0.27 (.md)</p>
+    <p class="small"><span data-t="aiVer">DataHawk version described:</span> 1.0.28 (.md)</p>
     <ol>
       <li data-t="ai1">Download the file above. There is no need to open or edit it.</li>
       <li data-t="ai2">Start a new conversation in your AI assistant and attach the file. If it does not accept <code>.md</code>, rename the file to <code>.txt</code>.</li>
